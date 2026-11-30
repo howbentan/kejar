@@ -1218,6 +1218,17 @@ describe('power-up stations', () => {
     await rejects(run('create', { arenaId: 'around-me', center: CENTER, stations: [far], organiserToken }), 400, 'inside the play area')
   })
 
+  it('a card that lands in my hand while my scan is being judged (another station, same moment) makes this scan hand-full', async () => {
+    const g = await chasingWithStation()
+    const draw = store.drawCard.bind(store)
+    store.drawCard = async (...a: Parameters<typeof draw>) => {
+      await give(g.gameId, g.aina.playerId, 'shield')
+      return draw(...a)
+    }
+    expect(await run('claim', { code: g.code, token: g.aina.token, qr: stationQr(1), ...atS1 })).toMatchObject({ ok: false, reason: 'hand-full' })
+    expect((await store.powerUps(g.gameId)).filter((u) => u.player_id === g.aina.playerId)).toHaveLength(1)
+  })
+
   it('claim at a station gives the player a power-up for their role and logs a pickup', async () => {
     const g = await chasingWithStation()
     const r = await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(1), ...atS1 })

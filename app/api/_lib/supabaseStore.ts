@@ -261,22 +261,26 @@ export class SupabaseStore implements GameStore {
   async updatePowerUp(id: string, patch: Partial<PowerUp>) {
     check(await this.db.from('powerups').update(patch).eq('id', id))
   }
-  async claimStation(p: NewPowerUp, lockMs: number): Promise<StationClaim> {
-    // The database function locks the station, re-checks, and inserts in one transaction.
-    const r = check(
-      await this.db.rpc(p.deal ? 'claim_station_deal' : 'claim_station', {
-        p_game: p.game_id,
-        p_player: p.player_id,
-        p_station: p.station,
-        p_kind: p.kind,
-        p_at: this.nowIso(),
-        p_lock_ms: lockMs,
-        ...(p.deal ? { p_deal: p.deal } : {}),
-      }),
-    ) as { result: string; locked_for_ms: number | null; powerup: PowerUp | null }[]
+  async claimStation(p: NewPowerUp, lockMs: number, known?: number): Promise<StationClaim> {
+    // The database function locks the station (and the player), re-checks, and inserts in one transaction.
+    const args = {
+      p_game: p.game_id,
+      p_player: p.player_id,
+      p_station: p.station,
+      p_kind: p.kind,
+      p_at: this.nowIso(),
+      p_lock_ms: lockMs,
+      ...(p.deal ? { p_deal: p.deal } : {}),
+    }
+    const fn = p.deal ? 'claim_station_deal' : 'claim_station'
+    let res = await this.db.rpc(fn, p.deal && known !== undefined ? { ...args, p_known: known } : args)
+    // Before migration 0028 is applied there is no p_known version: claim as before rather than fail every scan.
+    if (res.error?.code === 'PGRST202' && p.deal && known !== undefined) res = await this.db.rpc(fn, args)
+    const r = check(res) as { result: string; locked_for_ms: number | null; powerup: PowerUp | null }[]
     const row = r[0]
     if (row?.result === 'ok' && row.powerup) return { ok: true, powerUp: row.powerup }
     if (row?.result === 'locked') return { ok: false, reason: 'locked', lockedForMs: row.locked_for_ms ?? 0 }
+    if (row?.result === 'hand-full') return { ok: false, reason: 'hand-full' }
     return { ok: false, reason: 'already-claimed' }
   }
   async resolveDeal(id: string, kind: PowerUpKind, at: string) {

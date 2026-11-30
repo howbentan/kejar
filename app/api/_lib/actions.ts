@@ -1862,13 +1862,14 @@ const claim: Action = async (ctx, body) => {
   if (isSlipQr(qr)) return claimSlip(ctx, fresh as GameRow, me, slipTokenFromQr(qr))
   const station = stationFromQr(str(body.qr))
   const positions = await ctx.store.latestPositions(game.id, [iso(ctx.now)])
+  const judgedUps = await ctx.store.powerUps(game.id)
   const verdict = judgeClaim({
     phase: phaseAt(fresh, ctx.now).phase,
     me,
     station,
     arena: game.arena,
     myPos: latest(positions[me.id]),
-    powerUps: await ctx.store.powerUps(game.id),
+    powerUps: judgedUps,
     pings: await ctx.store.pings(game.id),
     now: ctx.now,
     slots: slotCapacity(fresh.settings.mode),
@@ -1888,10 +1889,12 @@ const claim: Action = async (ctx, body) => {
   // The row holds a real card until the pick (a Sike resolves to 'sike' then); sealed and out of the hand meanwhile.
   // Always the deck's first real card, so nothing that reads the row can learn what was dealt.
   const provisional = deck.find((k) => k !== 'sike')!
-  // Re-checked atomically by the store, so double-taps and simultaneous scans can't both win.
+  // Re-checked atomically by the store, so double-taps and simultaneous scans can't both win; and if a card landed in
+  // my hand since it was judged (a scan at another station at the same moment), this one is hand-full.
   const claimed = await ctx.store.claimStation(
     { game_id: game.id, player_id: me.id, kind: provisional, station: station!, deal: { cards, backs, auto } },
     STATION_LOCK_MS,
+    judgedUps.filter((u) => u.player_id === me.id).length,
   )
   if (!claimed.ok) return claimed
   return { ok: true, deal: { id: claimed.powerUp.id, backs } }

@@ -1207,3 +1207,24 @@ describe('MemoryStore Tupperware slips', () => {
     expect(row.side_quest_at).toBe(iso(T0))
   })
 })
+
+describe('claimStation and the hand (security follow-up 2026-11-30)', () => {
+  it("refuses a claim as hand-full when the player's cards changed since the claim was judged (two stations at once)", async () => {
+    const s = new MemoryStore(() => T0)
+    const row = (station: number) => ({ game_id: 'g1', player_id: 'p1', kind: 'shield' as const, station })
+    // Both requests judged the hand when it was empty (known: 0); the first wins, the second is refused.
+    expect(await s.claimStation(row(1), 60_000, 0)).toMatchObject({ ok: true })
+    expect(await s.claimStation(row(2), 60_000, 0)).toEqual({ ok: false, reason: 'hand-full' })
+    // A claim judged with the hand as it is now goes through, and no count still means no check.
+    expect(await s.claimStation(row(3), 60_000, 1)).toMatchObject({ ok: true })
+    expect(await s.claimStation(row(4), 60_000)).toMatchObject({ ok: true })
+  })
+
+  it('the migration checks the same count under a per-player lock', () => {
+    const sql = readFileSync(new URL('../../../supabase/migrations/0028_claim_hand_check.sql', import.meta.url), 'utf8')
+    expect(sql).toMatch(/p_known int/)
+    expect(sql).toMatch(/pg_advisory_xact_lock\(hashtext\(p_game::text \|\| ':player:' \|\| p_player::text\)\)/)
+    expect(sql).toMatch(/'hand-full'/)
+  })
+})
+

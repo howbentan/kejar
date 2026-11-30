@@ -183,7 +183,8 @@ export interface GameStore {
    * Atomically claims a station: refuses if this player already claimed it, or anyone claimed it
    * less than `lockMs` ago. Otherwise stores the power-up (claimed_at = store clock).
    */
-  claimStation(p: NewPowerUp, lockMs: number): Promise<StationClaim>
+  /** `known`: how many power-up rows the claim was judged with for this player; if that changed since, 'hand-full'. */
+  claimStation(p: NewPowerUp, lockMs: number, known?: number): Promise<StationClaim>
   /**
    * Settles an open pick, once: sets the card's kind, clears the deal and unseals it (a Sike is used and spent at once).
    * Null when the deal is already settled.
@@ -372,7 +373,7 @@ export interface StolenCard {
 
 export type StationClaim =
   | { ok: true; powerUp: PowerUp }
-  | { ok: false; reason: 'already-claimed' | 'locked'; lockedForMs?: number }
+  | { ok: false; reason: 'already-claimed' | 'locked' | 'hand-full'; lockedForMs?: number }
 
 export type GrabPick =
   | { ok: true; powerUp: PowerUp }
@@ -720,7 +721,10 @@ export class MemoryStore implements GameStore {
     if (u) Object.assign(u, patch)
   }
   // The methods below check and write with no await in between, so they're atomic here.
-  async claimStation(p: NewPowerUp, lockMs: number): Promise<StationClaim> {
+  async claimStation(p: NewPowerUp, lockMs: number, known?: number): Promise<StationClaim> {
+    if (known !== undefined && this.powerUpRows.filter((u) => u.game_id === p.game_id && u.player_id === p.player_id).length !== known) {
+      return { ok: false, reason: 'hand-full' }
+    }
     const here = this.powerUpRows.filter((u) => u.game_id === p.game_id && u.station === p.station)
     if (here.some((u) => u.player_id === p.player_id)) return { ok: false, reason: 'already-claimed' }
     const last = Math.max(...here.map((u) => Date.parse(u.claimed_at)), -Infinity)
