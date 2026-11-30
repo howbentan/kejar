@@ -891,6 +891,19 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     expect(await events(g, 'rescue-started')).toHaveLength(1)
   })
 
+  it('a press that carries a good fix 45 m out ends the rescue (reason left); a press with no location still counts', async () => {
+    const g = await inPenjara()
+    await scan(g, g.wei.token)
+    await holdFor(g, 3_000)
+    now += 1_000
+    expect(await run('rescueHold', { code: g.code, token: g.wei.token, down: true })).toMatchObject({ ok: true, holding: true })
+    now += 1_000
+    await run('rescueHold', { code: g.code, token: g.wei.token, down: true, ...at(45), accuracy_m: 5 })
+    expect(await live(g)).toBeNull()
+    expect(await events(g, 'rescue-failed')).toMatchObject([{ data: { reason: 'left' } }])
+    expect(await jailedIds(g)).toEqual(BOTH(g))
+  })
+
   it('a good fix 45 m out while let go fails it: reason left', async () => {
     const g = await inPenjara()
     await scan(g, g.wei.token)

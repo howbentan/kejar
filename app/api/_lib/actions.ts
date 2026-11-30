@@ -1533,7 +1533,14 @@ const rescueHold: Action = async (ctx, body) => {
   const patch = holdPatch(r, ctx.now, body.down)
   // A stale press can't write into a newer rescue: the patch applies only to the one that started at `startedAt`.
   if (patch && !(await ctx.store.patchRescue(game.id, r.startedAt, patch))) return { ok: false, reason: 'not-rescuer' }
-  await settleRescue(ctx, fresh)
+  // A press can carry where the phone is (security follow-up, 2026-11-30): one well away from Penjara ends the rescue
+  // like any other fix. A press with no location still counts, so a phone without a fix isn't punished.
+  const where = coordsOf(body)
+  const accuracy = where ? cleanAccuracy(body.accuracy_m) : null
+  const fix = where && accuracy !== null ? { lat: where.lat, lng: where.lng, accuracy_m: accuracy, at: iso(ctx.now) } : undefined
+  if (fix) await ctx.store.addPosition(game.id, me.id, fix)
+  await settleRescue(ctx, fresh, undefined, fix)
+  if (fix && (await ctx.store.gameByCode(game.code))?.rescue?.by !== me.id) return { ok: false, reason: 'not-rescuer' }
   const { heldMs, holding } = rescueProgress({ ...r, ...patch }, ctx.now)
   return { ok: true, heldMs, holding }
 }

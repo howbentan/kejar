@@ -83,7 +83,8 @@ export default function RescueHold({
       const token = loadSession(localStorage, code).token
       if (!token) return
       queue.current = queue.current.then(() =>
-        call<HoldAnswer>('rescueHold', { code, token, down: d }).then(
+        // The press carries where the phone last was, so a press well away from Penjara ends the rescue.
+        call<HoldAnswer>('rescueHold', { code, token, down: d, ...(lastCoords() ?? {}) }).then(
           (r) => {
             // A refusal (paused, or the rescue already ended) changes nothing here: the next view says what happened.
             if (!r.ok) return
