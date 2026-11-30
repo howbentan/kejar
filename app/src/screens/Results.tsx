@@ -1,4 +1,5 @@
 import type { View } from '../../shared/views.js'
+import { ShareCardButton } from '../game/shareCard/ShareCard'
 import { ENDGAME_COPY } from '../game/EndgameLogo'
 import GameMap from '../game/Map'
 import { LEGENDARY_NAME } from '../../shared/legendaries.js'
@@ -97,6 +98,7 @@ export default function Results({ code, view, isHost }: { code: string; view: Vi
     <Screen>
       <Wordmark size={28} />
       <ResultsSummary view={view} />
+      <ShareCardButton code={code} view={view} />
       <PostGameFeedback code={code} view={view} />
       {isHost && <PlayAgain />}
       <HomeButton ghost={isHost} />

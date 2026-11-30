@@ -1247,3 +1247,11 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 @keyframes hc-stab { from { translate: 0 -160px; opacity: 0 } 30% { opacity: 1 } }
 @keyframes hc-stamp { from { scale: 2.6; opacity: 0 } 50% { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .hebat-chosen, .hebat-chosen * { animation: none !important; } }
+
+/* The share card's preview (share card design, 2026-11-30): the card big, then Share / Save image / Close. */
+.share-card-sheet { position: fixed; inset: 0; z-index: 56; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); background: rgba(10, 10, 11, 0.94); overflow-y: auto; }
+.share-card-img { display: block; width: auto; max-width: 100%; max-height: calc(100dvh - 190px); aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+.share-card-wait, .share-card-error { margin: 0; font: 20px var(--font); text-align: center; }
+.share-card-error { color: #E5484D; }
+.share-card-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
+
