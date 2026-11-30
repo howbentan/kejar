@@ -199,3 +199,18 @@ describe('handle', () => {
     })
   })
 })
+
+describe('wrong-guess limit (security follow-up 2026-11-30)', () => {
+  it('an IP past its wrong guesses is refused before any action runs, whatever token it makes up', async () => {
+    const store = new MemoryStore(() => T0)
+    const { code } = await lobby(store)
+    const deps = { ...makeDeps(store), ip: '7.7.7.1' }
+    for (let i = 0; i < 31; i++) await handle({ action: 'state', code, token: `made-up-${i}` }, deps)
+    const lookups = vi.spyOn(store, 'gameByCode')
+    expect(await handle({ action: 'state', code, token: 'yet-another' }, deps)).toMatchObject({ status: 429 })
+    expect(lookups).not.toHaveBeenCalled()
+    // Another IP is not held up.
+    expect((await handle({ action: 'state', code, token: 'made-up-x' }, { ...makeDeps(store), ip: '7.7.7.2' })).status).toBe(401)
+  })
+})
+

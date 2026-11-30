@@ -1,4 +1,4 @@
-import { hash } from '../../shared/geo.js'
+import { sha256Hex } from '../../shared/seed.js'
 import { MIN_WATER_HA, ringAreaHa } from '../../shared/playArea.js'
 import type { LatLng } from '../../shared/types.js'
 
@@ -260,7 +260,8 @@ export async function parkFeatures(
   deps: Deps,
 ): Promise<{ water: LatLng[][]; toilets: LatLng[]; waterChecked: boolean }> {
   const poly = outline.map((p) => `${p.lat} ${p.lng}`).join(' ')
-  const key = `overpass:${hash(poly)}:${outline.length}`
+  // A full SHA-256 of the outline: a 32-bit hash could be matched on purpose by another organiser's outline.
+  const key = `overpass:${sha256Hex(poly)}`
   const cached = (await deps.cache.get(key)) as { water: LatLng[][]; toilets: LatLng[] } | null
   if (cached) return { ...cached, waterChecked: true }
 

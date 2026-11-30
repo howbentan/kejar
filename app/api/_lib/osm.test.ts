@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
+import { sha256Hex } from '../../shared/seed.js'
 import { joinWays, OSM_TIMEOUT_MS, OSM_USER_AGENT, nearbyParks, parkFeatures, searchParks, type FetchJson, type OsmCache } from './osm.js'
 
 type Call = { url: string; init?: Parameters<FetchJson>[1] }
@@ -392,3 +393,18 @@ describe('review fixes', () => {
     expect(OSM_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000)
   })
 })
+
+describe('parkFeatures cache key (security follow-up 2026-11-30)', () => {
+  it("keys the cached lakes and toilets on a full SHA-256 of the outline, so no other outline can share it", async () => {
+    const outline = [
+      { lat: 3.1, lng: 101.6 },
+      { lat: 3.1, lng: 101.61 },
+      { lat: 3.11, lng: 101.61 },
+    ]
+    replies = [{ elements: [] }]
+    await parkFeatures(outline, deps())
+    const poly = outline.map((p) => `${p.lat} ${p.lng}`).join(' ')
+    expect([...cacheMap.keys()]).toEqual([`overpass:${sha256Hex(poly)}`])
+  })
+})
+

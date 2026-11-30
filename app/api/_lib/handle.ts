@@ -13,6 +13,12 @@ export interface HandleResult {
 
 const TOO_MANY: HandleResult = { status: 429, json: { error: 'Too many requests. Wait a moment and try again.' } }
 
+/**
+ * IPs past their wrong guesses, until when (this server instance only). Checked before any action runs, so a stream of
+ * made-up tokens stops costing a database read each once the limit is hit.
+ */
+const held = new Map<string, number>()
+
 /** Runs one POST /api/game body (a string or an already-parsed value) and says what to answer. */
 export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResult> {
   let name = ''
@@ -26,6 +32,7 @@ export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResu
       return { status: 400, json: { error: 'Unknown action' } }
     }
     name = fields.action
+    if (deps.ip && (held.get(deps.ip) ?? 0) > deps.ctx.now) return TOO_MANY
     try {
       const { key, limit } = limitKey(name, fields, deps.ip)
       if (!(await deps.ctx.store.hitRateLimit(key, LIMIT_WINDOW_MS, limit))) {
@@ -41,6 +48,7 @@ export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResu
       if ([401, 403, 404].includes(e.status)) {
         try {
           if (!(await deps.ctx.store.hitRateLimit(`fail:${deps.ip ?? 'unknown'}`, LIMIT_WINDOW_MS, FAIL_LIMIT_PER_MIN))) {
+            if (deps.ip) held.set(deps.ip, deps.ctx.now + LIMIT_WINDOW_MS)
             return TOO_MANY
           }
         } catch (err) {
