@@ -115,3 +115,34 @@ describe('shareCardData', () => {
     expect(card('r1').winner).toBe('runners')
   })
 })
+
+describe('review fixes', () => {
+  it('a Dikejar sent to Penjara automatically is out from then: caught at that time, check-ins due only before it', () => {
+    const events = [event('auto-jailed', T0 + 21 * MIN, { id: 'aj1', target_id: 'r1' })]
+    const d = card('r1', { events })
+    expect(d.caughtAtMs).toBe(16 * MIN)
+    expect(d.checkins!.due).toBe(3)
+    // An auto-jail a marshal undid does not count.
+    expect(card('r1', { events: [...events, event('auto-jail-undone', T0 + 22 * MIN, { data: { eventId: 'aj1' } })] }).caughtAtMs).toBeNull()
+  })
+
+  it("a Kejar's Super Ring catches count, unless the arrest was undone", () => {
+    const events = [
+      event('ring-locked', T0 + 20 * MIN, { actor_id: 'c1', target_id: 'r1', data: { firedAt: 'f1' } }),
+      event('ring-locked', T0 + 25 * MIN, { actor_id: 'c1', target_id: 'r2', data: { firedAt: 'f2' } }),
+      event('arrest-ended', T0 + 26 * MIN, { target_id: 'r2', data: { outcome: 'undone', firedAt: 'f2' } }),
+    ]
+    expect(card('c1', { events }).catches).toBe(1)
+  })
+
+  it('standing still with GPS drift adds no distance', () => {
+    const drift = Array.from({ length: 200 }, (_, i) => ({ ...pos(3 + ((i % 2) * 4) / 111_195, 101, T0 + i * 5_000), accuracy_m: 8 }))
+    expect(walkedMetres(drift)).toBeLessThan(20)
+  })
+
+  it('leaves out a card still waiting for its pick, and shows a doubled card once', () => {
+    const open = { ...up('toyol', 1, T0 + 49 * MIN), deal: { cards: ['toyol', 'shield'], backs: ['epic', 'common'], auto: 0 } } as PowerUp
+    const twin = { ...up('shield', 2, T0 + 10 * MIN), id: 'twin', twin_of: 'shield-' + (T0 + 10 * MIN) } as PowerUp
+    expect(card('r1', { powerUps: [up('shield', 2, T0 + 10 * MIN), twin, open] }).powers.map((p) => p.kind)).toEqual(['shield'])
+  })
+})

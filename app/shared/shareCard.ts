@@ -41,6 +41,8 @@ export const tierOf = (kind: CardKind): CardTier => (LEGENDARY.has(kind) ? 'lege
 const MAX_ACCURACY_M = 50
 /** Faster than this between two fixes is a GPS jump, not walking or running. */
 const MAX_SPEED_MPS = 7
+/** A hop shorter than this (or than either fix's accuracy) is drift. */
+const MIN_HOP_M = 10
 
 /** Metres walked along the fixes, leaving out poor fixes and jumps nobody could make on foot. */
 export function walkedMetres(track: Position[]): number {
@@ -50,6 +52,8 @@ export function walkedMetres(track: Position[]): number {
     if (p.accuracy_m > MAX_ACCURACY_M) continue
     if (last) {
       const d = distanceM(last, p)
+      // Shorter than the fixes can tell apart is GPS drift, not a step: wait for a real move.
+      if (d < Math.max(MIN_HOP_M, last.accuracy_m, p.accuracy_m)) continue
       const s = (Date.parse(p.at) - Date.parse(last.at)) / 1000
       if (s > 0 && d / s <= MAX_SPEED_MPS) total += d
       else if (s > 0) continue // a jump: keep measuring from the last good fix
@@ -57,6 +61,12 @@ export function walkedMetres(track: Position[]): number {
     last = p
   }
   return total
+}
+
+/** Catches that ended in Super Ring house arrest (not undone by a marshal). */
+function ringCatches(events: GameEvent[], chaserId: string): number {
+  const undone = new Set(events.filter((e) => e.type === 'arrest-ended' && e.data.outcome === 'undone').map((e) => `${e.target_id}|${String(e.data.firedAt)}`))
+  return events.filter((e) => e.type === 'ring-locked' && e.actor_id === chaserId && !undone.has(`${e.target_id}|${String(e.data.firedAt)}`)).length
 }
 
 /** At most `max` points, evenly picked, always keeping the first and last. */
@@ -75,7 +85,10 @@ export function shareCardData(i: { game: Game; players: Player[]; events: GameEv
   const undone = (e: GameEvent) => events.some((u) => u.type === 'kejar-undone' && u.data.eventId === e.id)
   const catches = events.filter((e) => e.type === 'caught' && !undone(e))
 
-  const firstCatch = side === 'runner' ? catches.filter((e) => e.target_id === me.id).map((e) => Date.parse(e.at)).sort((a, b) => a - b)[0] : undefined
+  // Out: caught, or sent to Penjara automatically (missed check-ins, banjir, a revoked Ring), as the results count it.
+  const jailUndone = (e: GameEvent) => events.some((u) => u.type === 'auto-jail-undone' && u.data.eventId === e.id)
+  const outs = [...catches, ...events.filter((e) => e.type === 'auto-jailed' && !jailUndone(e))]
+  const firstCatch = side === 'runner' ? outs.filter((e) => e.target_id === me.id).map((e) => Date.parse(e.at)).sort((a, b) => a - b)[0] : undefined
   const caughtAt = firstCatch ?? null
   let checkins: ShareCardData['checkins'] = null
   if (side === 'runner') {
@@ -92,7 +105,8 @@ export function shareCardData(i: { game: Game; players: Player[]; events: GameEv
 
   const stations = game.arena.stations ?? []
   const powers = i.powerUps
-    .filter((u) => u.player_id === me.id && u.kind !== 'sike')
+    // Not a card still waiting for its pick (its kind is only a placeholder), and a doubled card once.
+    .filter((u) => u.player_id === me.id && u.kind !== 'sike' && !u.deal && !u.twin_of)
     .sort((a, b) => a.claimed_at.localeCompare(b.claimed_at))
     .map((u): CardPower => ({ kind: u.kind, tier: tierOf(u.kind), at: u.station !== null ? (stations[u.station - 1] ?? null) : null }))
 
@@ -107,7 +121,7 @@ export function shareCardData(i: { game: Game; players: Player[]; events: GameEv
     caughtAtMs: caughtAt === null ? null : caughtAt - chaseStart,
     freed: side === 'runner' ? events.filter((e) => e.type === 'jailbreak' && e.actor_id === me.id).reduce((n, e) => n + (Number(e.data.freed) || 0), 0) : 0,
     checkins,
-    catches: side === 'chaser' ? catches.filter((e) => e.actor_id === me.id).length : 0,
+    catches: side === 'chaser' ? catches.filter((e) => e.actor_id === me.id).length + ringCatches(events, me.id) : 0,
     walkedM: side === 'chaser' ? walkedMetres(track) : 0,
     route: thinRoute(track.map((p) => ({ lat: p.lat, lng: p.lng })), 300),
     powers,

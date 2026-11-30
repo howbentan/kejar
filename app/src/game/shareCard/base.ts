@@ -139,6 +139,15 @@ export function mapBase(arena: CardArena, points: LatLng[], w: number, h: number
     })
     m.once('idle', () => {
       window.clearTimeout(timer)
+      try {
+        resolve(settled())
+      } catch {
+        resolve(null)
+      } finally {
+        done()
+      }
+    })
+    const settled = (): CardBase => {
       const copy = document.createElement('canvas')
       copy.width = w
       copy.height = h
@@ -149,9 +158,8 @@ export function mapBase(arena: CardArena, points: LatLng[], w: number, h: number
       const lngs = arena.boundary.map((p) => p.lng)
       const [s, n, wst, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)]
       const c = { sw: m.project([wst, s]), se: m.project([e, s]), nw: m.project([wst, n]), ne: m.project([e, n]) }
-      done()
       const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-      resolve({
+      return {
         image: copy,
         project: (p) => {
           const hit = at.get(key(p))
@@ -162,8 +170,8 @@ export function mapBase(arena: CardArena, points: LatLng[], w: number, h: number
           const bot = { x: lerp(c.sw.x, c.se.x, u), y: lerp(c.sw.y, c.se.y, u) }
           return { x: lerp(bot.x, top.x, v), y: lerp(bot.y, top.y, v) }
         },
-      })
-    })
+      }
+    }
   })
 }
 

@@ -74,3 +74,17 @@ describe('cardLayout', () => {
 
   it('always carries the handle', () => expect(runner().handle).toBe('@play.kejar'))
 })
+
+describe('review fixes', () => {
+  it('no "0/0 check-ins" for a Dikejar caught before the first ping', () => {
+    expect(runner({ caughtAtMs: 2 * MIN, checkins: { made: 0, due: 0 } }).line).toBe('')
+  })
+  it("thins a Dikejar's dots to at most 40, keeping the first and last", () => {
+    const points = Array.from({ length: 300 }, (_, i) => ({ lat: i, lng: i }))
+    const l = runner({ route: points })
+    expect(l.route.points.length).toBeLessThanOrEqual(40)
+    expect(l.route.points[0]).toEqual(points[0])
+    expect(l.route.points.at(-1)).toEqual(points[299])
+    expect(chaser({ route: points }).route.points).toHaveLength(300)
+  })
+})

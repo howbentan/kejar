@@ -24,11 +24,7 @@ export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, ba
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This phone cannot draw the card')
   await document.fonts.load(font(64))
-  const [stickers, endgameLogo, logo] = await Promise.all([
-    Promise.all(layout.stickers.map((s) => loadSvgImage(svgMarkup(createElement(Sticker, { kind: s.kind, size: 132, tilt: -6 }))))),
-    layout.endgame.kind ? loadSvgImage(svgMarkup(createElement(EndgameLogo, { kind: layout.endgame.kind, size: 102, tilt: -6 }))) : Promise.resolve(null),
-    loadImage('/logo-volt.png').catch(() => null),
-  ])
+  const { stickers, endgameLogo, logo } = await loadAssets(layout)
 
   ctx.fillStyle = BLACK
   ctx.fillRect(0, 0, CARD_W, CARD_H)
@@ -36,9 +32,23 @@ export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, ba
   else drawBoard(ctx, base, arena)
   drawJail(ctx, base, arena.jail)
   drawRoute(ctx, base, layout.route)
-  layout.stickers.forEach((s, i) => drawSticker(ctx, base.project(s.at), stickers[i], TIER_COLOUR[s.tier]))
+  layout.stickers.forEach((s, i) => {
+    const img = stickers[i]
+    if (img) drawSticker(ctx, base.project(s.at), img, TIER_COLOUR[s.tier])
+  })
   drawTop(ctx, layout)
   drawBottom(ctx, layout, endgameLogo, logo)
+}
+
+/** The card's pictures; one that fails to load is left off the card instead of failing it. */
+export async function loadAssets(layout: Pick<CardLayout, 'stickers' | 'endgame'>) {
+  const soft = <T,>(p: Promise<T>) => p.catch(() => null)
+  const [stickers, endgameLogo, logo] = await Promise.all([
+    Promise.all(layout.stickers.map((s) => soft(loadSvgImage(svgMarkup(createElement(Sticker, { kind: s.kind, size: 132, tilt: -6 })))))),
+    layout.endgame.kind ? soft(loadSvgImage(svgMarkup(createElement(EndgameLogo, { kind: layout.endgame.kind, size: 102, tilt: -6 })))) : Promise.resolve(null),
+    soft(loadImage('/logo-volt.png')),
+  ])
+  return { stickers, endgameLogo, logo }
 }
 
 /** The hand-drawn park: dark ground, the play area dashed in volt, lakes in blue. */

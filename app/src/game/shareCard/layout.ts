@@ -1,4 +1,4 @@
-import type { CardKind, CardTier, ShareCardData } from '../../../shared/shareCard.js'
+import { thinRoute, type CardKind, type CardTier, type ShareCardData } from '../../../shared/shareCard.js'
 import type { EndgameKind, LatLng, PowerUpKind } from '../../../shared/types.js'
 import { ENDGAME_COPY } from '../EndgameLogo'
 import { INFO } from '../powerInfo'
@@ -9,6 +9,7 @@ import { clock } from '../time'
 export const CARD_W = 1080
 export const CARD_H = 1920
 export const HANDLE = '@play.kejar'
+const RUNNER_DOTS = 40
 
 export const TIER_COLOUR: Record<CardTier, string> = { common: '#F5F5F3', rare: '#3D9BFF', epic: '#B47CFF', legendary: '#FFD60A' }
 
@@ -37,7 +38,7 @@ export function cardLayout(d: ShareCardData): CardLayout {
     line = `${clock(d.lengthMs)} · never caught`
   } else if (runner) {
     big = `caught at ${clock(d.caughtAtMs!)}`
-    line = [d.freed > 0 ? `freed ${d.freed}` : null, d.checkins ? `${d.checkins.made}/${d.checkins.due} check-ins` : null].filter(Boolean).join(' · ')
+    line = [d.freed > 0 ? `freed ${d.freed}` : null, d.checkins?.due ? `${d.checkins.made}/${d.checkins.due} check-ins` : null].filter(Boolean).join(' · ')
   } else {
     big = d.catches === 0 ? 'no catches' : `caught ${d.catches}`
     line = km(d.walkedM)
@@ -51,7 +52,8 @@ export function cardLayout(d: ShareCardData): CardLayout {
     endgame: { kind: d.endgame, text: d.endgame ? `endgame: ${ENDGAME_COPY[d.endgame].name.toLowerCase()} · ${win}` : win },
     chips: d.powers.map((u) => ({ text: nameOf(u.kind), colour: TIER_COLOUR[u.tier] })),
     stickers: d.powers.flatMap((u) => (u.at ? [{ kind: u.kind, tier: u.tier, at: u.at }] : [])),
-    route: { points: d.route, style: runner ? 'dots' : 'solid' },
+    // A Dikejar's fixes are dots: a few dozen read as a route, hundreds as a solid strip.
+    route: { points: runner ? thinRoute(d.route, RUNNER_DOTS) : d.route, style: runner ? 'dots' : 'solid' },
     handle: HANDLE,
   }
 }

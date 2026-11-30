@@ -86,3 +86,14 @@ describe('cardBase', () => {
     expect(b.image).toBeNull()
   })
 })
+
+describe('mapBase when settling goes wrong', () => {
+  it('gives null and removes the map if reading the settled map throws (lost WebGL context, a bad projection)', async () => {
+    const m = fakeMap(true)
+    m.project = () => {
+      throw new Error('lost context')
+    }
+    await expect(mapBase(arena, [], W, H, () => m)).resolves.toBeNull()
+    expect(m.removed).toBe(true)
+  })
+})
