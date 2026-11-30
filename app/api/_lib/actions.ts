@@ -37,6 +37,7 @@ import { DEFAULT_SETTINGS, type Arena, type Arrest, type BomohStash, type DatoSt
 import { latestAtOrBefore, snapshotWindow, viewFor, type SnapshotInput } from '../../shared/views.js'
 import { distanceM } from '../../shared/geo.js'
 import { secretSeed } from '../../shared/seed.js'
+import { shareCardData } from '../../shared/shareCard.js'
 import { buildPlayArea, distanceOutsidePlayArea, inPlayArea, ringAreaHa } from '../../shared/playArea.js'
 import { MARSHAL_INVITE_TTL_MS, ORGANISER_INVITE_TTL_MS, PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
@@ -1132,6 +1133,27 @@ const linkTag: Action = async (ctx, body) => {
   if (taken) throw new ActionError(409, `Tag ${tag2(tagId)} is already taken`)
   await ctx.store.updatePlayers([{ id: me.id, patch: { tag_id: tagId } }])
   return { tagId }
+}
+
+/**
+ * A player's own share card (share card design, 2026-11-30): once the game has ended, a Dikejar or Kejar gets their own
+ * card data. Only their own route and power-ups ever leave the server; marshals and the organiser have no card.
+ */
+const shareCard: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body, { cancelled: 'allow' })
+  if (!body.token) throw new ActionError(403, 'Only players get a card')
+  const me = await requirePlayer(ctx, game, body)
+  if (me.role !== 'runner' && me.role !== 'chaser') throw new ActionError(403, 'Only players get a card')
+  if (game.cancelled_at || phaseAt(game, ctx.now).phase !== 'ended') throw new ActionError(409, 'The game has not ended')
+  const chaseStart = chaseStartOf(game) ?? Date.parse(game.started_at!)
+  const end = phaseAt(game, ctx.now).endsAt ?? ctx.now
+  const [players, events, powerUps, track] = await Promise.all([
+    ctx.store.players(game.id),
+    ctx.store.events(game.id),
+    ctx.store.powerUps(game.id),
+    ctx.store.playerPositions(game.id, me.id, iso(chaseStart), iso(end)),
+  ])
+  return shareCardData({ game, players, events, powerUps, track, meId: me.id })
 }
 
 const state: Action = async (ctx, body) => {
@@ -2853,6 +2875,7 @@ const cancelGame: Action = async (ctx, body) => {
 }
 
 export const actions = {
+  shareCard,
   create,
   cancelGame,
   setKit,

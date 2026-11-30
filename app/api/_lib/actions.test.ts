@@ -7521,6 +7521,46 @@ describe("slip claims: scanning the slip in your side's Tupperware (Tupperware t
   })
 })
 
+describe('shareCard', () => {
+  async function ended() {
+    const g = await readyGame()
+    const { inviteToken } = await run('createMarshalInvite', { code: g.code, organiserToken: g.organiserToken })
+    const siti = await run('redeemMarshalInvite', { code: g.code, inviteToken, name: 'Siti' })
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 6 * MIN
+    await run('location', { code: g.code, token: g.aina.token, ...at(20) })
+    await run('location', { code: g.code, token: g.ben.token, ...at(-400) })
+    return { ...g, siti }
+  }
+  const finish = async (g: { code: string; organiserToken: string }) => {
+    now = T0 + 51 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+  }
+
+  it("gives a Dikejar their own card, with only their own fixes on the route", async () => {
+    const g = await ended()
+    await finish(g)
+    const d = await run('shareCard', { code: g.code, token: g.aina.token })
+    expect(d).toMatchObject({ side: 'runner', name: 'Aina', tag: '#07' })
+    expect(d.route.length).toBeGreaterThan(0)
+    expect(d.route.every((p: { lat: number }) => p.lat > CENTER.lat)).toBe(true)
+  })
+
+  it('gives a Kejar their card', async () => {
+    const g = await ended()
+    await finish(g)
+    expect(await run('shareCard', { code: g.code, token: g.ben.token })).toMatchObject({ side: 'chaser', name: 'Ben' })
+  })
+
+  it('refuses a marshal and the organiser (403), and any card before the game ends (409)', async () => {
+    const g = await ended()
+    await rejects(run('shareCard', { code: g.code, token: g.aina.token }), 409, 'not ended')
+    await finish(g)
+    await rejects(run('shareCard', { code: g.code, token: g.siti.token }), 403, 'Only players')
+    await rejects(run('shareCard', { code: g.code, organiserToken: g.organiserToken }), 403)
+  })
+})
+
 describe('two legendaries on one side: a Tupperware each', () => {
   const RING_BOX = { lat: CENTER.lat + 100 / 111_195, lng: CENTER.lng }
   const DATO_BOX = { lat: CENTER.lat - 100 / 111_195, lng: CENTER.lng }
