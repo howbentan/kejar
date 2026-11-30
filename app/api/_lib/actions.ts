@@ -82,7 +82,16 @@ async function loadGame(ctx: Ctx, body: Body, opts: { cancelled?: 'allow' } = {}
   const game = await ctx.store.gameByCode(str(body.code).toUpperCase())
   if (!game) throw new ActionError(404, 'Game not found')
   if (game.cancelled_at && opts.cancelled !== 'allow') throw new ActionError(410, CANCELLED_LINE)
+  // A game past its retention wipe takes nothing new (a wiped lobby would otherwise keep taking names nobody sweeps).
+  if (game.wiped_at) throw new ActionError(410, 'This game has been cleared')
   return game
+}
+
+/** An event id from a marshal's request: never longer than an id the server makes. */
+function eventIdOf(body: Body): string {
+  const id = str(body.eventId)
+  if (id.length > 64) throw new ActionError(400, 'Unknown event')
+  return id
 }
 
 async function requireAnyOrganiser(ctx: Ctx, body: Body): Promise<OrganiserRow> {
@@ -2357,6 +2366,8 @@ const sosDetails: Action = async (ctx, body) => {
   return { ok: true }
 }
 
+const REPORT_GAP_MS = 30_000
+
 const report: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   const me = await requirePlayer(ctx, game, body)
@@ -2368,6 +2379,9 @@ const report: Action = async (ctx, body) => {
   if (note.length > NOTE_MAX) throw new ActionError(400, `Keep the note under ${NOTE_MAX} characters`)
   const target = (await ctx.store.players(game.id)).find((p) => p.id === str(body.targetId))
   if (!target || target.id === me.id) throw new ActionError(400, 'Pick another player in this game')
+  // One report every 30 s per player, so nobody can flood the marshals' phones (SOS has its own 30 s guard).
+  const recent = (await ctx.store.events(game.id)).some((e) => e.type === 'report' && e.actor_id === me.id && ctx.now - Date.parse(e.at) < REPORT_GAP_MS)
+  if (recent) throw new ActionError(429, 'You just sent a report. Try again in a moment.')
   await recordScanLocation(ctx, game, me, body)
   const where = coordsOf(body)
   const data = { name: who(me), targetName: who(target), reason, note, lat: where?.lat ?? null, lng: where?.lng ?? null }
@@ -2408,7 +2422,7 @@ const respondToSos: Action = async (ctx, body) => {
     type: 'sos-responding',
     actor_id: marshal?.id ?? null,
     target_id: null,
-    data: { sosId: str(body.eventId), name },
+    data: { sosId: eventIdOf(body), name },
   })
   return { ok: true }
 }
@@ -2423,7 +2437,7 @@ const OUTCOME_RECORD_TYPES: readonly string[] = ['sos', 'report'] satisfies Safe
 const handleAlert: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   const marshal = await requireMarshal(ctx, game, body)
-  const eventId = str(body.eventId)
+  const eventId = eventIdOf(body)
   const outcome = body.outcome === undefined || body.outcome === null ? null : str(body.outcome)
   if (outcome !== null && !Object.hasOwn(SOS_OUTCOME_LABEL, outcome)) throw new ActionError(400, 'Pick what happened')
   const closing = (await ctx.store.events(game.id)).find((e) => e.id === eventId)
@@ -2469,7 +2483,7 @@ const undoAutoJail: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   // Once the game has ended its result is final (fair-play §1.4: after 60 s the Kejar win is final).
   if (phaseAt(game, ctx.now).phase === 'ended') return { ok: false, reason: 'not-undoable' }
-  const eventId = str(body.eventId)
+  const eventId = eventIdOf(body)
   const jailing = (await ctx.store.events(game.id)).find((e) => e.id === eventId && e.type === 'auto-jailed')
   const target = jailing && (await ctx.store.players(game.id)).find((p) => p.id === jailing.target_id)
   // Only while they're still in Penjara from this auto-jail: not a chaser's catch, not after a later release.
@@ -2507,7 +2521,7 @@ const undoKejar: Action = async (ctx, body) => {
   // Bring the game up to date first: a hold that ran out with nobody polling has ended the game, so the Kejar win is final.
   await advance(ctx, loaded)
   const game = await loadGame(ctx, body)
-  const eventId = str(body.eventId)
+  const eventId = eventIdOf(body)
   const events = await ctx.store.events(game.id)
   const catching = events.find((e) => e.id === eventId && (e.type === 'caught' || (e.type === 'arrested' && e.data.route === 'catch')))
   const target = catching && (await ctx.store.players(game.id)).find((p) => p.id === catching.target_id)

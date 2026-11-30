@@ -8,6 +8,8 @@ export const CATCH_RADIUS_M = 50
 export const PLAUSIBLE_BASE_M = 50
 export const RUNNER_SPEED_MPS = 6
 export const PLAUSIBLE_MAX_AGE_MS = 10 * 60_000
+/** However old the runner's last fix, a real catch is never further than this from it (owner, 2026-11-30). */
+export const PLAUSIBLE_CAP_M = 300
 /** A catch beyond this share of the plausible limit is flagged for marshals. */
 export const BORDERLINE_RATIO = 0.8
 export const JAIL_RADIUS_M = 30
@@ -108,7 +110,7 @@ export function judgeCatch(i: {
 /** How far a runner could plausibly be from their last fix: catch radius, both GPS errors, and running since. */
 export function plausibleLimitM(chaserPos: Position, runnerPos: Position, now: number): number {
   const age = Math.max(0, now - Date.parse(runnerPos.at))
-  return PLAUSIBLE_BASE_M + slack(chaserPos) + slack(runnerPos) + (RUNNER_SPEED_MPS * Math.min(age, PLAUSIBLE_MAX_AGE_MS)) / 1000
+  return Math.min(PLAUSIBLE_CAP_M, PLAUSIBLE_BASE_M + slack(chaserPos) + slack(runnerPos) + (RUNNER_SPEED_MPS * Math.min(age, PLAUSIBLE_MAX_AGE_MS)) / 1000)
 }
 
 /** Penjara is locked after Mak Kau Hijau (owner, 2026-11-13): `lockedMs` is how long it stays locked. */

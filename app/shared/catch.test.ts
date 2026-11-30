@@ -75,14 +75,11 @@ describe('judgeCatch', () => {
   it('a 10 s-old runner fix at 49 m is accepted unflagged', () => {
     expect(judgeAt(49, 10_000)).toEqual({ ok: true, flagged: false, runnerId: 'r1' })
   })
-  it('a 120 s-old runner fix has a 770 m limit: 600 m fine, 700 m flagged, 800 m implausible', () => {
-    expect(judgeAt(600, 120_000)).toEqual({ ok: true, flagged: false, runnerId: 'r1' })
-    expect(judgeAt(700, 120_000)).toEqual({ ok: true, flagged: true, runnerId: 'r1' })
-    expect(judgeAt(800, 120_000)).toEqual({ ok: false, reason: 'implausible' })
-  })
-  it('a runner fix older than 10 min uses the 10 min cap (3,650 m)', () => {
-    expect(judgeAt(3_000, 20 * MIN)).toMatchObject({ ok: true })
-    expect(judgeAt(4_000, 20 * MIN)).toEqual({ ok: false, reason: 'implausible' })
+  it('an old runner fix is never more than 300 m from a real catch (owner, 2026-11-30): 250 m fine, 350 m implausible', () => {
+    expect(judgeAt(250, 120_000)).toMatchObject({ ok: true })
+    expect(judgeAt(350, 120_000)).toEqual({ ok: false, reason: 'implausible' })
+    expect(judgeAt(290, 20 * MIN)).toMatchObject({ ok: true })
+    expect(judgeAt(400, 20 * MIN)).toEqual({ ok: false, reason: 'implausible' })
   })
   it('a runner with no fix at all is accepted unflagged', () => {
     expect(judgeCatch({ ...base, runnerPos: null })).toEqual({ ok: true, flagged: false, runnerId: 'r1' })
@@ -93,7 +90,8 @@ describe('judgeCatch', () => {
   it('plausibleLimitM adds both accuracies and the capped runner travel', () => {
     const c = { ...pos(3.0, 101.0, NOW), accuracy_m: 50 }
     const r = { ...pos(3.0, 101.0, NOW - 30 * MIN), accuracy_m: 5 }
-    expect(plausibleLimitM(c, r, NOW)).toBe(50 + 20 + 5 + 6 * 600)
+    expect(plausibleLimitM(c, r, NOW)).toBe(300)
+    expect(plausibleLimitM({ ...c, accuracy_m: 0 }, { ...r, accuracy_m: 0, at: new Date(NOW - 10_000).toISOString() }, NOW)).toBe(50 + 6 * 10)
   })
   it('second scan of a caught runner is rejected as already caught', () => {
     const caught = { ...aina, jailed: true }

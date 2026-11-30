@@ -4045,8 +4045,8 @@ describe('automatic alerts', () => {
   })
 
   it('an implausible catch is refused: no caught event and the runner stays free', async () => {
-    // Limit with a 3 min old fix is 50 + 8 + 8 + 1080 = 1146 m.
-    const { g, r } = await catchHafizWithFixAge(180, 1300)
+    // However old the fix, the limit is 300 m (owner, 2026-11-30).
+    const { g, r } = await catchHafizWithFixAge(180, 400)
     expect(r).toEqual({ ok: false, reason: 'implausible' })
     expect((await store.players(g.gameId)).find((p) => p.id === g.hafiz.playerId)!.jailed).toBe(false)
     expect((await store.events(g.gameId)).filter((e) => e.type === 'caught')).toEqual([])
@@ -4054,8 +4054,8 @@ describe('automatic alerts', () => {
   })
 
   it('a borderline catch tells the runner and flags it for marshals', async () => {
-    // 1000 m is over 80% of 1146 m but within it.
-    const { g, r, v } = await catchHafizWithFixAge(180, 1000)
+    // 280 m is over 80% of the 300 m limit but within it.
+    const { g, r, v } = await catchHafizWithFixAge(180, 280)
     expect(r).toMatchObject({ ok: true, flagged: true })
     const toHafiz = pushes.filter((p) => p.endpoint === 'https://fcm.googleapis.com/fcm/send/Hafiz')
     expect(toHafiz).toEqual([
@@ -4065,7 +4065,7 @@ describe('automatic alerts', () => {
       },
     ])
     expect(pushes.filter((p) => (p.payload as any).type === 'notice')).toHaveLength(1)
-    // (Hafiz's 1000 m-off fix also put him outside the play area; only the catch alert matters here.)
+    // (Hafiz's 280 m-off fix may also put him outside the play area; only the catch alert matters here.)
     expect(v.alerts.map((a) => a.text).filter((t) => t.startsWith('Check catch'))).toEqual(['Check catch: #03 by Ben (far from their last spot)'])
   })
 
@@ -4099,7 +4099,7 @@ describe('automatic alerts', () => {
     await run('location', { code: g.code, token: g.ben.token, ...at(0) })
     const scanAt = now
     now = scanAt - 180_000
-    await run('location', { code: g.code, token: g.hafiz.token, ...at(1000) })
+    await run('location', { code: g.code, token: g.hafiz.token, ...at(280) })
     now = scanAt
     await run('location', { code: g.code, token: g.ben.token, ...at(0) })
     pushFails = true
@@ -7518,6 +7518,32 @@ describe("slip claims: scanning the slip in your side's Tupperware (Tupperware t
       expect(JSON.stringify(v)).not.toContain('slip-miss')
       for (const id of missIds) expect(v.alerts.map((a) => a.id)).not.toContain(id)
     })
+  })
+})
+
+describe('security follow-ups (2026-11-30)', () => {
+  it('a player can send one report every 30 s; a second sooner is refused without alerting the marshals', async () => {
+    const g = await safetyGame()
+    const base = { code: g.code, token: g.hafiz.token, targetId: g.ben.playerId, reason: 'unsafe' }
+    expect(await run('report', base)).toMatchObject({ ok: true, notified: 1 })
+    pushes = []
+    await rejects(run('report', base), 429, 'just sent a report')
+    expect(pushes).toEqual([])
+    now += 31_000
+    expect(await run('report', base)).toMatchObject({ ok: true })
+  })
+
+  it('refuses an event id longer than 64 characters from a marshal', async () => {
+    const g = await safetyGame()
+    await rejects(run('handleAlert', { code: g.code, token: g.siti.token, eventId: 'x'.repeat(65), outcome: 'sorted' }), 400)
+    await rejects(run('respondToSos', { code: g.code, token: g.siti.token, eventId: 'x'.repeat(5000) }), 400)
+  })
+
+  it('a wiped lobby refuses new players (410)', async () => {
+    const g = await readyGame()
+    const id = (await store.gameByCode(g.code))!.id
+    await store.updateGame(id, { wiped_at: new Date(now).toISOString() } as never)
+    await rejects(run('join', { code: g.code, name: 'Late', accepted: true }), 410)
   })
 })
 
