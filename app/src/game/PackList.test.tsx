@@ -128,7 +128,7 @@ describe('PackList', () => {
           ]
         : { ok: true },
     )
-    const v = { kit: { items: items(), places: [{ id: 'tupper-dikejar' }, { id: 'tupper-kejar' }], placed: {} } } as unknown as View
+    const v = { kit: { items: items(), places: [], placed: {} }, tupperware: { dato: { side: 'dikejar' }, bomoh: { side: 'kejar' } } } as unknown as View
     render(<PackList code="ABC234" view={v} refresh={refresh} />)
     expect(await screen.findByText('Dikejar slip 2 · No Kejar slip left, print more')).toBeInTheDocument()
   })

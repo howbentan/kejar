@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Role } from '../../shared/types.js'
+import { DEFAULT_SETTINGS, type Role, type Settings } from '../../shared/types.js'
+import GameSettings, { Seg } from '../game/GameSettings'
 import { call } from '../game/api'
 import BeforeYouStart, { readyToStart } from '../game/BeforeYouStart'
 import CrewStep from '../game/CrewStep'
@@ -93,33 +94,26 @@ export default function HostLobby({ code }: { code: string }) {
     try {
       await call(action, { code, organiserToken: organiser!.organiserToken, ...body })
       refresh()
+      return true
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
+      return false
     } finally {
       setBusy(false)
       setBusyOn(null)
     }
   }
 
-  // Core and Full can change here, in the lobby, and never after the start.
-  async function changeMode() {
+  // The settings can change here, in the lobby, and never after the start: a draft, saved in one go.
+  const [draft, setDraft] = useState<Settings | null>(null)
+  function openSettings() {
     if (!view) return
-    setBusy(true)
-    setBusyOn('mode')
-    setError('')
-    try {
-      await call('setMode', {
-        code,
-        organiserToken: organiser!.organiserToken,
-        mode: view.settings.mode === 'full' ? 'core' : 'full',
-      })
-      refresh()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
-      setBusyOn(null)
-    }
+    setDraft({ ...DEFAULT_SETTINGS, ...view.settings, legendaries: { ...DEFAULT_SETTINGS.legendaries, ...view.settings.legendaries } } as Settings)
+  }
+  async function saveSettings() {
+    if (!draft) return
+    const { startsAt: _own, ...settings } = draft
+    if (await act('setSettings', { settings }, 'settings')) setDraft(null)
   }
 
   async function inviteMarshal() {
@@ -203,12 +197,34 @@ export default function HostLobby({ code }: { code: string }) {
           {code}
         </h1>
         {view && <ModeBadge mode={view.settings.mode} />}
-        {view && (
-          <button type="button" className="btn btn-ghost btn-mini" disabled={busy} aria-busy={busyOn === 'mode' || undefined} onClick={changeMode}>
-            <Busy busy={busyOn === 'mode'} label={`Switching to ${view.settings.mode === 'full' ? 'Core' : 'Full'}`} colour="var(--volt)" height={16}>Change</Busy>
+        {view && !draft && (
+          <button type="button" className="btn btn-ghost btn-mini" disabled={busy} onClick={openSettings}>
+            Settings
           </button>
         )}
       </div>
+      {draft && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }} aria-label="Game settings">
+          <Seg<'core' | 'full'>
+            label="Game"
+            value={draft.mode}
+            options={[
+              { value: 'core', text: 'Core' },
+              { value: 'full', text: 'Full' },
+            ]}
+            onChange={(mode) => setDraft((d) => d && { ...d, mode, ...(mode === 'core' ? { chaserSnapshot: false } : {}) })}
+          />
+          <GameSettings settings={draft} onChange={(patch) => setDraft((d) => d && { ...d, ...patch })} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-ghost" style={{ flex: 1, width: 'auto', minWidth: 0 }} disabled={busy} onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+            <button type="button" className="btn" style={{ flex: 1, width: 'auto', minWidth: 0 }} disabled={busy} aria-busy={busyOn === 'settings' || undefined} onClick={saveSettings}>
+              <Busy busy={busyOn === 'settings'} label="Saving settings">Save</Busy>
+            </button>
+          </div>
+        </div>
+      )}
       {view && (
         <div className="planned-start">
           <label className="eyebrow" htmlFor="planned-start">

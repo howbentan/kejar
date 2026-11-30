@@ -6,13 +6,13 @@ import { FLOOD_GRACE_MS, floodNow, floodSteps, wetElapsed, wetSince, type FloodN
 import { distanceM, fuzz } from './geo.js'
 import { secretSeed } from './seed.js'
 import { cardsLeft, deckFor, setsFor } from './deck.js'
-import { isTicked, kitOf, packItems, placeItems, SECRET_PACK_IDS, SECRET_PLACE_IDS, type KitItem, type PlaceItem } from './kit.js'
+import { isTicked, kitOf, packItems, placeIdFor, placeItems, SECRET_PACK_IDS, SECRET_PLACE_IDS, type KitItem, type PlaceItem } from './kit.js'
 import { MOMENT_WINDOW_MS } from './moments.js'
 import { legacyRescue, REEL_OPEN_AFTER_MS, reelPulledThisStay, RESCUE_RESET_MS, rescueProgress } from './penjara.js'
 import { isOut, undoableArrestId, undoableCatchId } from './players.js'
 import { ARREST_OPEN_MS, arrestEndsAt } from './arrest.js'
 import { hijauCounts, hijauTargets, penjaraLockLeft } from './hijau.js'
-import { boxFor, legendaryOn, mirroredSpots, sideOf, TUPPER_SIDES } from './tupperware.js'
+import { boxesFor, boxLegendaries, boxOf, sideOf, sideOfLegendary, suggestedSpots } from './tupperware.js'
 import { POWER_NAME } from './powerNames.js'
 import { activeShield, comboReady, decoySpot, flareBlocked, frozenForMs, runningEffects, SHIELD_MS, shieldArmedAt, slotBusy, stationLockedUntil, TOLL_RADIUS_M } from './powerups.js'
 import { placedStash, type Arena, type Game, type GameEvent, type LatLng, type LegendaryKind, type EndgameKind, type Phase, type PlacedStash, type Ping, type Player, type Position, type PowerUp, type PowerUpKind, type Results, type Role, type Settings, type TupperSide } from './types.js'
@@ -131,7 +131,7 @@ export interface View {
    * The organiser's own view of the Tupperwares, present in every phase (also once the game has ended); null outside
    * Full. Never in a player's or marshal's view.
    */
-  tupperware?: Partial<Record<TupperSide, { legendary: LegendaryKind; suggested: LatLng; dropped: LatLng | null; claimed: boolean }>> | null
+  tupperware?: Partial<Record<LegendaryKind, { legendary: LegendaryKind; side: TupperSide; suggested: LatLng; dropped: LatLng | null; claimed: boolean }>> | null
   /** The Tupperware side quest has woken up for me: something is near, and my side's box is still unclaimed. */
   sideQuest: boolean
   /** Name of the chaser who caught me, while I'm jailed. */
@@ -1119,15 +1119,14 @@ function withoutSideQuest(me: Player): Player {
  * and outside Full there is none. The spot and the slips never go to anyone else.
  */
 function tupperwareFor(i: ViewInput): View['tupperware'] {
-  const suggested = mirroredSpots(i.game.arena, i.game.id)
+  const suggested = suggestedSpots(i.game.arena, i.game.id)
   const out: NonNullable<View['tupperware']> = {}
-  for (const side of TUPPER_SIDES) {
-    const legendary = legendaryOn(i.game, side)
-    if (!legendary) continue
-    const box = boxFor(i.game, side)
-    out[side] = {
+  for (const legendary of boxLegendaries(i.game)) {
+    const box = boxOf(i.game, legendary)
+    out[legendary] = {
       legendary,
-      suggested: suggested[side],
+      side: sideOfLegendary(legendary),
+      suggested: suggested[legendary],
       dropped: box ? { lat: box.spot.lat, lng: box.spot.lng } : null,
       claimed: !!box && box.spot.claimedBy !== null,
     }
@@ -1139,8 +1138,7 @@ function tupperwareFor(i: ViewInput): View['tupperware'] {
 function sideQuestOn(i: ViewInput, phase: Phase): boolean {
   const side = sideOf(i.me.role)
   if (!side || !i.me.side_quest_at || phase !== 'chasing') return false
-  const box = boxFor(i.game, side)
-  return !!box && box.spot.claimedBy === null
+  return boxesFor(i.game, side).some((b) => b.spot.claimedBy === null)
 }
 
 function fullView(input: ViewInput): View {
@@ -1387,8 +1385,8 @@ function kitFor(i: ViewInput): KitView {
   // The secret step is placed only when the stash is really dropped, never from the saved flag alone (ruling R8).
   const secret = (id: string) => SECRET_PLACE_IDS.includes(id)
   const placed = Object.fromEntries(Object.entries(kit.placed).filter(([id]) => !secret(id) && places.some((p) => p.id === id)))
-  for (const side of TUPPER_SIDES) {
-    if (boxFor(i.game, side)) placed[`tupper-${side}`] = true
+  for (const kind of boxLegendaries(i.game)) {
+    if (boxOf(i.game, kind)) placed[placeIdFor(kind)] = true
   }
   // The Tupperware lines are the organiser's own: a marshal's list never mentions the box.
   const items = packItems(i.game).filter((item) => organiser || !SECRET_PACK_IDS.includes(item.id))

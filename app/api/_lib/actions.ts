@@ -30,9 +30,9 @@ import { activeShield, COMBO_EXCLUDED, comboReady, flareBlocked, judgeBomohClaim
 import { confirmedHeldMs, fiveLeftDue, HEAD_START_MS, legacyRescue, pickReel, REEL_OPEN_AFTER_MS, reelPulledThisStay, RESCUE_HOLD_MS, RESCUE_RESET_MS, rescueProgress, rescueSuccessAt, rescueVerdict, sentDuringPause } from '../../shared/penjara.js'
 import { computeResults } from '../../shared/results.js'
 import { packItems, placeIdFor, placeItems, SECRET_PACK_IDS, SECRET_PLACE_IDS } from '../../shared/kit.js'
-import { LEGENDARY_KINDS, pickLegendaries, SIDE_PAIRS, sidesOf, type SideSwitch } from '../../shared/legendaries.js'
+import { LEGENDARY_KINDS, pickLegendaries, sidesOf, type SideSwitch } from '../../shared/legendaries.js'
 import { validateTeams } from '../../shared/teams.js'
-import { boxFor, judgeSlip, SIDE_QUEST_RADIUS_M, sideOf as tupperSideOf } from '../../shared/tupperware.js'
+import { boxesFor, boxFor, judgeSlip, legendariesOn, SIDE_QUEST_RADIUS_M, sideOf as tupperSideOf, sideOfLegendary } from '../../shared/tupperware.js'
 import { DEFAULT_SETTINGS, type Arena, type Arrest, type BomohStash, type DatoStash, type Game, type GameEvent, type HijauFix, type LatLng, type LegendaryKind, type Player, type Position, type PowerUp, type PowerUpKind, type RescueRecord, type Role, type Settings } from '../../shared/types.js'
 import { latestAtOrBefore, snapshotWindow, viewFor, type SnapshotInput } from '../../shared/views.js'
 import { distanceM } from '../../shared/geo.js'
@@ -261,7 +261,9 @@ function legendariesFrom(input: object, pick?: () => number): Settings['legendar
   }
   // Only the four known keys are stored, so nothing else a client sends ends up in the game's settings.
   const stored = Object.fromEntries(LEGENDARY_KINDS.map((k) => [k, merged[k]])) as Settings['legendaries']
-  if (!pick) return stored
+  // The organiser's own picks (any mix, each with its own box) are kept as given; only an older client's per-side
+  // switches still get one random legendary per side.
+  if (!pick || (givenRaw !== undefined && legendarySides === undefined)) return stored
   let sides: SideSwitch
   if (legendarySides !== undefined) {
     const s = legendarySides as Partial<SideSwitch> | null
@@ -1248,9 +1250,9 @@ async function sideQuestFix(ctx: Ctx, game: Game, me: Player, fix: { lat: number
   if (!side || me.side_quest_at || isOut(me) || me.removed_at) return
   if (game.paused_at || phaseAt(game, ctx.now).phase !== 'chasing') return
   if (openWindowAlert(pingTimes(game, ctx.now), ctx.now) === undefined) return
-  const box = boxFor(game, side)
-  if (!box || box.spot.claimedBy !== null) return
-  if (distanceM(fix, box.spot) > SIDE_QUEST_RADIUS_M + Math.min(fix.accuracy_m, 20)) return
+  // Any of the side's boxes still there: with two legendaries on a side, either one wakes it.
+  const near = boxesFor(game, side).some((b) => b.spot.claimedBy === null && distanceM(fix, b.spot) <= SIDE_QUEST_RADIUS_M + Math.min(fix.accuracy_m, 20))
+  if (!near) return
   if (!(await ctx.store.setSideQuest(me.id, iso(ctx.now)))) return
   await notify(ctx, game, me, 'Side quest', "Something's nearby…")
 }
@@ -1981,7 +1983,9 @@ async function claimSlip(ctx: Ctx, game: GameRow, me: Player, token: string | nu
   const side = tupperSideOf(me.role)
   // A marshal or a player with no side has nothing to claim; the scan still bound the slip.
   if (!side) return { ok: false, reason: 'cannot-claim' } as const
-  const box = boxFor(game, side)
+  // A slip names only its side: with two boxes on that side it claims the one they stand at (the nearest still there).
+  const positions = await ctx.store.latestPositions(game.id, [iso(ctx.now)])
+  const box = boxFor(game, side, latest(positions[me.id]) ?? null)
   const slipVerdict = judgeSlip({ slip, organisationId: organisationId ?? '', gameId: game.id, side, triedBefore, box })
   if (!slipVerdict.ok) {
     if (slipVerdict.reason === 'wrong') {
@@ -1991,7 +1995,6 @@ async function claimSlip(ctx: Ctx, game: GameRow, me: Player, token: string | nu
   }
   const { legendary } = box!
   const stash = game[SLIP_STASH[legendary]]
-  const positions = await ctx.store.latestPositions(game.id, [iso(ctx.now)])
   const base = { phase: phaseAt(game, ctx.now).phase, me, stash, myPos: latest(positions[me.id]), now: ctx.now }
   const hand = async () => ({ powerUps: await ctx.store.powerUps(game.id), pings: await ctx.store.pings(game.id), slots: slotCapacity(game.settings.mode) })
   const verdict =
@@ -2090,11 +2093,14 @@ const dropTupperware: Action = async (ctx, body) => {
   await requireOrganiser(ctx, game, body)
   if (game.settings.mode !== 'full') throw new ActionError(409, 'Tupperware is in Full mode only')
   requireLobby(game, ctx.now)
-  if (body.side !== 'dikejar' && body.side !== 'kejar') throw new ActionError(400, 'Invalid side')
-  const legendaries = { ...DEFAULT_SETTINGS.legendaries, ...game.settings.legendaries }
-  const pair = body.side === 'dikejar' ? SIDE_PAIRS.runner : SIDE_PAIRS.chaser
-  const legendary = pair.find((k) => legendaries[k] === 'stash')
-  if (!legendary) throw new ActionError(409, 'That side has no legendary this game.')
+  // Each legendary in play has its own box. An older client names only the side: that drops the side's first one.
+  const legendary = (LEGENDARY_KINDS as readonly unknown[]).includes(body.legendary)
+    ? (body.legendary as LegendaryKind)
+    : body.side === 'dikejar' || body.side === 'kejar'
+      ? legendariesOn(game, body.side)[0]
+      : undefined
+  if (body.legendary === undefined && body.side !== 'dikejar' && body.side !== 'kejar') throw new ActionError(400, 'Invalid legendary')
+  if (!legendary || !legendariesOn(game, sideOfLegendary(legendary)).includes(legendary)) throw new ActionError(409, "That legendary isn't in this game.")
   const at = coordsOf(body)
   if (!at) throw new ActionError(400, 'Invalid location')
   if (!inPlayArea(at, game.arena)) throw new ActionError(400, 'Drop it inside the play area')
@@ -2793,6 +2799,26 @@ const setMode: Action = async (ctx, body) => {
 }
 
 /**
+ * The organiser edits the game's settings in the lobby (length, pings, players, legendaries, endgames, Core or Full);
+ * never after the start. The planned start keeps its own action. A legendary switched off, or every one when the game
+ * goes to Core, lifts its box.
+ */
+const setSettings: Action = async (ctx, body) => {
+  const loaded = await loadGame(ctx, body)
+  await requireOrganiser(ctx, loaded, body)
+  requireLobby(loaded, ctx.now)
+  const given = typeof body.settings === 'object' && body.settings !== null && !Array.isArray(body.settings) ? (body.settings as Record<string, unknown>) : null
+  if (!given) throw new ActionError(400, 'Missing settings')
+  const { startsAt: _keep, legendarySides: _old, ...patch } = given
+  const settings = settingsFrom({ ...loaded.settings, ...patch, startsAt: loaded.settings.startsAt ?? null })
+  await ctx.store.updateGame(loaded.id, { settings })
+  for (const kind of LEGENDARY_KINDS) {
+    if (settings.mode !== 'full' || settings.legendaries[kind] !== 'stash') await liftBox(ctx, loaded, kind)
+  }
+  return { ok: true }
+}
+
+/**
  * The organiser's planned start (home upgrades design): from now up to 24 hours ahead, or null to clear. It only
  * informs the players' home countdown; the organiser still taps start.
  */
@@ -2831,6 +2857,7 @@ export const actions = {
   cancelGame,
   setKit,
   setMode,
+  setSettings,
   setStartTime,
   startBriefing,
   briefOpened,

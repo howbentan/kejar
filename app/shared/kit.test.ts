@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { game } from './fixtures.js'
 import { crewFor, isTicked, packItems, placeItems, SECRET_PACK_IDS, SECRET_PLACE_IDS } from './kit.js'
-import { mirroredSpots } from './tupperware.js'
+import { suggestedSpots } from './tupperware.js'
 import { DEFAULT_SETTINGS, type Game } from './types.js'
 
 const withArena = (over: Partial<Game> = {}) =>
@@ -61,7 +61,7 @@ describe('packItems', () => {
 
   it('Full packs the Tupperwares and slips in one line after Penjara, and the bring-home reminder last', () => {
     const items = packItems(sides('stash', 'stash'))
-    expect(items.find((i) => i.id === 'tupperware')).toMatchObject({ label: '2 red Tupperwares, 1 slip of each side', group: 'pack' })
+    expect(items.find((i) => i.id === 'tupperware')).toMatchObject({ label: '2 red Tupperwares, 1 Dikejar slip, 1 Kejar slip', group: 'pack' })
     expect(items.map((i) => i.id).indexOf('tupperware')).toBe(items.map((i) => i.id).indexOf('penjara') + 1)
     expect(items.at(-1)).toEqual({ id: 'bring-home', group: 'day', label: 'Bawa balik Tupperware Mak!' })
     expect(items.map((i) => i.id)).not.toContain('dato-card')
@@ -136,36 +136,42 @@ describe('placeItems', () => {
     expect(places[0]).toMatchObject({ lat: g.arena.stations![0].lat, lng: g.arena.stations![0].lng })
   })
 
-  it('the organiser gets two red Tupperware steps after Penjara; a marshal gets none', () => {
+  it('the organiser gets a red Tupperware step after Penjara for each legendary on; a marshal gets none', () => {
     const g = sides('stash', 'stash')
     const places = placeItems(g, true)
     expect(places.slice(-2).map((p) => [p.id, p.label, p.tone])).toEqual([
-      ['tupper-dikejar', 'Dikejar Tupperware', 'red'],
-      ['tupper-kejar', 'Kejar Tupperware', 'red'],
+      ['tupper-dato', 'Dato Seri Tupperware', 'red'],
+      ['tupper-bomoh', 'Bomoh Tupperware', 'red'],
     ])
-    expect(placeItems(g, false).map((p) => p.id)).not.toContain('tupper-dikejar')
-    expect(placeItems(g, false).map((p) => p.id)).not.toContain('tupper-kejar')
+    expect(placeItems(g, false).map((p) => p.id).filter((id) => id.startsWith('tupper-'))).toEqual([])
+  })
+
+  it('both legendaries of a side on: two boxes for that side, on different suggested spots, and the pack line counts them', () => {
+    const g = full({ settings: { ...DEFAULT_SETTINGS, mode: 'full', legendaries: { dato: 'stash', ring: 'stash', bomoh: 'off', hijau: 'stash' } } })
+    const boxes = placeItems(g, true).filter((p) => p.id.startsWith('tupper-'))
+    expect(boxes.map((p) => p.id)).toEqual(['tupper-dato', 'tupper-ring', 'tupper-hijau'])
+    expect(packItems(g).find((i) => i.id === 'tupperware')!.label).toBe('3 red Tupperwares, 2 Dikejar slips, 1 Kejar slip')
   })
 
   it('a step sits at the suggested spot until the box is dropped, then where it was dropped', () => {
     const g = sides('stash', 'off')
-    const suggested = mirroredSpots(g.arena, g.id).dikejar
-    expect(placeItems(g, true).at(-1)).toMatchObject({ id: 'tupper-dikejar', lat: suggested.lat, lng: suggested.lng })
+    const suggested = suggestedSpots(g.arena, g.id).dato
+    expect(placeItems(g, true).at(-1)).toMatchObject({ id: 'tupper-dato', lat: suggested.lat, lng: suggested.lng })
     expect(placeItems(sides('stash', 'off', { dato_stash: dropped }), true).at(-1)).toMatchObject({ lat: 3.002, lng: 101.003 })
   })
 
   it('no step in Core, for a side that is off, or once its box is claimed', () => {
-    expect(placeItems(withArena(), true).map((p) => p.id)).not.toContain('tupper-dikejar')
-    expect(placeItems(sides('off', 'stash'), true).map((p) => p.id)).toEqual(expect.not.arrayContaining(['tupper-dikejar']))
-    expect(placeItems(sides('off', 'stash'), true).map((p) => p.id)).toContain('tupper-kejar')
+    expect(placeItems(withArena(), true).map((p) => p.id)).not.toContain('tupper-dato')
+    expect(placeItems(sides('off', 'stash'), true).map((p) => p.id)).toEqual(expect.not.arrayContaining(['tupper-dato']))
+    expect(placeItems(sides('off', 'stash'), true).map((p) => p.id)).toContain('tupper-bomoh')
     const claimed = sides('stash', 'stash', { dato_stash: { ...dropped, claimedBy: 'p1', claimedAt: 'x' } })
     const ids = placeItems(claimed, true).map((p) => p.id)
-    expect(ids).not.toContain('tupper-dikejar')
-    expect(ids).toContain('tupper-kejar')
+    expect(ids).not.toContain('tupper-dato')
+    expect(ids).toContain('tupper-bomoh')
   })
 
-  it('both Tupperware place ids are organiser-only', () => {
-    expect(SECRET_PLACE_IDS).toEqual(['tupper-dikejar', 'tupper-kejar'])
+  it('every Tupperware place id (and the older per-side ones) is organiser-only', () => {
+    expect(SECRET_PLACE_IDS).toEqual(['tupper-dato', 'tupper-ring', 'tupper-bomoh', 'tupper-hijau', 'tupper-dikejar', 'tupper-kejar'])
     expect(SECRET_PACK_IDS).toContain('tupperware')
   })
 })

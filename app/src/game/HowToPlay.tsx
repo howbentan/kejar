@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import FaqSheet from './FaqSheet'
+import { FAQ } from './faq'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { cardsFor, stickersFor } from '../../shared/howToPlay.js'
+import type { PowerUpKind } from '../../shared/types.js'
 import { Scene } from './doodles'
 import { ModeBadge } from './ui'
 
@@ -32,10 +34,12 @@ export interface HowToPlayProps {
   onClose: () => void
   onReady?: () => void
   onOpened?: () => void
+  /** The FAQ lists every power-up, not just this side's in this mode (the home page's copy). */
+  faqAll?: boolean
 }
 
 /** The how-to-play story: full-screen cards, tap right for next and left for back; each card stays long enough to read (`cardMs`). */
-export default function HowToPlay({ side, mode, snapshot, endgame = false, onClose, onReady, onOpened }: HowToPlayProps) {
+export default function HowToPlay({ side, mode, snapshot, endgame = false, onClose, onReady, onOpened, faqAll = false }: HowToPlayProps) {
   const cards = useMemo(() => cardsFor(side, mode, snapshot, endgame), [side, mode, snapshot, endgame])
   const stickers = useMemo(() => stickersFor(side, mode), [side, mode])
   const [faq, setFaq] = useState(false)
@@ -140,7 +144,7 @@ export default function HowToPlay({ side, mode, snapshot, endgame = false, onClo
             Power-up FAQ
           </button>
         )}
-        {faq && <FaqSheet kinds={stickers} onClose={() => setFaq(false)} />}
+        {faq && <FaqSheet kinds={faqAll ? (Object.keys(FAQ) as PowerUpKind[]) : stickers} onClose={() => setFaq(false)} />}
       </div>
     </div>,
     document.body,

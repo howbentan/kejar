@@ -1148,7 +1148,7 @@ describe('the packing list in organiser and marshal views', () => {
     expect(k.items.find((i) => i.id === 'bring-home')).toMatchObject({ label: 'Bawa balik Tupperware Mak!', group: 'day' })
     expect(k.items.find((i) => i.id === 'tape')!.ticked).toBe(true)
     expect(k.placed).toEqual({ 'station-1': true })
-    expect(k.places.map((p) => p.id)).toEqual(['station-1', 'penjara', 'tupper-dikejar'])
+    expect(k.places.map((p) => p.id)).toEqual(['station-1', 'penjara', 'tupper-dato'])
   })
 
   it("a marshal's view has the list without the Tupperware step or its place", () => {
@@ -1168,9 +1168,9 @@ describe('the packing list in organiser and marshal views', () => {
     const boxView = (g: ReturnType<typeof boxGame>) => view(host, { game: g }).kit!
 
     it('a saved flag with no dropped box is not placed', () => {
-      const k = boxView(boxGame({}, { 'tupper-kejar': true }))
-      expect(k.places.map((p) => p.id)).toContain('tupper-kejar')
-      expect(k.placed['tupper-kejar']).toBeUndefined()
+      const k = boxView(boxGame({}, { 'tupper-bomoh': true }))
+      expect(k.places.map((p) => p.id)).toContain('tupper-bomoh')
+      expect(k.placed['tupper-bomoh']).toBeUndefined()
     })
 
     const legacy = { code: 'legacy-card-code', card: { id: 'sc1', letter: 'A' }, lat: 3.002, lng: 101.002, claimedBy: null, claimedAt: null }
@@ -1178,21 +1178,21 @@ describe('the packing list in organiser and marshal views', () => {
 
     it('a lobby with a legacy colour card is not placed: the step is open and nothing is dropped', () => {
       const v = view(host, { game: ringGame({ started_at: null }) })
-      expect(v.kit!.places.map((p) => p.id)).toContain('tupper-dikejar')
-      expect(v.kit!.placed['tupper-dikejar']).toBeUndefined()
-      expect(v.tupperware!.dikejar!.dropped).toBeNull()
+      expect(v.kit!.places.map((p) => p.id)).toContain('tupper-ring')
+      expect(v.kit!.placed['tupper-ring']).toBeUndefined()
+      expect(v.tupperware!.ring!.dropped).toBeNull()
     })
 
     it('a started game on a legacy card has no Tupperware step or pack line for that side', () => {
       const k = view(host, { game: ringGame({ started_at: iso(T0) }) }).kit!
-      expect(k.places.map((p) => p.id)).not.toContain('tupper-dikejar')
+      expect(k.places.map((p) => p.id)).not.toContain('tupper-ring')
       expect(k.items.map((i) => i.id)).not.toContain('tupperware')
       expect(k.items.map((i) => i.id)).not.toContain('bring-home')
     })
 
     it('a dropped box is placed even without the saved flag', () => {
       const k = boxView(boxGame({ bomoh_stash: { lat: 3.002, lng: 101.002, claimedBy: null, claimedAt: null } }))
-      expect(k.placed['tupper-kejar']).toBe(true)
+      expect(k.placed['tupper-bomoh']).toBe(true)
     })
   })
 
@@ -1567,24 +1567,24 @@ describe('Tupperware in the views (task 6)', () => {
 
   it("the organiser sees each side's legendary, the drop and a suggested spot inside the play area", () => {
     const before = view(organiserMe, { game: full({ dato_stash: null, bomoh_stash: null }) }).tupperware!
-    expect(before.dikejar).toMatchObject({ legendary: 'dato', dropped: null, claimed: false })
-    expect(before.kejar).toMatchObject({ legendary: 'bomoh', dropped: null, claimed: false })
-    for (const side of ['dikejar', 'kejar'] as const) {
-      const { lat, lng } = before[side]!.suggested
+    expect(before.dato).toMatchObject({ legendary: 'dato', side: 'dikejar', dropped: null, claimed: false })
+    expect(before.bomoh).toMatchObject({ legendary: 'bomoh', side: 'kejar', dropped: null, claimed: false })
+    for (const kind of ['dato', 'bomoh'] as const) {
+      const { lat, lng } = before[kind]!.suggested
       expect(lat).toBeGreaterThan(3.0)
       expect(lat).toBeLessThan(3.01)
       expect(lng).toBeGreaterThan(101.0)
       expect(lng).toBeLessThan(101.01)
     }
     const after = view(organiserMe, { game: full({ dato_stash: stash({ claimedBy: 'r1', claimedAt: iso(NOW) }) }) }).tupperware!
-    expect(after.dikejar).toMatchObject({ dropped: { lat: 3.00417, lng: 101.00583 }, claimed: true })
-    expect(after.kejar).toMatchObject({ dropped: { lat: 3.0071234, lng: 101.00583 }, claimed: false })
+    expect(after.dato).toMatchObject({ dropped: { lat: 3.00417, lng: 101.00583 }, claimed: true })
+    expect(after.bomoh).toMatchObject({ dropped: { lat: 3.0071234, lng: 101.00583 }, claimed: false })
   })
 
   it("leaves a side that is off out, and is null outside Full", () => {
     const one = view(organiserMe, { game: full({ settings: { ...DEFAULT_SETTINGS, mode: 'full', legendaries: { dato: 'off', ring: 'stash', bomoh: 'off', hijau: 'off' } } }) }).tupperware!
-    expect(Object.keys(one)).toEqual(['dikejar'])
-    expect(one.dikejar!.legendary).toBe('ring')
+    expect(Object.keys(one)).toEqual(['ring'])
+    expect(one.ring!.side).toBe('dikejar')
     expect(view(organiserMe, { game: game() }).tupperware).toBeNull()
   })
 

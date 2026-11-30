@@ -84,12 +84,12 @@ describe('Results: the endgame (endgame design §6.4)', () => {
 })
 
 describe('Results: bring it home', () => {
-  const box = (dropped: { lat: number; lng: number } | null, claimed: boolean) => ({ legendary: 'bomoh' as const, suggested: { lat: 1, lng: 2 }, dropped, claimed })
+  const box = (legendary: 'dato' | 'bomoh', dropped: { lat: number; lng: number } | null, claimed: boolean) => ({ legendary, side: legendary === 'dato' ? ('dikejar' as const) : ('kejar' as const), suggested: { lat: 1, lng: 2 }, dropped, claimed })
 
   it('tells the organiser a dropped, unopened Tupperware is theirs to bring home', () => {
-    const view = testView({ phase: 'ended', roster, results: null, tupperware: { dikejar: box({ lat: 3.1, lng: 101.6 }, false) } })
+    const view = testView({ phase: 'ended', roster, results: null, tupperware: { dato: box('dato', { lat: 3.1, lng: 101.6 }, false) } })
     render(<Results code="ABC234" view={view} isHost />)
-    expect(screen.getByText("Dikejar's Tupperware wasn't opened. Bawa balik!")).toBeInTheDocument()
+    expect(screen.getByText("Dato Seri's Tupperware wasn't opened. Bawa balik!")).toBeInTheDocument()
     // Drawn on the app's own map, framed with the start, not a link out to another app.
     expect(screen.getByTestId('box-map')).toBeInTheDocument()
     expect(maps.at(-1)?.stash).toEqual({ lat: 3.1, lng: 101.6 })
@@ -97,7 +97,7 @@ describe('Results: bring it home', () => {
   })
 
   it('says nothing for a claimed or undropped box, or to anyone without the organiser view', () => {
-    const view = testView({ phase: 'ended', roster, results: null, tupperware: { dikejar: box({ lat: 3, lng: 101 }, true), kejar: box(null, false) } })
+    const view = testView({ phase: 'ended', roster, results: null, tupperware: { dato: box('dato', { lat: 3, lng: 101 }, true), bomoh: box('bomoh', null, false) } })
     render(<Results code="ABC234" view={view} isHost />)
     expect(screen.queryByText(/Bawa balik/)).toBeNull()
     expect(screen.queryByTestId('box-map')).toBeNull()

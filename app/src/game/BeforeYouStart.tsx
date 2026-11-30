@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { SECRET_PLACE_IDS } from '../../shared/kit.js'
-import { sideName, TUPPER_SIDES } from '../../shared/tupperware.js'
+import { LEGENDARY_NAME } from '../../shared/legendaries.js'
 import type { View } from '../../shared/views.js'
 import { call } from './api'
 import HowToPlay from './HowToPlay'
@@ -49,7 +49,7 @@ export function readyToStart(view: View): boolean {
   const kitDone = shared.length > 0 && shared.every((p) => view.kit?.placed[p.id] === true)
   const sosDone = !!view.me.push && marshals.every((m) => m.pushOn)
   const briefDone = !!(view.briefing && 'started' in view.briefing && view.briefing.started)
-  const dropped = TUPPER_SIDES.every((side) => !view.tupperware?.[side] || view.tupperware[side]!.dropped !== null)
+  const dropped = Object.values(view.tupperware ?? {}).every((box) => box.dropped !== null)
   return kitDone && marshals.length > 0 && sosDone && briefDone && dropped
 }
 
@@ -73,8 +73,8 @@ export default function BeforeYouStart({ code, view, refresh }: { code: string; 
   const briefing = view.briefing && 'started' in view.briefing ? view.briefing : null
   const briefDone = briefing?.started ?? false
 
-  // A side's box with no spot yet: Start stays allowed, but a Tupperware nobody can find is a dud side quest.
-  const undropped = TUPPER_SIDES.filter((side) => view.tupperware?.[side] && view.tupperware[side]!.dropped === null)
+  // A box with no spot yet: Start stays allowed, but a Tupperware nobody can find is a dud side quest.
+  const undropped = Object.values(view.tupperware ?? {}).filter((box) => box.dropped === null).map((box) => box.legendary)
 
   async function tapBrief() {
     const organiser = loadOrganiserSession(localStorage)
@@ -102,10 +102,10 @@ export default function BeforeYouStart({ code, view, refresh }: { code: string; 
         note={marshals.length > 0 ? `${list(marshals.map((m) => m.name))} · Penjara` : 'Invite a marshal below'}
       />
       <Check label="SOS alerts on" done={sosDone} note={sosNote} />
-      {undropped.map((side) => (
-        <div key={side} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '8px 0', borderBottom: '1px solid #1d1d1d', fontSize: 12.5 }}>
+      {undropped.map((kind) => (
+        <div key={kind} style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '8px 0', borderBottom: '1px solid #1d1d1d', fontSize: 12.5 }}>
           <span style={{ width: 19, height: 19, borderRadius: 5, border: '1.5px solid #E63946', flex: 'none', alignSelf: 'flex-start', marginTop: 1 }} />
-          <span>{sideName(side)} Tupperware not dropped yet</span>
+          <span>{LEGENDARY_NAME[kind]} Tupperware not dropped yet</span>
           <a href={`/host/${code}/walk`} style={{ color: 'inherit', textDecoration: 'underline', marginLeft: 'auto' }}>
             Drop it
           </a>

@@ -3,8 +3,9 @@ import { useNextSlips } from '../game/nextSlips'
 import Tupper from '../game/doodles/Tupper'
 import { distanceM } from '../../shared/geo.js'
 import type { SecretTone } from '../../shared/kit.js'
-import { sideName } from '../../shared/tupperware.js'
-import type { LatLng } from '../../shared/types.js'
+import { LEGENDARY_KINDS, LEGENDARY_NAME } from '../../shared/legendaries.js'
+import { sideName, sideOfLegendary } from '../../shared/tupperware.js'
+import type { LatLng, LegendaryKind } from '../../shared/types.js'
 import type { View } from '../../shared/views.js'
 import { call } from '../game/api'
 import { loadOrganiserSession } from '../game/organiserSession'
@@ -69,19 +70,31 @@ function useHere(): { here: LatLng | null; lost: boolean } {
 
 /**
  * The secret step's look and drop: its CSS token prefix, its button, its drop action and button words. It is the
- * Tupperware (one box per side); the side comes from the place id (see sideOfBox).
+ * Tupperware (one box per legendary in play); its legendary and side come from the place id (see boxOf).
  */
 const SECRET: Record<SecretTone, { token: string; button: string; drop: string; dropText: string }> = {
   red: { token: 'tupper', button: 'btn-tupper', drop: 'dropTupperware', dropText: 'Drop it here' },
 }
 
-/** Which side's box a `tupper-*` step hides. */
-const sideOfBox = (id: string): 'dikejar' | 'kejar' => (id === 'tupper-kejar' ? 'kejar' : 'dikejar')
-const boxSide = (id: string) => sideName(sideOfBox(id))
+/** Which legendary's box a `tupper-*` step hides (older lobbies' steps name only the side). */
+const legendaryOfBox = (id: string): LegendaryKind | null => {
+  const k = id.slice('tupper-'.length)
+  return (LEGENDARY_KINDS as readonly string[]).includes(k) ? (k as LegendaryKind) : null
+}
+const sideOfBox = (id: string): 'dikejar' | 'kejar' => {
+  const k = legendaryOfBox(id)
+  return k ? sideOfLegendary(k) : id === 'tupper-kejar' ? 'kejar' : 'dikejar'
+}
+const boxName = (id: string) => {
+  const k = legendaryOfBox(id)
+  return k ? LEGENDARY_NAME[k] : sideName(sideOfBox(id))
+}
 
 /** Which slip goes in this box: named once the slips are in, or a prompt to print more when none is left. */
-function SlipLine({ side, number }: { side: 'dikejar' | 'kejar'; number: number | null | undefined }) {
+function SlipLine({ side, number, another }: { side: 'dikejar' | 'kejar'; number: number | null | undefined; another?: boolean }) {
   const name = sideName(side)
+  // The side's second box this game: the numbered slip went in the first one.
+  if (another) return <span>{`Another ${name} slip inside`}</span>
   if (number === null) {
     return (
       <span>
@@ -135,7 +148,9 @@ export default function WalkPark({
   // The secret step has no spot to reach: any place nearby will do, so only stations and Penjara use the 15 m rule.
   const isHere = !secret && metres !== null && metres <= WALK_HERE_M
   // The server only sends a secret place to the organiser, so a step shows up here only when it's theirs to see.
-  const hideLineFor = (id: string) => `Hide the ${boxSide(id)} box`
+  const hideLineFor = (id: string) => `Hide the ${boxName(id)} box`
+  // A side's second box this game (both legendaries of one side are on): it gets the next slip, not the same number.
+  const secondOfSide = (id: string) => places.findIndex((p) => p.tone && sideOfBox(p.id) === sideOfBox(id)) !== places.findIndex((p) => p.id === id)
 
   async function mark(id: string, beforeSave?: () => Promise<unknown>) {
     if (busy) return
@@ -228,7 +243,7 @@ export default function WalkPark({
                 </div>
                 <ol className="drop-steps">
                   <li>
-                    <SlipLine side={sideOfBox(next!.id)} number={slipNo?.[sideOfBox(next!.id)]} />
+                    <SlipLine side={sideOfBox(next!.id)} number={slipNo?.[sideOfBox(next!.id)]} another={secondOfSide(next!.id)} />
                   </li>
                   <li>Hide it low, out of sight</li>
                   <li>No surau, drain or bin</li>
@@ -262,7 +277,7 @@ export default function WalkPark({
               type="button"
               className={`btn ${look.button}`}
               disabled={busy}
-              onClick={() => void mark(next!.id, () => call(look.drop, { code, ...credentials, side: sideOfBox(next!.id), lat: here!.lat, lng: here!.lng }))}
+              onClick={() => void mark(next!.id, () => call(look.drop, { code, ...credentials, ...(legendaryOfBox(next!.id) ? { legendary: legendaryOfBox(next!.id) } : { side: sideOfBox(next!.id) }), lat: here!.lat, lng: here!.lng }))}
             >
               {look.dropText}
             </button>

@@ -1,6 +1,6 @@
-import { SIDE_PAIRS } from './legendaries.js'
-import { boxFor, legendaryOn, mirroredSpots, TUPPER_SIDES } from './tupperware.js'
-import { DEFAULT_SETTINGS, type Game, type LegendaryKind, type TupperSide } from './types.js'
+import { boxLegendaries, boxOf, sideOfLegendary, suggestedSpots } from './tupperware.js'
+import { LEGENDARY_NAME } from './legendaries.js'
+import { DEFAULT_SETTINGS, type Game, type LegendaryKind } from './types.js'
 
 /** The Tupperware's colour: the red box everyone's mak has, the same for both sides. */
 export type TupperTone = 'red'
@@ -30,25 +30,21 @@ export type PlayersBand = 20 | 30 | 40
 
 /** Ids only the organiser may tick or place: the Tupperwares are secret from marshals and players (spec). */
 export const SECRET_PACK_IDS: string[] = ['tupperware', 'bring-home']
-export const SECRET_PLACE_IDS: string[] = ['tupper-dikejar', 'tupper-kejar']
+export const SECRET_PLACE_IDS: string[] = ['tupper-dato', 'tupper-ring', 'tupper-bomoh', 'tupper-hijau', 'tupper-dikejar', 'tupper-kejar']
 
-/** The walk step that places this legendary's Tupperware: Dikejar's pair share one, Kejar's the other. */
-export const placeIdFor = (legendary: LegendaryKind): string => `tupper-${(SIDE_PAIRS.runner as readonly string[]).includes(legendary) ? 'dikejar' : 'kejar'}`
+/** The walk step that places this legendary's Tupperware: each legendary in play has its own. */
+export const placeIdFor = (legendary: LegendaryKind): string => `tupper-${legendary}`
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
 const stashOf = (game: Game, kind: LegendaryKind) =>
   ({ dato: game.dato_stash, ring: game.ring_stash, bomoh: game.bomoh_stash, hijau: game.hijau_stash })[kind]
 
 /**
- * The sides whose Tupperware is in play: Full mode, and a legendary on a hidden stash for that side. A game that has
- * started on a legacy colour card (a stash with a `code`) has no box for that side, so it has no Tupperware lines
- * either; a lobby with one still lists them, because dropping the box replaces the card.
+ * The legendaries whose Tupperware is in play: Full mode, each one on a hidden stash. A game that has started on a
+ * legacy colour card (a stash with a `code`) has no box for that legendary, so it has no Tupperware lines either; a
+ * lobby with one still lists them, because dropping the box replaces the card.
  */
-const sidesOn = (game: Game): TupperSide[] =>
-  TUPPER_SIDES.filter((side) => {
-    const kind = legendaryOn(game, side)
-    return kind !== null && !(game.started_at && stashOf(game, kind)?.code)
-  })
+const boxesOn = (game: Game): LegendaryKind[] => boxLegendaries(game).filter((kind) => !(game.started_at && stashOf(game, kind)?.code))
 
 /** Older games stored before the setup settings existed have no band or legendaries: read them with the defaults. */
 const bandOf = (game: Game): PlayersBand => game.settings.playersBand ?? DEFAULT_SETTINGS.playersBand
@@ -74,9 +70,13 @@ export function packItems(game: Game): KitItem[] {
   ]
   if (stations > 0) items.push({ id: 'stations', group: 'pack', label: stations === 1 ? 'Station card 1' : `Station cards 1–${stations}` })
   items.push({ id: 'penjara', group: 'pack', label: 'Penjara card' })
-  const on = sidesOn(game)
+  const on = boxesOn(game)
   if (on.length > 0) {
-    const label = on.length === 2 ? '2 red Tupperwares, 1 slip of each side' : `1 red Tupperware, 1 ${capital(on[0])} slip`
+    const slips = (['dikejar', 'kejar'] as const).flatMap((side) => {
+      const n = on.filter((k) => sideOfLegendary(k) === side).length
+      return n ? [`${n} ${capital(side)} slip${n === 1 ? '' : 's'}`] : []
+    })
+    const label = `${on.length} red Tupperware${on.length === 1 ? '' : 's'}, ${slips.join(', ')}`
     items.push({ id: 'tupperware', group: 'pack', label })
   }
   items.push(
@@ -103,12 +103,11 @@ export function placeItems(game: Game, forOrganiser: boolean): PlaceItem[] {
   }))
   places.push({ id: 'penjara', label: 'Penjara', lat: game.arena.jail.lat, lng: game.arena.jail.lng })
   if (!forOrganiser || game.settings.mode !== 'full') return places
-  const suggested = mirroredSpots(game.arena, game.id)
-  for (const side of sidesOn(game)) {
-    const stash = stashOf(game, legendaryOn(game, side)!)
-    if (stash?.claimedBy) continue
-    const at = boxFor(game, side)?.spot ?? suggested[side]
-    places.push({ id: `tupper-${side}`, label: `${capital(side)} Tupperware`, lat: at.lat, lng: at.lng, tone: 'red' })
+  const suggested = suggestedSpots(game.arena, game.id)
+  for (const kind of boxesOn(game)) {
+    if (stashOf(game, kind)?.claimedBy) continue
+    const at = boxOf(game, kind)?.spot ?? suggested[kind]
+    places.push({ id: placeIdFor(kind), label: `${LEGENDARY_NAME[kind]} Tupperware`, lat: at.lat, lng: at.lng, tone: 'red' })
   }
   return places
 }

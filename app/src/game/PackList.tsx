@@ -82,7 +82,7 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
   const [local, setLocal] = useState<Record<string, boolean>>({})
   const [error, setError] = useState('')
   // The Tupperware line names this game's slip for each side that has a box (see the walk card); no box, no lookup.
-  const boxSides = (view.kit?.places ?? []).flatMap((p) => (p.id === 'tupper-dikejar' ? ['dikejar' as const] : p.id === 'tupper-kejar' ? ['kejar' as const] : []))
+  const boxSides = (['dikejar', 'kejar'] as const).filter((side) => Object.values(view.tupperware ?? {}).some((box) => box.side === side))
   const slipNo = useNextSlips(boxSides.length ? (loadOrganiserSession(localStorage)?.organiserToken ?? null) : null)
   const slipNote =
     slipNo && boxSides.length

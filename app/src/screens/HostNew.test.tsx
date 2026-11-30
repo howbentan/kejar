@@ -297,55 +297,23 @@ describe('HostNew step 3, how long', () => {
     await waitFor(() => createdWith({ settings: expect.objectContaining({ playersBand: 40 }) }))
   })
 
-  it('Full shows one legendary setting per side: Dikejar on and Kejar off by default, and the app picks which', async () => {
+  it('Full shows an on/off switch for each of the four legendaries: Dato Seri on by default, the rest off', async () => {
     render(<HostNew />)
     await toStep3('Full')
     expect(screen.getByText('LEGENDARY CARDS · SECRET FROM PLAYERS')).toBeInTheDocument()
-    expect(screen.getByText('Dikejar Legendary')).toBeInTheDocument()
-    expect(screen.getByText('Kejar Legendary')).toBeInTheDocument()
-    expect(screen.getByText("The app secretly picks which one. You'll see which card to hide.")).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Dikejar Legendary: On' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('radio', { name: 'Kejar Legendary: Off' })).toHaveAttribute('aria-checked', 'true')
-    // No per-legendary switch any more.
-    expect(screen.queryByRole('radio', { name: /Dato Seri|Bomoh/ })).toBeNull()
-    expect(document.body.textContent).not.toMatch(/—/)
+    expect(screen.getByRole('radio', { name: 'DATO SERI: On' })).toHaveAttribute('aria-checked', 'true')
+    for (const name of ['SUPER RING', 'BOMOH', 'MAK KAU HIJAU']) expect(screen.getByRole('radio', { name: `${name}: Off` })).toHaveAttribute('aria-checked', 'true')
+    for (const name of ['DATO SERI', 'SUPER RING', 'BOMOH', 'MAK KAU HIJAU']) expect(screen.getByText(name)).toHaveStyle({ color: 'var(--legendary-2)' })
   })
 
-  it('each side row shows both legendaries it could be', async () => {
+  it('any mix of legendaries can be on, and exactly that mix is sent', async () => {
     render(<HostNew />)
     await toStep3('Full')
-    const row = (title: string) => screen.getByText(title).closest('[data-side]') as HTMLElement
-    expect(within(row('Dikejar Legendary')).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Dato Seri', 'Super Ring'])
-    expect(within(row('Kejar Legendary')).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Bomoh', 'Mak Kau Hijau'])
-  })
-
-  it('every legendary name is in Dato Seri yellow, with a dot in its own colour', async () => {
-    render(<HostNew />)
-    await toStep3('Full')
-    for (const name of ['DATO SERI', 'SUPER RING', 'BOMOH', 'MAK KAU HIJAU']) {
-      expect(screen.getByText(name)).toHaveStyle({ color: 'var(--legendary-2)' })
-    }
-    const dots = [...document.querySelectorAll('[data-own]')].map((d) => d.getAttribute('data-own'))
-    expect(dots).toEqual(['#FFD60A', '#FFA94D', '#F5F0E6', '#3FA86B'])
-  })
-
-  it('sends legendarySides', async () => {
-    render(<HostNew />)
-    await toStep3('Full')
+    fireEvent.click(screen.getByRole('radio', { name: 'SUPER RING: On' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'MAK KAU HIJAU: On' }))
     createGame()
-    await waitFor(() => createdWith({ settings: expect.objectContaining({ mode: 'full', legendarySides: { runner: 'on', chaser: 'off' } }) }))
-    expect(createCalls()[0][1].settings).not.toHaveProperty('legendaries')
-  })
-
-  it('each side can be switched, and what is sent follows', async () => {
-    render(<HostNew />)
-    await toStep3('Full')
-    fireEvent.click(screen.getByRole('radio', { name: 'Dikejar Legendary: Off' }))
-    const kejar = screen.getByRole('radio', { name: 'Kejar Legendary: On' })
-    fireEvent.click(kejar)
-    expect(kejar).toHaveAttribute('aria-checked', 'true')
-    createGame()
-    await waitFor(() => createdWith({ settings: expect.objectContaining({ legendarySides: { runner: 'off', chaser: 'on' } }) }))
+    await waitFor(() => createdWith({ settings: expect.objectContaining({ mode: 'full', legendaries: { dato: 'stash', ring: 'stash', bomoh: 'off', hijau: 'stash' } }) }))
+    expect(createCalls()[0][1].settings).not.toHaveProperty('legendarySides')
   })
 
   it('the chaser-snapshot switch is Full only, off by default, and can be turned on', async () => {
@@ -506,7 +474,7 @@ describe('HostNew creating', () => {
     await toStep3('Full')
     fireEvent.click(screen.getByRole('radio', { name: 'Length: Long' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Expected players: 21–30' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Dikejar Legendary: Off' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'DATO SERI: Off' }))
     back()
     expect(screen.getByRole('radio', { name: 'Game: Full' })).toHaveAttribute('aria-checked', 'true')
     back()
@@ -516,12 +484,12 @@ describe('HostNew creating', () => {
     next()
     expect(screen.getByRole('radio', { name: 'Length: Long' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Expected players: 21–30' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('radio', { name: 'Dikejar Legendary: Off' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'DATO SERI: Off' })).toHaveAttribute('aria-checked', 'true')
     createGame()
     await waitFor(() =>
       createdWith({
         savedArenaId: 'ar3',
-        settings: expect.objectContaining({ mode: 'full', lengthMin: 60, playersBand: 30, legendarySides: { runner: 'off', chaser: 'off' } }),
+        settings: expect.objectContaining({ mode: 'full', lengthMin: 60, playersBand: 30, legendaries: { dato: 'off', ring: 'off', bomoh: 'off', hijau: 'off' } }),
       }),
     )
   })

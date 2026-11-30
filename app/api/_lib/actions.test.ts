@@ -5494,11 +5494,11 @@ describe('one legendary per side, picked by the app (Plan E2 task 2)', () => {
     expect((await gameOf(none.code)).settings.legendaries).toEqual({ dato: 'off', ring: 'off', bomoh: 'off', hijau: 'off' })
   })
 
-  it('the old per-legendary shape is read as sides, so the app still picks', async () => {
+  it("keeps the organiser's own legendary picks as given, any mix, with no random draw", async () => {
     const organiserToken = await createOrganiser()
     forcedDraws = [0.9, 0.9]
-    const { code } = await make(organiserToken, { mode: 'full', legendaries: { dato: 'stash', bomoh: 'stash' } })
-    expect((await gameOf(code)).settings.legendaries).toEqual({ dato: 'off', ring: 'stash', bomoh: 'off', hijau: 'stash' })
+    const { code } = await make(organiserToken, { mode: 'full', legendaries: { dato: 'stash', ring: 'stash', bomoh: 'off', hijau: 'stash' } })
+    expect((await gameOf(code)).settings.legendaries).toEqual({ dato: 'stash', ring: 'stash', bomoh: 'off', hijau: 'stash' })
   })
 
   it('refuses sides that are not off or on', async () => {
@@ -5514,40 +5514,52 @@ describe('one legendary per side, picked by the app (Plan E2 task 2)', () => {
     for (const field of ['dato_stash', 'ring_stash', 'bomoh_stash', 'hijau_stash'] as const) expect(game[field] ?? null).toBeNull()
     const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
     expect(v.settings.legendaries).toEqual({ dato: 'off', ring: 'stash', bomoh: 'off', hijau: 'stash' })
-    expect(v.kit!.items.find((i) => i.id === 'tupperware')!.label).toBe('2 red Tupperwares, 1 slip of each side')
+    expect(v.kit!.items.find((i) => i.id === 'tupperware')!.label).toBe('2 red Tupperwares, 1 Dikejar slip, 1 Kejar slip')
     const p = await run<View>('state', { code: g.code, token: g.aina.token })
     expect(p.settings).not.toHaveProperty('legendaries')
   })
 
-  it('Full → Core → Full re-picks', async () => {
+  it("Full → Core → Full keeps the organiser's picks and lifts the boxes", async () => {
     const organiserToken = await createOrganiser()
     const { code } = await make(organiserToken, BOTH)
-    // seeded(7)'s first two draws are low: Dato Seri and Bomoh.
     let game = await gameOf(code)
-    expect(game.settings.legendaries).toEqual({ dato: 'stash', ring: 'off', bomoh: 'stash', hijau: 'off' })
+    const picked = game.settings.legendaries
     expect(await run('setMode', { code, organiserToken, mode: 'core' })).toEqual({ ok: true })
     game = await gameOf(code)
     for (const s of [game.dato_stash, game.ring_stash, game.bomoh_stash, game.hijau_stash]) expect(s ?? null).toBeNull()
     forcedDraws = [0.9, 0.9]
     expect(await run('setMode', { code, organiserToken, mode: 'full' })).toEqual({ ok: true })
-    game = await gameOf(code)
-    expect(game.settings.legendaries).toEqual({ dato: 'off', ring: 'stash', bomoh: 'off', hijau: 'stash' })
-    for (const st of [game.dato_stash, game.ring_stash, game.bomoh_stash, game.hijau_stash]) expect(st ?? null).toBeNull()
-    // Full again while already Full keeps the pick.
-    forcedDraws = [0.1, 0.1]
-    await run('setMode', { code, organiserToken, mode: 'full' })
-    expect((await gameOf(code)).settings.legendaries).toEqual({ dato: 'off', ring: 'stash', bomoh: 'off', hijau: 'stash' })
+    expect((await gameOf(code)).settings.legendaries).toEqual(picked)
   })
 
+  it('setSettings changes the settings in the lobby and lifts the box of a legendary switched off', async () => {
+    const organiserToken = await createOrganiser()
+    const { code } = await make(organiserToken, { mode: 'full', legendaries: { dato: 'stash', ring: 'off', bomoh: 'off', hijau: 'off' } })
+    const before = await gameOf(code)
+    await store.updateGame(before.id, { dato_stash: { lat: 3.1, lng: 101.6, claimedBy: null, claimedAt: null } })
+    await run('setSettings', { code, organiserToken, settings: { pingMin: 3, hideMin: 7, legendaries: { dato: 'off', ring: 'stash', bomoh: 'stash', hijau: 'off' } } })
+    const game = await gameOf(code)
+    expect(game.settings).toMatchObject({ pingMin: 3, hideMin: 7, legendaries: { dato: 'off', ring: 'stash', bomoh: 'stash', hijau: 'off' } })
+    expect(game.dato_stash ?? null).toBeNull()
+  })
+
+  it('setSettings refuses bad values (400), a player (403) and a started game (409)', async () => {
+    const g = await readyGame()
+    await rejects(run('setSettings', { code: g.code, organiserToken: g.organiserToken, settings: { pingMin: 4 } }), 400)
+    await rejects(run('setSettings', { code: g.code, organiserToken: g.organiserToken }), 400)
+    await rejects(run('setSettings', { code: g.code, token: g.ben.token, settings: { pingMin: 3 } }), 403)
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    await rejects(run('setSettings', { code: g.code, organiserToken: g.organiserToken, settings: { pingMin: 3 } }), 409)
+  })
   it('Core releases a dropped orange or green card and its walk step', async () => {
     forcedDraws = [0.9, 0.9]
     const g = await readyGame(BOTH)
     await hideBox(g.code, 'ring', STASH)
-    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-kejar', on: true } })
+    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-ring', on: true } })
     await run('setMode', { code: g.code, organiserToken: g.organiserToken, mode: 'core' })
     const game = await gameOf(g.code)
     expect(game.ring_stash ?? null).toBeNull()
-    expect(game.kit?.placed?.['tupper-kejar']).toBeUndefined()
+    expect(game.kit?.placed?.['tupper-ring']).toBeUndefined()
   })
 
   it("a marshal's and a player's view never carry ring or hijau names, codes or spots", async () => {
@@ -5581,10 +5593,10 @@ describe('one legendary per side, picked by the app (Plan E2 task 2)', () => {
     const o = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
     expect(o.ringStash).toEqual({ ...RING_AT, claimedBy: null, claimedAt: null })
     expect(o.hijauStash).toEqual({ ...HIJAU_AT, claimedBy: null, claimedAt: null })
-    expect(o.kit!.places.slice(-2).map((p) => p.id)).toEqual(['tupper-dikejar', 'tupper-kejar'])
+    expect(o.kit!.places.slice(-2).map((p) => p.id)).toEqual(['tupper-ring', 'tupper-hijau'])
     // A hidden box is a placed walk step.
-    expect(o.kit!.placed['tupper-dikejar']).toBe(true)
-    expect(o.kit!.placed['tupper-kejar']).toBe(true)
+    expect(o.kit!.placed['tupper-ring']).toBe(true)
+    expect(o.kit!.placed['tupper-hijau']).toBe(true)
     await run('start', { code: g.code, organiserToken: g.organiserToken })
     now = T0 + 7 * MIN
     for (const body of [{ token: siti.token }, { token: g.aina.token }, { token: g.ben.token }]) {
@@ -7301,7 +7313,7 @@ describe('Tupperware slip sheets and dropping a box', () => {
   it('dropTupperware refuses a side that is off, Core, a started game, outside the area and non-organisers', async () => {
     forcedDraws = [0.9]
     const g = await readyGame({ mode: 'full', legendarySides: { runner: 'on', chaser: 'off' } })
-    await rejects(run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'kejar', ...SPOT }), 409, 'That side has no legendary this game.')
+    await rejects(run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'kejar', ...SPOT }), 409, "That legendary isn't in this game.")
     await rejects(run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'nope', ...SPOT }), 400)
     await rejects(run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'dikejar', lat: CENTER.lat + 0.1, lng: CENTER.lng }), 400, 'inside the play area')
     await rejects(run('dropTupperware', { code: g.code, token: g.aina.token, side: 'dikejar', ...SPOT }), 403)
@@ -7509,6 +7521,46 @@ describe("slip claims: scanning the slip in your side's Tupperware (Tupperware t
   })
 })
 
+describe('two legendaries on one side: a Tupperware each', () => {
+  const RING_BOX = { lat: CENTER.lat + 100 / 111_195, lng: CENTER.lng }
+  const DATO_BOX = { lat: CENTER.lat - 100 / 111_195, lng: CENTER.lng }
+  const at = (spot: { lat: number; lng: number }) => ({ ...spot, accuracy_m: 8 })
+
+  async function chasing() {
+    const g = await readyGame({ mode: 'full', legendaries: { dato: 'stash', ring: 'stash', bomoh: 'off', hijau: 'off' } })
+    await run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, legendary: 'ring', ...RING_BOX })
+    await run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, legendary: 'dato', ...DATO_BOX })
+    await run('makeSlipSheet', { organiserToken: g.organiserToken })
+    const slips = await run<{ side: string; token: string }[]>('listSlips', { organiserToken: g.organiserToken })
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 7 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    return { ...g, dikejar: slips.filter((s) => s.side === 'dikejar').map((s) => s.token) }
+  }
+
+  it('each box drops by its legendary, and the organiser sees both steps and both boxes', async () => {
+    const g = await chasing()
+    const game = (await store.gameByCode(g.code))!
+    expect(game.ring_stash).toMatchObject(RING_BOX)
+    expect(game.dato_stash).toMatchObject(DATO_BOX)
+    const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
+    expect(Object.keys(v.tupperware!)).toEqual(['dato', 'ring'])
+  })
+
+  it('a Dikejar slip claims the box the runner stands at, and a second slip claims the other one', async () => {
+    const g = await chasing()
+    expect(await run('claim', { code: g.code, token: g.aina.token, qr: slipQr(g.dikejar[0]), ...at(RING_BOX) })).toEqual({ ok: true, kind: 'ring', slip: true })
+    const game = (await store.gameByCode(g.code))!
+    expect(game.ring_stash!.claimedBy).toBe(g.aina.playerId)
+    expect(game.dato_stash!.claimedBy).toBeNull()
+  })
+
+  it('dropTupperware refuses a legendary that is off', async () => {
+    const g = await readyGame({ mode: 'full', legendaries: { dato: 'stash', ring: 'off', bomoh: 'off', hijau: 'off' } })
+    await rejects(run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, legendary: 'ring', ...RING_BOX }), 409, "That legendary isn't in this game.")
+  })
+})
+
 describe("side quest: a ping near your side's Tupperware wakes it (Tupperware task 5)", () => {
   const BOX = { lat: CENTER.lat + 100 / 111_195, lng: CENTER.lng }
   const FAR_BOX = { lat: CENTER.lat - 100 / 111_195, lng: CENTER.lng }
@@ -7650,30 +7702,30 @@ describe('lifting a box when the mode changes, and the Tupperware on the kit (Tu
   const gameOf = async (code: string) => (await store.gameByCode(code))!
   const hosted = (g: { code: string; organiserToken: string }) => run<View>('state', { code: g.code, organiserToken: g.organiserToken })
 
-  it('Full, drop, Core, Full: the box is lifted, placed.tupper-dikejar is gone and the walk shows the Tupperware step again', async () => {
+  it('Full, drop, Core, Full: the box is lifted, placed.tupper-dato is gone and the walk shows the Tupperware step again', async () => {
     const g = await readyGame({ mode: 'full' })
     await run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'dikejar', ...DROP })
-    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-dikejar', on: true } })
-    expect((await hosted(g)).kit!.placed['tupper-dikejar']).toBe(true)
+    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-dato', on: true } })
+    expect((await hosted(g)).kit!.placed['tupper-dato']).toBe(true)
     await run('setMode', { code: g.code, organiserToken: g.organiserToken, mode: 'core' })
     const core = await gameOf(g.code)
     expect(core.dato_stash ?? null).toBeNull()
-    expect(core.kit?.placed ?? {}).not.toHaveProperty('tupper-dikejar')
+    expect(core.kit?.placed ?? {}).not.toHaveProperty('tupper-dato')
     await run('setMode', { code: g.code, organiserToken: g.organiserToken, mode: 'full' })
     const full = await gameOf(g.code)
     for (const field of ['dato_stash', 'ring_stash'] as const) expect(full[field] ?? null).toBeNull()
     const v = await hosted(g)
-    expect(v.kit!.places.map((p) => p.id)).toContain('tupper-dikejar')
-    expect(v.kit!.placed['tupper-dikejar']).toBeUndefined()
+    expect(v.kit!.places.map((p) => p.id)).toContain('tupper-dato')
+    expect(v.kit!.placed['tupper-dato']).toBeUndefined()
   })
 
-  it('the walk counts the Tupperware step done only when the box is dropped, never from placed.tupper-dikejar alone', async () => {
+  it('the walk counts the Tupperware step done only when the box is dropped, never from placed.tupper-dato alone', async () => {
     const g = await readyGame({ mode: 'full' })
-    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-dikejar', on: true } })
-    expect((await gameOf(g.code)).kit!.placed['tupper-dikejar']).toBe(true)
-    expect((await hosted(g)).kit!.placed['tupper-dikejar']).toBeUndefined()
+    await run('setKit', { code: g.code, organiserToken: g.organiserToken, placed: { id: 'tupper-dato', on: true } })
+    expect((await gameOf(g.code)).kit!.placed['tupper-dato']).toBe(true)
+    expect((await hosted(g)).kit!.placed['tupper-dato']).toBeUndefined()
     await run('dropTupperware', { code: g.code, organiserToken: g.organiserToken, side: 'dikejar', ...DROP })
-    expect((await hosted(g)).kit!.placed['tupper-dikejar']).toBe(true)
+    expect((await hosted(g)).kit!.placed['tupper-dato']).toBe(true)
   })
 
   it('the organiser view has the Tupperware on the packing list and the walk; a marshal and a runner do not', async () => {
@@ -7683,7 +7735,7 @@ describe('lifting a box when the mode changes, and the Tupperware on the kit (Tu
     const host = await hosted(g)
     expect(host).not.toHaveProperty('datoCard')
     expect(host.kit!.items.find((i) => i.id === 'tupperware')!.label).toMatch(/red Tupperware/)
-    expect(host.kit!.places.map((p) => p.id)).toContain('tupper-dikejar')
+    expect(host.kit!.places.map((p) => p.id)).toContain('tupper-dato')
     for (const token of [siti.token, g.aina.token, g.ben.token]) {
       const v = await run<View>('state', { code: g.code, token })
       expect(v).not.toHaveProperty('datoCard')

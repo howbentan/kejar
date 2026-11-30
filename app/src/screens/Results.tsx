@@ -1,7 +1,7 @@
 import type { View } from '../../shared/views.js'
 import { ENDGAME_COPY } from '../game/EndgameLogo'
 import GameMap from '../game/Map'
-import { sideName, TUPPER_SIDES } from '../../shared/tupperware.js'
+import { LEGENDARY_NAME } from '../../shared/legendaries.js'
 import { clock } from '../game/time'
 import { Screen, Wordmark } from '../game/ui'
 import PostGameFeedback from './PostGameFeedback'
@@ -20,15 +20,12 @@ function EndgameLine({ view }: { view: View }) {
  * in the park, so say so and show its pin on a small map, framed with the start so it's easy to walk back to.
  */
 function BringHome({ view }: { view: View }) {
-  const left = TUPPER_SIDES.flatMap((side) => {
-    const box = view.tupperware?.[side]
-    return box && box.dropped && !box.claimed ? [{ side, at: box.dropped }] : []
-  })
+  const left = Object.values(view.tupperware ?? {}).flatMap((box) => (box.dropped && !box.claimed ? [{ kind: box.legendary, side: box.side, at: box.dropped }] : []))
   return (
     <>
-      {left.map(({ side, at }) => (
-        <div key={side} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ color: 'var(--tupper-2)', fontWeight: 700, margin: 0 }}>{sideName(side)}'s Tupperware wasn't opened. Bawa balik!</p>
+      {left.map(({ kind, side, at }) => (
+        <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <p style={{ color: 'var(--tupper-2)', fontWeight: 700, margin: 0 }}>{LEGENDARY_NAME[kind]}'s Tupperware wasn't opened. Bawa balik!</p>
           <div style={{ borderRadius: 14, overflow: 'hidden' }}>
             <GameMap arena={view.arena} dots={[]} stash={at} stashSide={side} fit={[at, view.arena.start]} height={180} />
           </div>

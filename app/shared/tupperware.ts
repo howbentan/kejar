@@ -1,4 +1,4 @@
-import { offset, hash } from './geo.js'
+import { distanceM, offset, hash } from './geo.js'
 import { SIDE_PAIRS } from './legendaries.js'
 import { inPlayArea } from './playArea.js'
 import {
@@ -31,26 +31,52 @@ export const sideName = (side: TupperSide): 'Dikejar' | 'Kejar' => (side === 'ke
 const stashOf = (game: Game, kind: LegendaryKind) =>
   ({ dato: game.dato_stash, ring: game.ring_stash, bomoh: game.bomoh_stash, hijau: game.hijau_stash })[kind]
 
-/** The legendary this side's Tupperware holds: the one of its pair that is on a hidden stash (Full mode only). */
-export function legendaryOn(game: Game, side: TupperSide): LegendaryKind | null {
-  if (game.settings.mode !== 'full') return null
+/**
+ * The legendaries in play on a side, Dikejar's pair or Kejar's, in the pair's order: each one switched on has its
+ * own Tupperware (Full mode only). Older games may lack legendary keys, so they're read with the defaults.
+ */
+export function legendariesOn(game: Game, side: TupperSide): LegendaryKind[] {
+  if (game.settings.mode !== 'full') return []
   const legendaries = { ...DEFAULT_SETTINGS.legendaries, ...game.settings.legendaries }
   const pair = side === 'dikejar' ? SIDE_PAIRS.runner : SIDE_PAIRS.chaser
-  return pair.find((k) => legendaries[k] === 'stash') ?? null
+  return pair.filter((k) => legendaries[k] === 'stash')
 }
 
+/** Every legendary in play, Dikejar's first: one Tupperware each. */
+export const boxLegendaries = (game: Game): LegendaryKind[] => TUPPER_SIDES.flatMap((side) => legendariesOn(game, side))
+
+/** The side a legendary's Tupperware belongs to. */
+export const sideOfLegendary = (kind: LegendaryKind): TupperSide => ((SIDE_PAIRS.runner as readonly string[]).includes(kind) ? 'dikejar' : 'kejar')
+
+export type Box = { legendary: LegendaryKind; spot: PlacedStash }
+
 /**
- * The side's Tupperware: its legendary that is on a hidden stash (Full mode only), with the spot it was dropped at.
- * Null when the side is off or the box hasn't been dropped yet. Older games may lack legendary keys, so they're read
- * with the defaults. A stash with a `code` is a printed colour card dropped before the Tupperware (spec §6, release
- * ruling), never a box: no side quest or slip claim goes to it, and it still claims by its own KEJAR:* card.
+ * One legendary's Tupperware, with the spot it was dropped at. Null when it is off or not dropped yet. A stash with
+ * a `code` is a printed colour card dropped before the Tupperware (spec §6, release ruling), never a box: no side
+ * quest or slip claim goes to it, and it still claims by its own KEJAR:* card.
  */
-export function boxFor(game: Game, side: TupperSide): { legendary: LegendaryKind; spot: PlacedStash } | null {
-  const legendary = legendaryOn(game, side)
-  const stash = legendary ? stashOf(game, legendary) : null
+export function boxOf(game: Game, kind: LegendaryKind): Box | null {
+  if (game.settings.mode !== 'full' || ({ ...DEFAULT_SETTINGS.legendaries, ...game.settings.legendaries })[kind] !== 'stash') return null
+  const stash = stashOf(game, kind)
   if (stash?.code) return null
   const spot = placedStash(stash)
-  return legendary && spot ? { legendary, spot } : null
+  return spot ? { legendary: kind, spot } : null
+}
+
+/** A side's dropped Tupperwares. */
+export const boxesFor = (game: Game, side: TupperSide): Box[] => legendariesOn(game, side).flatMap((k) => boxOf(game, k) ?? [])
+
+/**
+ * The side's box a player means: one still unclaimed first, then the nearest to them (or the pair's first when
+ * their spot is unknown). A slip says only its side, so with two boxes on a side it claims the one they stand at.
+ */
+export function boxFor(game: Game, side: TupperSide, near: LatLng | null = null): Box | null {
+  const boxes = boxesFor(game, side)
+  if (!boxes.length) return null
+  const open = boxes.filter((b) => b.spot.claimedBy === null)
+  const pool = open.length ? open : boxes
+  if (!near) return pool[0]
+  return pool.reduce((best, b) => (distanceM(near, b.spot) < distanceM(near, best.spot) ? b : best))
 }
 
 const STEP_M = 10
@@ -78,6 +104,16 @@ export function mirroredSpots(arena: Pick<Arena, 'start' | 'boundary' | 'holes'>
     if (r >= MIN_R_M) return { dikejar: offset(arena.start, r, dir), kejar: offset(arena.start, r, dir + Math.PI) }
   }
   return { dikejar: arena.start, kejar: arena.start }
+}
+
+/**
+ * Where each legendary's Tupperware goes: the pair's first legendaries (Dato Seri, Bomoh) on the mirrored spots, and
+ * the second ones (Super Ring, Mak Kau Hijau) on a second mirrored pair, so each side's walks still match.
+ */
+export function suggestedSpots(arena: Pick<Arena, 'start' | 'boundary' | 'holes'>, seed: string): Record<LegendaryKind, LatLng> {
+  const a = mirroredSpots(arena, seed)
+  const b = mirroredSpots(arena, `${seed}:2`)
+  return { dato: a.dikejar, bomoh: a.kejar, ring: b.dikejar, hijau: b.kejar }
 }
 
 export type SlipVerdict = { ok: true } | { ok: false; reason: 'wrong' | 'no-try' | 'not-yours' | 'taken' | 'no-box' }

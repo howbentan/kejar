@@ -256,17 +256,24 @@ describe('HostLobby mode and checks', () => {
     },
   } as unknown as View
 
-  it('Change switches Core to Full through setMode', async () => {
+  it('Settings edits the game in the lobby: Full, a ping interval and a legendary, saved with setSettings', async () => {
     render(<HostLobby code="ABC234" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Change' }))
-    await waitFor(() => expect(call).toHaveBeenCalledWith('setMode', { code: 'ABC234', organiserToken: 'h1', mode: 'full' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Game: Full' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Ping every: 3 min' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'BOMOH: On' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(call).toHaveBeenCalledWith('setSettings', expect.objectContaining({ code: 'ABC234', organiserToken: 'h1', settings: expect.objectContaining({ mode: 'full', pingMin: 3, legendaries: expect.objectContaining({ bomoh: 'stash' }) }) })),
+    )
   })
 
   it('switching Full to Core drops the Tupperware from the packing list, with no notice', async () => {
     let mode: 'full' | 'core' = 'full'
-    call.mockImplementation(async (action: string, body: { mode?: 'full' | 'core' }) => {
-      if (action === 'setMode') {
-        mode = body.mode!
+    call.mockImplementation(async (action: string, body: { settings?: { mode: 'full' | 'core' } }) => {
+      if (action === 'setSettings') {
+        mode = body.settings!.mode
         return { ok: true }
       }
       if (action !== 'state') return {}
@@ -276,7 +283,9 @@ describe('HostLobby mode and checks', () => {
     render(<HostLobby code="ABC234" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Kit list' }))
     expect(await screen.findByText('1 red Tupperware, 1 Dikejar slip')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Game: Core' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(screen.queryByText('1 red Tupperware, 1 Dikejar slip')).toBeNull())
     expect(screen.getByText('CORE')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/hidden card|pick it up/i)

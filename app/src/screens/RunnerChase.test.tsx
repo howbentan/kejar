@@ -99,7 +99,7 @@ describe('RunnerChase', () => {
       checkin: { state: 'early', alertAt: 100_000 + 134_000, revealAt: 100_000 + 179_000, missedInRow: 0 },
     })
     render(<RunnerChase code="ABC234" view={view} />)
-    expect(screen.getByText('DIKEJAR #07')).toBeInTheDocument()
+    expect(screen.queryByText('DIKEJAR #07')).toBeNull()
     expect(screen.getByText('9 free')).toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Check in soon' })).toHaveTextContent('in 2:14')
     expect(screen.getByTestId('map')).toBeInTheDocument()

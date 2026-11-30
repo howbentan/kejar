@@ -76,7 +76,7 @@ describe('ChaserChase', () => {
 
   it('is one screen: who, the ping chip, the map, Scan tag and the ticker', () => {
     render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
-    expect(screen.getByText('KEJAR · BEN')).toBeInTheDocument()
+    expect(screen.queryByText('KEJAR · BEN')).toBeNull()
     expect(screen.getByText('Next ping 1:42')).toBeInTheDocument()
     expect(screen.getByText('last 3:18 ago')).toBeInTheDocument()
     expect(screen.getByTestId('map')).toBeInTheDocument()

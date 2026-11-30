@@ -163,7 +163,7 @@ export default function Home() {
           <Scanner onResult={onScan} onCancel={() => setScanning(false)} hint="point at the game's qr code" />
         </div>
       )}
-      {(story === 'runner' || story === 'chaser') && <HowToPlay side={story} mode="core" snapshot={false} onClose={() => setStory(null)} />}
+      {(story === 'runner' || story === 'chaser') && <HowToPlay side={story} mode="core" snapshot={false} faqAll onClose={() => setStory(null)} />}
     </main>
   )
 }

@@ -153,7 +153,8 @@ export default function ChaseLayout(props: {
   return (
     <main className="chase">
       <header className="chase-top">
-        <span className="chase-who">{props.title}</span>
+        {/* The left of the status row stays empty: no role/name label over the map. */}
+        <span />
         <span className="chase-clock">
           <GameClock view={view} />
         </span>

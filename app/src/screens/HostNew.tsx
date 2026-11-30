@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ArenaDraft } from '../../shared/arenaDraft.js'
 import { MAX_STATIONS } from '../../shared/ids.js'
-import { sidesOf, type SideSwitch } from '../../shared/legendaries.js'
 import { DEFAULT_SETTINGS, type Arena, type LatLng, type PowerUpKind, type Settings } from '../../shared/types.js'
 import { call } from '../game/api'
 import { loadOrganiserSession } from '../game/organiserSession'
 import PlaceMap from '../game/PlaceMap'
-import { LEGENDARY_OWN } from '../game/PowerCard'
 import SetupSteps from '../game/SetupSteps'
-import EndgameLogo, { ENDGAME_COPY } from '../game/EndgameLogo'
+import GameSettings from '../game/GameSettings'
 import Sticker from '../game/Sticker'
 import type { StickerKind } from '../game/stickerArt'
 import { ErrorText, Pills, Screen } from '../game/ui'
@@ -34,180 +32,6 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const CORE_STICKERS: PowerUpKind[] = ['shield', 'cloak', 'flare', 'focus']
 // All four legendaries end Full's row (each side gets one of its two); this row is organiser-only, so naming them is fine.
 const FULL_STICKERS: StickerKind[] = ['decoy', 'shield', 'cloak', 'toyol', 'grab', 'flare', 'focus', 'along', 'cheese', 'combo', 'toll', 'dato', 'ring', 'bomoh', 'hijau']
-
-const LENGTHS: { value: Settings['lengthMin']; text: string; sub: string }[] = [
-  { value: 30, text: 'Quick', sub: '30 MIN' },
-  { value: 45, text: 'Standard', sub: '45 MIN' },
-  { value: 60, text: 'Long', sub: '60 MIN' },
-]
-const BANDS: { value: Settings['playersBand']; text: string }[] = [
-  { value: 20, text: 'Up to 20' },
-  { value: 30, text: '21–30' },
-  { value: 40, text: '31–40' },
-]
-
-function NumberField(props: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
-  return (
-    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-      <span>{props.label}</span>
-      <input
-        className="input mono"
-        style={{ width: 90 }}
-        type="number"
-        min={props.min}
-        max={props.max}
-        value={props.value}
-        onChange={(e) => props.onChange(Number(e.target.value))}
-      />
-    </label>
-  )
-}
-
-/** The setup's pill-shaped choice bar (a radio group). `on` is the picked option's fill. */
-function Seg<T extends string | number>(props: {
-  label: string
-  value: T | null
-  options: { value: T; text: string; sub?: string; disabled?: boolean }[]
-  onChange: (v: T) => void
-  on?: { background: string; color: string }
-}) {
-  const on = props.on ?? { background: 'var(--white)', color: 'var(--black)' }
-  return (
-    <div role="radiogroup" aria-label={props.label} style={{ display: 'flex', gap: 3, padding: 3, borderRadius: 999, border: '1px solid #333' }}>
-      {props.options.map((o) => {
-        const picked = props.value === o.value
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={picked}
-            aria-label={`${props.label}: ${o.text}`}
-            disabled={o.disabled}
-            onClick={() => !picked && props.onChange(o.value)}
-            style={{
-              flex: 1,
-              border: 0,
-              borderRadius: 999,
-              padding: '8px 4px',
-              font: '700 13px var(--font)',
-              cursor: o.disabled ? 'default' : 'pointer',
-              opacity: o.disabled ? 0.35 : 1,
-              background: picked ? on.background : 'transparent',
-              color: picked ? on.color : 'var(--white)',
-            }}
-          >
-            {o.text}
-            {o.sub && <small style={{ display: 'block', font: '500 9px var(--mono)', letterSpacing: '0.06em', opacity: 0.6 }}>{o.sub}</small>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-const label = (text: string) => (
-  <p className="eyebrow" style={{ marginBottom: -8 }}>
-    {text}
-  </p>
-)
-
-/** Each side's two legendaries, either of which the app may pick: stickers, names in the shared legendary yellow, and each one's own colour for its dot. */
-const SIDE_LEGENDARIES = {
-  runner: [
-    { kind: 'dato', name: 'DATO SERI', colour: 'var(--legendary-2)', tint: 'rgba(255,214,10,.07)', own: LEGENDARY_OWN.dato },
-    { kind: 'ring', name: 'SUPER RING', colour: 'var(--legendary-2)', tint: 'rgba(255,214,10,.07)', own: LEGENDARY_OWN.ring },
-  ],
-  chaser: [
-    { kind: 'bomoh', name: 'BOMOH', colour: 'var(--legendary-2)', tint: 'rgba(255,214,10,.07)', own: LEGENDARY_OWN.bomoh },
-    { kind: 'hijau', name: 'MAK KAU HIJAU', colour: 'var(--legendary-2)', tint: 'rgba(255,214,10,.07)', own: LEGENDARY_OWN.hijau },
-  ],
-} as const
-
-/** A small dot in a legendary's own colour, beside its yellow name. */
-const OwnDot = ({ colour }: { colour: string }) => (
-  <span data-own={colour} aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: colour, marginRight: 5, verticalAlign: 1 }} />
-)
-
-/** The Off / On choice's On colour for a side: both its legendaries' colours, since either may be picked. */
-const sideOn = (side: 'runner' | 'chaser') => {
-  const [a, b] = SIDE_LEGENDARIES[side]
-  return { background: `linear-gradient(90deg, ${a.colour}, ${b.colour})`, color: 'var(--black)' }
-}
-
-/** One side's legendary setting: a block with both legendaries it may be (stickers and names), and an Off / On choice. */
-function Legendary(props: { side: 'runner' | 'chaser'; title: ReactNode; seg: ReactNode; say?: string }) {
-  const [a, b] = SIDE_LEGENDARIES[props.side]
-  return (
-    <div
-      data-side={props.side}
-      style={{
-        borderRadius: 14,
-        padding: '10px 11px 8px',
-        border: '1.5px solid rgba(245,245,243,.18)',
-        background: `linear-gradient(90deg, ${a.tint}, ${b.tint})`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ display: 'flex', flex: 'none' }}>
-          <Sticker kind={a.kind} size={36} tilt={-4} />
-          <Sticker kind={b.kind} size={36} tilt={4} />
-        </span>
-        <div>
-          <b style={{ fontSize: 15 }}>{props.title}</b>
-          <small style={{ display: 'block', marginTop: 2, font: '700 12px var(--mono)', letterSpacing: '0.06em' }}>
-            <OwnDot colour={a.own} />
-            <span style={{ color: a.colour }}>{a.name}</span>
-            <span style={{ color: 'var(--dim)' }}> OR </span>
-            <OwnDot colour={b.own} />
-            <span style={{ color: b.colour }}>{b.name}</span>
-          </small>
-        </div>
-      </div>
-      {props.seg}
-      {props.say && (
-        <p className="muted" style={{ fontSize: 12 }}>
-          {props.say}
-        </p>
-      )}
-    </div>
-  )
-}
-
-type Switches = NonNullable<Settings['endgames']>
-
-/**
- * One endgame's switch (endgame design §6.1): its logo and name in its colour, and an Off / On choice.
- */
-function EndgameRow(props: { kind: keyof Switches; value: 'on' | 'off'; onChange: (v: 'on' | 'off') => void }) {
-  const copy = ENDGAME_COPY[props.kind]
-  return (
-    <div
-      data-endgame={props.kind}
-      style={{ borderRadius: 14, padding: '8px 11px', border: '1.5px solid rgba(245,245,243,.18)', display: 'flex', alignItems: 'center', gap: 10 }}
-    >
-      <EndgameLogo kind={props.kind} size={36} tilt={-4} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <b style={{ fontSize: 15, color: copy.colour }}>{copy.name}</b>
-      </div>
-      <div style={{ width: 132, flex: 'none' }}>
-        <Seg<'off' | 'on'>
-          label={copy.name}
-          value={props.value}
-          options={[
-            { value: 'off', text: 'Off' },
-            { value: 'on', text: 'On' },
-          ]}
-          onChange={props.onChange}
-          on={{ background: copy.colour, color: copy.ink }}
-        />
-      </div>
-    </div>
-  )
-}
 
 export default function HostNew() {
   // All the wizard's state lives here, so going Back loses nothing.
@@ -244,9 +68,6 @@ export default function HostNew() {
   // Laptops guess their location from Wi-Fi; phones have GPS.
   const onLaptop = platformOf(navigator.userAgent) === 'other'
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
-  // One legendary per side: the organiser only switches each side; the server picks which one (spec §6.1).
-  const [sides, setSides] = useState<SideSwitch>(() => sidesOf(DEFAULT_SETTINGS.legendaries))
-  const [showFields, setShowFields] = useState(false)
   const [busy, setBusy] = useState(false)
   // Which button is waiting, so only Create game shows the running j while the game is made.
   const [creatingGame, setCreatingGame] = useState(false)
@@ -258,7 +79,6 @@ export default function HostNew() {
   // Set the moment Create game is pressed, so a quick double tap can't make two games.
   const creating = useRef(false)
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))
-  const endgames: Switches = settings.endgames ?? { bomba: 'off', hebat: 'off', pkp: 'off', banjir: 'off' }
   const organiser = loadOrganiserSession(localStorage)
   const organiserToken = organiser?.organiserToken
   const chosen = parks?.find((p) => p.id === chosenId) ?? null
@@ -345,9 +165,8 @@ export default function HostNew() {
         if (!same(start, chosen.arena.start)) overrides.start = start
         if (!same(stations, chosen.arena.stations ?? [])) overrides.stations = stations
       }
-      const { legendaries: _picked, ...rest } = settings
       const { code } = await call<{ code: string }>('create', {
-        settings: { ...rest, legendarySides: sides },
+        settings,
         organiserToken,
         ...(chosen ? { savedArenaId: chosen.id, overrides } : { draft: oneOff }),
       })
@@ -631,136 +450,7 @@ export default function HostNew() {
       {step === 3 && (
         <>
           <h1 style={headingStyle}>{volt('How long')}</h1>
-          <Seg<number>
-            label="Length"
-            value={LENGTHS.some((l) => l.value === settings.lengthMin) ? settings.lengthMin : null}
-            options={LENGTHS}
-            onChange={(v) => set({ lengthMin: v as Settings['lengthMin'] })}
-          />
-          <p className="muted" style={{ marginTop: -6 }}>
-            {`Hide ${settings.hideMin} min · ping every ${settings.pingMin} min · Penjara view ${settings.spectatorDelayMin} min behind.`}{' '}
-            <button
-              type="button"
-              className="muted"
-              style={{ background: 'none', border: 0, font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}
-              aria-expanded={showFields}
-              onClick={() => setShowFields(!showFields)}
-            >
-              Change
-            </button>
-          </p>
-          {showFields && (
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <NumberField label="Game length (min)" value={settings.lengthMin} min={15} max={90} onChange={(n) => set({ lengthMin: n })} />
-              <NumberField label="Hide time (min)" value={settings.hideMin} min={1} max={15} onChange={(n) => set({ hideMin: n })} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Ping every</span>
-                <Pills<'2' | '3' | '5'>
-                  label="Ping every"
-                  value={String(settings.pingMin) as '2' | '3' | '5'}
-                  options={[
-                    { value: '2', text: '2 min' },
-                    { value: '3', text: '3 min' },
-                    { value: '5', text: '5 min' },
-                  ]}
-                  onChange={(v) => set({ pingMin: Number(v) as Settings['pingMin'] })}
-                />
-              </div>
-              <NumberField
-                label="Spectator delay (min)"
-                value={settings.spectatorDelayMin}
-                min={0}
-                max={5}
-                onChange={(n) => set({ spectatorDelayMin: n })}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Check-ins</span>
-                <Pills<Settings['checkinMode']>
-                  label="Check-ins"
-                  value={settings.checkinMode}
-                  options={[
-                    { value: 'push', text: 'Push alerts' },
-                    { value: 'schedule', text: 'Fixed schedule' },
-                  ]}
-                  onChange={(v) => set({ checkinMode: v })}
-                />
-              </div>
-            </div>
-          )}
-
-          {label('EXPECTED PLAYERS')}
-          <Seg<number>
-            label="Expected players"
-            value={settings.playersBand}
-            options={BANDS}
-            onChange={(v) => set({ playersBand: v as Settings['playersBand'] })}
-          />
-
-          {settings.mode === 'full' ? (
-            <>
-              {label('LEGENDARY CARDS · SECRET FROM PLAYERS')}
-              <Legendary
-                side="runner"
-                title="Dikejar Legendary"
-                seg={
-                  <Seg<'off' | 'on'>
-                    label="Dikejar Legendary"
-                    value={sides.runner}
-                    options={[
-                      { value: 'off', text: 'Off' },
-                      { value: 'on', text: 'On' },
-                    ]}
-                    onChange={(v) => setSides((s) => ({ ...s, runner: v }))}
-                    on={sideOn('runner')}
-                  />
-                }
-              />
-              <Legendary
-                side="chaser"
-                title="Kejar Legendary"
-                seg={
-                  <Seg<'off' | 'on'>
-                    label="Kejar Legendary"
-                    value={sides.chaser}
-                    options={[
-                      { value: 'off', text: 'Off' },
-                      { value: 'on', text: 'On' },
-                    ]}
-                    onChange={(v) => setSides((s) => ({ ...s, chaser: v }))}
-                    on={sideOn('chaser')}
-                  />
-                }
-              />
-              <p className="muted" style={{ fontSize: 12 }}>
-                The app secretly picks which one. You&apos;ll see which card to hide.
-              </p>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span>Dikejar can see Kejar at check-in</span>
-                <Pills<'off' | 'on'>
-                  label="Dikejar can see Kejar at check-in"
-                  value={settings.chaserSnapshot ? 'on' : 'off'}
-                  options={[
-                    { value: 'off', text: 'Off' },
-                    { value: 'on', text: 'On' },
-                  ]}
-                  onChange={(v) => set({ chaserSnapshot: v === 'on' })}
-                />
-              </div>
-            </>
-          ) : null}
-
-          {label('ENDGAME · SECRET FROM PLAYERS')}
-          {/* Core only ever rolls Bomba, so only its switch shows there (endgame design §6.1). */}
-          {(settings.mode === 'full' ? (['bomba', 'hebat', 'pkp', 'banjir'] as const) : (['bomba'] as const)).map((kind) => (
-            <EndgameRow key={kind} kind={kind} value={endgames[kind]} onChange={(v) => set({ endgames: { ...endgames, [kind]: v } as Switches })} />
-          ))}
-          <p className="muted" style={{ fontSize: 12 }}>
-            {settings.mode === 'full'
-              ? "The app secretly picks one that's on. Even you find out when it happens."
-              : endgames.bomba === 'on'
-                ? 'At 10 minutes left, Bomba speeds up the pings. Players find out when it happens.'
-                : "Bomba's off, so there's no endgame this game. It plays out as usual."}
-          </p>
+          <GameSettings settings={settings} onChange={set} />
 
           <ErrorText>{error}</ErrorText>
           {buttons(
