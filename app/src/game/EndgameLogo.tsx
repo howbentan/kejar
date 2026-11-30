@@ -108,9 +108,19 @@ export function endgameText(view: View): { rule: string; line: string } {
 
 /** An endgame's sticker logo. Each one defines its own filters, so several on one screen never share ids. */
 export default function EndgameLogo({ kind, size = 120, tilt = -4 }: { kind: EndgameKind; size?: number; tilt?: number }) {
+  return <Drawn markup={LOGO[kind]} label={ENDGAME_COPY[kind].name} size={size} tilt={tilt} data={{ 'data-endgame-logo': kind }} />
+}
+
+/** Hang Hebat's keris on its own (the logo's, without the poster), drawn the same way. Point up at tilt 0. */
+const KERIS = LOGO.hebat.slice(LOGO.hebat.indexOf('<g transform="rotate(38 50 55)">')).replace('rotate(38 50 55)', 'rotate(0 50 55)')
+export function KerisArt({ size = 120, tilt = 0 }: { size?: number; tilt?: number }) {
+  return <Drawn markup={KERIS} label="Keris" size={size} tilt={tilt} />
+}
+
+function Drawn({ markup, label, size, tilt, data }: { markup: string; label: string; size: number; tilt: number; data?: Record<string, string> }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
-    <svg viewBox="-8 -6 116 120" width={size} height={size} role="img" aria-label={ENDGAME_COPY[kind].name} data-endgame-logo={kind}>
+    <svg viewBox="-8 -6 116 120" width={size} height={size} role="img" aria-label={label} {...data}>
       <defs>
         <filter id={`egw-${id}`} x="-10%" y="-10%" width="120%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={7} />
@@ -132,7 +142,7 @@ export default function EndgameLogo({ kind, size = 120, tilt = -4 }: { kind: End
       </defs>
       <g filter={`url(#egs-${id})`}>
         {/* Static drawing markup we made ourselves (above), never user input. */}
-        <g filter={`url(#egw-${id})`} transform={`rotate(${tilt} 50 55)`} dangerouslySetInnerHTML={{ __html: LOGO[kind] }} />
+        <g filter={`url(#egw-${id})`} transform={`rotate(${tilt} 50 55)`} dangerouslySetInnerHTML={{ __html: markup }} />
       </g>
     </svg>
   )

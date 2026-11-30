@@ -1225,3 +1225,25 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 
 .jail-comic { width: 100%; max-width: 300px; margin: 6px 0 4px 4px; }
 .comic-title:is(h1) { margin: 0; }
+
+/* Hang Hebat: the chosen Dikejar's own moment (design pick A, 2026-11-30). Over the endgame's rule card (57), under SOS (60). */
+.hebat-chosen { position: fixed; inset: 0; z-index: 59; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 70px 20px calc(28px + env(safe-area-inset-bottom)); overflow: hidden; background: rgba(10, 10, 11, 0.82); animation: hc-fade 0.3s both; }
+.hebat-chosen p { margin: 0; }
+.hc-poster { position: relative; width: min(78vw, 300px); background: var(--hebat); color: var(--hebat-ink); border: 3px solid var(--black); box-shadow: 6px 8px 0 var(--black); padding: 30px 14px 20px; text-align: center; rotate: -3deg; animation: hc-slap 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) 0.2s both; }
+.hc-poster::before { content: ''; position: absolute; inset: 0; background: radial-gradient(rgba(58, 36, 16, 0.16) 1px, transparent 1.3px) 0 0 / 6px 6px; pointer-events: none; }
+/* The keris stabs down through the top centre of the poster, as if it pinned it to a tree. */
+.hc-keris { position: absolute; left: 50%; top: -52px; margin-left: -45px; width: 90px; height: 90px; rotate: 172deg; z-index: 2; pointer-events: none; animation: hc-stab 0.4s cubic-bezier(0.5, 0, 0.75, 0) 0.85s both; }
+.hc-keris svg { display: block; overflow: visible; }
+.hc-wanted { font: 52px/0.9 var(--font); }
+.hc-sub { font: 600 10px var(--mono); letter-spacing: 0.2em; margin-top: 6px !important; }
+.hc-tag { font: 72px/1 var(--font); margin-top: 14px !important; font-variant-numeric: tabular-nums; }
+.hc-name { font: 26px/1 var(--font); margin-top: 4px !important; }
+.hc-you { font: 18px/1.2 var(--font); margin-top: 14px !important; }
+.hc-stamp { position: absolute; left: 50%; top: 54%; translate: -50% -50%; border: 4px solid #E5484D; color: #E5484D; font: 34px/1 var(--font); padding: 6px 14px 3px; rotate: -14deg; background: rgba(241, 227, 195, 0.6); white-space: nowrap; animation: hc-stamp 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) 1.2s both; }
+.hc-ok { appearance: none; border: 0; border-radius: 999px; padding: 14px 34px; background: var(--hebat); color: var(--hebat-ink); font: 20px var(--font); cursor: pointer; box-shadow: 3px 4px 0 var(--black); animation: hc-fade 0.3s 1.5s both; }
+.hc-ok:focus-visible { outline: 3px solid var(--volt); outline-offset: 3px; }
+@keyframes hc-fade { from { opacity: 0 } }
+@keyframes hc-slap { from { scale: 2.2; rotate: 14deg; opacity: 0 } 60% { opacity: 1 } }
+@keyframes hc-stab { from { translate: 0 -160px; opacity: 0 } 30% { opacity: 1 } }
+@keyframes hc-stamp { from { scale: 2.6; opacity: 0 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .hebat-chosen, .hebat-chosen * { animation: none !important; } }

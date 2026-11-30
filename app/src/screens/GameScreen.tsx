@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import EndgameTakeover from '../game/EndgameTakeover'
+import HebatChosen from '../game/HebatChosen'
 import Moments from '../game/MomentPop'
 import { loadOrganiserSession } from '../game/organiserSession'
 import { shouldPlay } from '../game/moments'
@@ -137,6 +138,8 @@ export default function GameScreen({ code }: { code: string }) {
       {!current.paused && <Moments view={current} />}
       {rescueEnd.ending && <RescueEnd key={rescueEnd.ending.at} ending={rescueEnd.ending} onDone={rescueEnd.done} />}
       {takeover}
+      {/* Hang Hebat's chosen runner: their own wanted poster, over the rule card. */}
+      {current.phase === 'chasing' && !current.paused && <HebatChosen code={code} view={current} />}
       <SosIcon code={code} view={current} />
     </>
   )
