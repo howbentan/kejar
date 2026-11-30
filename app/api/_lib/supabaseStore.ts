@@ -522,6 +522,8 @@ export class SupabaseStore implements GameStore {
           .update({ session_token_hash: sessionTokenHash, session_created_at: nowIso })
           .eq('id', inv.organiser_id),
       )
+      // The old device's alerts subscription goes with its session.
+      check(await this.db.from('games').update({ host_push: null }).eq('organiser_id', inv.organiser_id))
       return { ok: true, organiserId: inv.organiser_id }
     }
     const created = await this.createOrganiser({

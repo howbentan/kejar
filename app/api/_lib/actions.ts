@@ -36,6 +36,7 @@ import { boxFor, judgeSlip, SIDE_QUEST_RADIUS_M, sideOf as tupperSideOf } from '
 import { DEFAULT_SETTINGS, type Arena, type Arrest, type BomohStash, type DatoStash, type Game, type GameEvent, type HijauFix, type LatLng, type LegendaryKind, type Player, type Position, type PowerUp, type PowerUpKind, type RescueRecord, type Role, type Settings } from '../../shared/types.js'
 import { latestAtOrBefore, snapshotWindow, viewFor, type SnapshotInput } from '../../shared/views.js'
 import { distanceM } from '../../shared/geo.js'
+import { secretSeed } from '../../shared/seed.js'
 import { buildPlayArea, distanceOutsidePlayArea, inPlayArea, ringAreaHa } from '../../shared/playArea.js'
 import { MARSHAL_INVITE_TTL_MS, ORGANISER_INVITE_TTL_MS, PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
@@ -2152,7 +2153,7 @@ const usePowerup: Action = async (ctx, body) => {
     if (!offer) {
       const deck = await deckListOf(ctx, fresh, side)
       const taken = await takenThisRound(ctx, game.id, side, opened.first, deck.length)
-      offer = grabOffer(deck, taken, `${fresh.deck_seed ?? fresh.id}:grab:${u.id}`, GRAB_OFFER)
+      offer = grabOffer(deck, taken, secretSeed(fresh.deck_seed ?? fresh.id, `grab:${u.id}`), GRAB_OFFER)
       await ctx.store.updatePowerUp(u.id, { offer })
     }
     return { ok: true, kind: 'grab', offer }

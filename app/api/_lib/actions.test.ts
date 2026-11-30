@@ -14,6 +14,7 @@ import { PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { HEAD_START_MS, legacyRescue, RESCUE_HOLD_MS, RESCUE_RESET_MS, rescueProgress } from '../../shared/penjara.js'
 import { ActionError, actions, MAX_PLAYERS_PER_GAME, STASH_MISS_LIMIT, WIPE_AFTER_MS, type ActionName } from './actions.js'
 import { hashToken } from './secrets.js'
+import { secretSeed } from '../../shared/seed.js'
 import { computeResults } from '../../shared/results.js'
 import { MemoryStore } from './store.js'
 
@@ -1902,7 +1903,7 @@ describe('Abang Grab', () => {
   const expectedOffer = async (g: { code: string }, side: 'runner' | 'chaser', grabId: string) => {
     const row = await game(g)
     const deck = deckFor('full', side, (side === 'runner' ? row.runner_sets : row.chaser_sets)!)
-    return grabOffer(deck, [], `${row.deck_seed}:grab:${grabId}`)
+    return grabOffer(deck, [], secretSeed(row.deck_seed!, `grab:${grabId}`))
   }
 
   it('shows 3 cards from what is left of the holder\'s deck and counts one draw', async () => {
@@ -4140,6 +4141,17 @@ describe('review fixes: safety', () => {
     expect(r).toMatchObject({ ok: true, notified: 2 })
     expect(pushes.map((p) => p.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/Siti', 'https://fcm.googleapis.com/fcm/send/organiser'])
     expect((await run<View>('state', { code: g.code, organiserToken: g.organiserToken })).me.push).toEqual({ endpoint: 'https://fcm.googleapis.com/fcm/send/organiser' })
+  })
+
+  it("re-linking an organiser stops SOS pushes to the old device's subscription", async () => {
+    const g = await safetyGame()
+    await run('subscribe', { code: g.code, organiserToken: g.organiserToken, subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/organiser' } })
+    const me = (await store.organiserBySessionTokenHash(hashToken(g.organiserToken)))!
+    const { inviteToken } = await run('createOrganiserInvite', { organiserToken: g.organiserToken, organiserId: me.id, name: me.name })
+    await run('redeemOrganiserInvite', { inviteToken })
+    pushes.length = 0
+    await run('sos', { code: g.code, token: g.aina.token })
+    expect(pushes.map((p) => p.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/Siti'])
   })
 
   it('SOS says when no marshal could be reached', async () => {

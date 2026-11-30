@@ -1124,6 +1124,8 @@ export class MemoryStore implements GameStore {
       const existing = this.organiserRows.find((x) => x.id === inv.organiser_id)!
       existing.session_token_hash = sessionTokenHash
       existing.session_created_at = new Date(now).toISOString()
+      // The old device's alerts subscription goes with its session.
+      for (const g of this.games) if (g.organiser_id === existing.id) g.host_push = null
       return { ok: true, organiserId: existing.id }
     }
     const created = await this.createOrganiser({

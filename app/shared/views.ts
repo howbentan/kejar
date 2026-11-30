@@ -4,6 +4,7 @@ import { BONUS_SEQ_BASE, chaseStartOf, MINUTE_MS, nextReveal, phaseAt, pingTimes
 import { hebatLive, maskEndgame, revealed, rollEndgame } from './endgame.js'
 import { FLOOD_GRACE_MS, floodNow, floodSteps, wetElapsed, wetSince, type FloodNow } from './flood.js'
 import { distanceM, fuzz } from './geo.js'
+import { secretSeed } from './seed.js'
 import { cardsLeft, deckFor, setsFor } from './deck.js'
 import { isTicked, kitOf, packItems, placeItems, SECRET_PACK_IDS, SECRET_PLACE_IDS, type KitItem, type PlaceItem } from './kit.js'
 import { MOMENT_WINDOW_MS } from './moments.js'
@@ -334,7 +335,7 @@ export interface ChaserSnapshot {
  * players), not the game id, which reaches them (e.g. `PowerUp.game_id` in their hand) along with `hash`,
  * `fuzz` and `offset` in the client bundle. Games from before the seed existed fall back to the id.
  */
-const secretSeed = (g: Game) => g.deck_seed ?? g.id
+const seedFor = (g: Game, rest: string) => secretSeed(g.deck_seed ?? g.id, rest)
 
 export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -561,7 +562,7 @@ function chaserDots(i: ViewInput): { dots: MapDot[]; notes: { at: string; text: 
     // Seeded with the game's secret deck seed (never sent to players), same as the chaser snapshot and
     // Dato Seri's zone — otherwise the player id and ping number alone are public, so a chaser who reads
     // this file's own client-shipped code could recompute the fuzz/decoy offset and recover exact spots.
-    const seed = `${secretSeed(i.game)}:${p.id}:${last.seq}`
+    const seed = seedFor(i.game, `${p.id}:${last.seq}`)
     const focused = focusers.some((f) => distanceM(f, at) <= FOCUS_M)
     const tolled = tollGates.some((s) => distanceM(s, at) <= TOLL_RADIUS_M)
     // Bomoh takes priority over Focus when both apply: the rarer, team-wide effect wins the purple ring.
@@ -698,7 +699,7 @@ function chaserSnapshotFor(i: ViewInput): ChaserSnapshot | null {
     if (p.role !== 'chaser' || p.removed_at) return []
     const at = latestAtOrBefore(i.positions[p.id], w.alertAt)
     if (!at) return []
-    const spot = fuzz(at, CHASER_SNAPSHOT_FUZZ_M, `${secretSeed(i.game)}:${p.id}:snapshot:${w.seq}`)
+    const spot = fuzz(at, CHASER_SNAPSHOT_FUZZ_M, seedFor(i.game, `${p.id}:snapshot:${w.seq}`))
     return [{ name: p.name, lat: spot.lat, lng: spot.lng, stale: w.alertAt - Date.parse(at.at) > FRESH_MS }]
   })
   return { positions }
@@ -1194,7 +1195,9 @@ function fullView(input: ViewInput): View {
     ...i.events.flatMap((e) => {
       const line = feedLine(e, byId, feedContext)
       const target = e.target_id ? byId.get(e.target_id) : undefined
-      const extra = { kind: e.type, who: target ? `${tagLabel(target)} ${target.name}` : null, mine: e.actor_id === i.me.id || e.target_id === i.me.id }
+      // Only a catch names its target (its line already does). Super Ring, Brain Freeze and Toyol/Ah Long lines
+      // are written to hide who it was, so `who` must not undo that.
+      const extra = { kind: e.type, who: e.type === 'caught' && target ? `${tagLabel(target)} ${target.name}` : null, mine: e.actor_id === i.me.id || e.target_id === i.me.id }
       return (Array.isArray(line) ? line : line ? [line] : []).map((l) => ({ at: e.at, ...l, ...extra }))
     }),
     ...[...notes, ...snapshotLines(i, phase, endsAt), ...floodNotes(i)].map((n) => ({ ...n, means: null, act: false, label: null })),

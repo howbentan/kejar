@@ -247,6 +247,11 @@ describe('two-part feed', () => {
     expect(line(aina, e, 'caught')).toMatchObject({ kind: 'caught', mine: true })
     expect(line(chaser, e, 'caught')).toMatchObject({ kind: 'caught', mine: true })
   })
+  it('never names the target of a line whose text hides it (Super Ring, Brain Freeze, Toyol/Ah Long)', () => {
+    expect(line(hafiz, { target_id: 'r1' }, 'arrested')).toMatchObject({ who: null })
+    expect(line(aina, { actor_id: 'r1', target_id: 'c1', data: { kind: 'toyol', takenKind: 'flare' } }, 'stolen')).toMatchObject({ who: null })
+    expect(line(aina, { actor_id: 'r3', target_id: 'c1' }, 'frozen')).toMatchObject({ who: null })
+  })
   it('Durian', () => {
     const { runner, chaser: c } = both('shielded', { target_id: 'r1' })
     expect(runner).toMatchObject({ text: '#07 blocked a catch with Durian.', means: '#07 is safe. Durian used up.', label: 'Durian' })
