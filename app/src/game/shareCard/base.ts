@@ -30,8 +30,8 @@ export interface MapLike {
   remove: () => void
 }
 
-/** Where the park sits on the card: below the result panel, above the chips. */
-const AREA = (w: number, h: number) => ({ left: w * 0.05, right: w * 0.95, top: h * 0.27, bottom: h * 0.76 })
+/** Where the park sits on the card (share card v2): below the score, above the endgame line and power-ups, the full width. */
+const AREA = (w: number, h: number) => ({ left: w * 0.02, right: w * 0.98, top: h * 0.47, bottom: h * 0.78 })
 
 /**
  * The hand-drawn park's projection: the park and route fitted to the card's map area, turned 22 degrees and tilted
@@ -89,7 +89,7 @@ function defaultMake(el: HTMLElement, arena: CardArena): MapLike {
     container: el,
     style: styleFor(mapTiles()),
     bounds,
-    fitBoundsOptions: { padding: { top: el.clientHeight * 0.3, bottom: el.clientHeight * 0.26, left: 60, right: 60 } },
+    fitBoundsOptions: { padding: { top: el.clientHeight * 0.47, bottom: el.clientHeight * 0.22, left: el.clientWidth * 0.02, right: el.clientWidth * 0.02 } },
     pitch: PITCH,
     bearing: BEARING,
     interactive: false,
@@ -104,7 +104,16 @@ function defaultMake(el: HTMLElement, arena: CardArena): MapLike {
 /** What the card's map adds once loaded: the buildings stood up in 3D, the dimmed outside, and the chalk boundary. */
 export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
   for (const id of FLAT_BUILDING_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none')
-  if (m.getLayer(BUILDINGS_3D)) m.setLayoutProperty(BUILDINGS_3D, 'visibility', 'visible')
+  if (m.getLayer(BUILDINGS_3D)) {
+    m.setLayoutProperty(BUILDINGS_3D, 'visibility', 'visible')
+    // Nothing extruded stands above the circle: only buildings up to the park's far (north) edge, beside or before it.
+    const lats = arena.boundary.map((p) => p.lat)
+    const lngs = arena.boundary.map((p) => p.lng)
+    const [s, n, w, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)]
+    const d = Math.max(n - s, e - w)
+    const ring = [[w - d, s - 3 * d], [e + d, s - 3 * d], [e + d, n], [w - d, n], [w - d, s - 3 * d]]
+    m.setFilter(BUILDINGS_3D, ['within', { type: 'Polygon', coordinates: [ring] }])
+  }
   m.addSource('arena', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat]) } } })
   addBoardDoodles(m)
   const board = boardFeatures({ boundary: arena.boundary, jail: arena.jail, start: arena.jail, holes: arena.holes })

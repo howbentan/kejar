@@ -52,6 +52,17 @@ describe('fallbackBase', () => {
     expect(width(3.01)).toBeLessThan(width(3.0))
   })
 
+  it('the park sits between the score and the power-ups, as wide as the card', () => {
+    const ring = Array.from({ length: 24 }, (_, i) => ({ lat: 3.005 + 0.004 * Math.sin((i / 24) * Math.PI * 2), lng: 101.005 + 0.004 * Math.cos((i / 24) * Math.PI * 2) }))
+    const b = fallbackBase({ boundary: ring, jail: { lat: 3.005, lng: 101.005 } }, [], W, H)
+    const pts = ring.map(b.project)
+    const xs = pts.map((p) => p.x)
+    const ys = pts.map((p) => p.y)
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThanOrEqual(W * 0.9)
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(H * 0.4)
+    expect(Math.max(...ys)).toBeLessThanOrEqual(H * 0.82)
+  })
+
   it('never gives NaN, even for a park that is a single point', () => {
     const b = fallbackBase({ boundary: [{ lat: 3, lng: 101 }, { lat: 3, lng: 101 }, { lat: 3, lng: 101 }], jail: { lat: 3, lng: 101 } }, [], W, H)
     const p = b.project({ lat: 3, lng: 101 })
@@ -105,6 +116,7 @@ describe('the real map on the card', () => {
     const m = {
       getLayer: (id: string) => (layers.has(id) ? { id } : undefined),
       setLayoutProperty: (id: string, _k: string, v: string) => void vis.push(`${id}:${v}`),
+      setFilter: () => {},
       addSource: () => {},
       addLayer: () => {},
       addImage: () => {},
@@ -112,5 +124,24 @@ describe('the real map on the card', () => {
     }
     cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
     expect(vis).toEqual(expect.arrayContaining(['buildings-3d:visible', 'buildings:none', 'buildings-line:none']))
+  })
+
+  it('keeps 3D buildings off the far side of the park, so nothing stands above the circle', () => {
+    const filters: [string, unknown][] = []
+    const m = {
+      getLayer: (id: string) => ({ id }),
+      setLayoutProperty: () => {},
+      setFilter: (id: string, f: unknown) => void filters.push([id, f]),
+      addSource: () => {},
+      addLayer: () => {},
+      addImage: () => {},
+      hasImage: () => false,
+    }
+    cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
+    const [id, f] = filters.find(([k]) => k === 'buildings-3d')!
+    expect(id).toBe('buildings-3d')
+    const [op, poly] = f as ['within', { type: string; coordinates: number[][][] }]
+    expect(op).toBe('within')
+    expect(Math.max(...poly.coordinates[0].map(([, lat]) => lat))).toBeCloseTo(3.01, 6)
   })
 })
