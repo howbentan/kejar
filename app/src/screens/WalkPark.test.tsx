@@ -142,6 +142,18 @@ describe('WalkPark', () => {
     expect(document.body.textContent).not.toMatch(/null/)
   })
 
+  it("a side's second box names the next slip, not the first one again", async () => {
+    const DATO = { id: 'tupper-dato', label: 'Dato', lat: 3.002, lng: 101.0, tone: 'red' as const }
+    const RING = { id: 'tupper-ring', label: 'Ring', lat: 3.003, lng: 101.0, tone: 'red' as const }
+    open(view([S1, DATO, RING], { 'station-1': true }))
+    act(() => onFix!(at(DATO, 0, 100)))
+    expect(await screen.findByText('Dikejar slip 2 inside')).toBeInTheDocument()
+    cleanup()
+    open(view([S1, DATO, RING], { 'station-1': true, 'tupper-dato': true }))
+    act(() => onFix!(at(RING, 0, 100)))
+    expect(await screen.findByText('Dikejar slip 3 inside')).toBeInTheDocument()
+  })
+
   it('the organiser walk hides the Dikejar Tupperware, then the Kejar one, each with the hide panel and its own drop', async () => {
     open(view([S1, TD, TK], { 'station-1': true }))
     expect(mapCalls.at(-1)!.pins!.slice(-2)).toMatchObject([

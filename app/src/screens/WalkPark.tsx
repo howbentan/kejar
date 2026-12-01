@@ -91,10 +91,8 @@ const boxName = (id: string) => {
 }
 
 /** Which slip goes in this box: named once the slips are in, or a prompt to print more when none is left. */
-function SlipLine({ side, number, another }: { side: 'dikejar' | 'kejar'; number: number | null | undefined; another?: boolean }) {
+function SlipLine({ side, number }: { side: 'dikejar' | 'kejar'; number: number | null | undefined }) {
   const name = sideName(side)
-  // The side's second box this game: the numbered slip went in the first one.
-  if (another) return <span>{`Another ${name} slip inside`}</span>
   if (number === null) {
     return (
       <span>
@@ -150,7 +148,13 @@ export default function WalkPark({
   // The server only sends a secret place to the organiser, so a step shows up here only when it's theirs to see.
   const hideLineFor = (id: string) => `Hide the ${boxName(id)} box`
   // A side's second box this game (both legendaries of one side are on): it gets the next slip, not the same number.
-  const secondOfSide = (id: string) => places.findIndex((p) => p.tone && sideOfBox(p.id) === sideOfBox(id)) !== places.findIndex((p) => p.id === id)
+  // Which slip goes in this box: a side's first box takes its lowest unused slip, its second box the next one.
+  const slipFor = (id: string): number | null | undefined => {
+    if (!slipNo) return undefined
+    const side = sideOfBox(id)
+    const nth = places.filter((p) => p.tone && sideOfBox(p.id) === side).findIndex((p) => p.id === id)
+    return slipNo[side][nth] ?? null
+  }
 
   async function mark(id: string, beforeSave?: () => Promise<unknown>) {
     if (busy) return
@@ -243,7 +247,7 @@ export default function WalkPark({
                 </div>
                 <ol className="drop-steps">
                   <li>
-                    <SlipLine side={sideOfBox(next!.id)} number={slipNo?.[sideOfBox(next!.id)]} another={secondOfSide(next!.id)} />
+                    <SlipLine side={sideOfBox(next!.id)} number={slipFor(next!.id)} />
                   </li>
                   <li>Hide it low, out of sight</li>
                   <li>No surau, drain or bin</li>

@@ -133,6 +133,25 @@ describe('PackList', () => {
     expect(await screen.findByText('Dikejar slip 2 · No Kejar slip left, print more')).toBeInTheDocument()
   })
 
+  it('a side with two boxes gets a slip number for each, or says how many more to print', async () => {
+    call.mockImplementation(async (action: string) =>
+      action === 'listSlips'
+        ? [
+            { side: 'dikejar', number: 5, state: 'unused' },
+            { side: 'dikejar', number: 3, state: 'unused' },
+            { side: 'dikejar', number: 4, state: 'unused' },
+            { side: 'kejar', number: 7, state: 'unused' },
+          ]
+        : { ok: true },
+    )
+    const v = {
+      kit: { items: items(), places: [], placed: {} },
+      tupperware: { dato: { side: 'dikejar' }, ring: { side: 'dikejar' }, bomoh: { side: 'kejar' }, hijau: { side: 'kejar' } },
+    } as unknown as View
+    render(<PackList code="ABC234" view={v} refresh={refresh} />)
+    expect(await screen.findByText('Dikejar slips 3 and 4 · Kejar slip 7, 1 more Kejar slip to print')).toBeInTheDocument()
+  })
+
   it('draws a lime tick on the Tupperware line', () => {
     render(<PackList code="ABC234" view={view(['tupperware'])} refresh={refresh} />)
     expect(document.querySelector('.marker path')?.getAttribute('stroke')).toBe('#C6FF3D')

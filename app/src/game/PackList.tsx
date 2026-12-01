@@ -84,10 +84,8 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
   // The Tupperware line names this game's slip for each side that has a box (see the walk card); no box, no lookup.
   const boxSides = (['dikejar', 'kejar'] as const).filter((side) => Object.values(view.tupperware ?? {}).some((box) => box.side === side))
   const slipNo = useNextSlips(boxSides.length ? (loadOrganiserSession(localStorage)?.organiserToken ?? null) : null)
-  const slipNote =
-    slipNo && boxSides.length
-      ? boxSides.map((side) => (slipNo[side] === null ? `No ${sideName(side)} slip left, print more` : `${sideName(side)} slip ${slipNo[side]}`)).join(' · ')
-      : null
+  const boxesOf = (side: 'dikejar' | 'kejar') => Object.values(view.tupperware ?? {}).filter((box) => box?.side === side).length
+  const slipNote = slipNo && boxSides.length ? boxSides.map((side) => slipsLine(side, slipNo[side].slice(0, boxesOf(side)), boxesOf(side))).join(' · ') : null
   const items = (view.kit?.items ?? []).map((i) => (i.id === 'tupperware' && slipNote ? { ...i, note: slipNote } : i))
   // A tap shows at once; the override goes once the refreshed view agrees, so later server changes (the walk's
   // own tick) show through.
@@ -149,4 +147,13 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
       )}
     </>
   )
+}
+
+/** A side's slips for its boxes: `Dikejar slips 3 and 4`, with how many more to print when there aren't enough. */
+function slipsLine(side: 'dikejar' | 'kejar', numbers: number[], boxes: number): string {
+  const name = sideName(side)
+  if (!numbers.length) return `No ${name} slip left, print more`
+  const named = numbers.length === 1 ? `${name} slip ${numbers[0]}` : `${name} slips ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`
+  const short = boxes - numbers.length
+  return short > 0 ? `${named}, ${short} more ${name} slip${short === 1 ? '' : 's'} to print` : named
 }

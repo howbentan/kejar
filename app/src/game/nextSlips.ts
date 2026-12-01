@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { call } from './api'
 
-export type NextSlips = Record<'dikejar' | 'kejar', number | null>
+export type NextSlips = Record<'dikejar' | 'kejar', number[]>
 
 /**
- * This game's slip for each side: the lowest-numbered one not yet used or bound to a game. It's guidance (any unused
+ * This game's slips for each side: the unused ones (not used or bound to a game), lowest number first, so a side's
+ * first box takes the first and its second box the next. It's guidance (any unused
  * slip still works), so the organiser knows which printed number goes in which box. Organiser only; null until known.
  */
 export function useNextSlips(organiserToken: string | null): NextSlips | null {
@@ -15,9 +16,12 @@ export function useNextSlips(organiserToken: string | null): NextSlips | null {
     call<{ side: 'dikejar' | 'kejar'; number: number; state: string }[]>('listSlips', { organiserToken }).then(
       (slips) => {
         if (!live || !Array.isArray(slips)) return
-        const lowest = (side: 'dikejar' | 'kejar') =>
-          slips.filter((s) => s.side === side && s.state === 'unused').reduce<number | null>((m, s) => (m === null || s.number < m ? s.number : m), null)
-        setNext({ dikejar: lowest('dikejar'), kejar: lowest('kejar') })
+        const unused = (side: 'dikejar' | 'kejar') =>
+          slips
+            .filter((s) => s.side === side && s.state === 'unused')
+            .map((s) => s.number)
+            .sort((a, b) => a - b)
+        setNext({ dikejar: unused('dikejar'), kejar: unused('kejar') })
       },
       () => undefined,
     )
