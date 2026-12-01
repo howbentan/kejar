@@ -66,13 +66,13 @@ function Scribbles({ big }: { big: boolean }) {
 }
 
 /** Each legendary's own colour, shown only in the circle behind its doodle and in setup's dot (the frame is yellow). */
-export const LEGENDARY_OWN = { dato: '#FFD60A', ring: '#FFA94D', bomoh: '#F5F0E6', hijau: '#3FA86B' } as const
+export const LEGENDARY_OWN = { dato: '#FFD60A', ring: '#FFA94D', bomoh: '#D7192D', hijau: '#3FA86B' } as const
 
 /**
  * A deck card, 96×150 (motion design §7). Face up: the same lime-framed layout for every power-up, no rarity
  * colours. Face down: the ornate brand back, identical for every card, so it gives nothing away.
  * The legendaries are the same dark card in their own colour (Dato Seri yellow, Super Ring cheese orange, Mak Kau Hijau
- * deep green, Bomoh purple), with marker scribbles round the outside in that colour (owner's direction, 2026-11-13).
+ * deep green, Pontianak red), with marker scribbles round the outside in that colour (owner's direction, 2026-11-13).
  * Mak Kau Hijau and Bomoh never sit in a hand, so INFO doesn't name them.
  * `big` (150×234) is the revealed card in the lucky dip: laid out bigger, never scaled, so the marker finds its edges.
  * A big back is the card rising out of the Tupperware before it flips.

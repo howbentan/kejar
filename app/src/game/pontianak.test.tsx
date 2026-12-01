@@ -32,3 +32,18 @@ describe('Bomoh becomes Pontianak (design 2026-12-01)', () => {
     expect(text.filter((t) => /bomoh/i.test(t))).toEqual([])
   })
 })
+
+describe('Pontianak in setup and the Grab layout (final review)', () => {
+  it("her setup switch is her red, not Bomoh's cream", async () => {
+    const { LEGENDARY_OWN } = await import('./PowerCard')
+    expect(LEGENDARY_OWN.bomoh).toBe('#D7192D')
+  })
+
+  it("the Grab fan fits a 360 px phone and a short screen's title stays reachable", async () => {
+    const fs = await import('node:fs')
+    const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
+    expect(css).toMatch(/\.grab \{[^}]*justify-content: safe center/)
+    expect(css).toMatch(/\.grab \{[^}]*overflow-x: hidden/)
+    expect(css).toMatch(/@media \(max-width: 389px\) \{ \.grab-card \+ \.grab-card/)
+  })
+})

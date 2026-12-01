@@ -110,7 +110,8 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
   // one of everyone in Penjara freed with the holder), and the SETTLE stamp is why it's still up.
   const settled = localSettled || !view.me.jailed
   // Used their escape and still inside. Not once freed (by Settle or the reel), even for the beat the screen stays up.
-  const outForGood = view.me.freed_once && view.me.jailed
+  // Freed once: no rescue can free them again. A Dato Seri holder still can, by Settle (shown below), so isn't told otherwise.
+  const outForGood = view.me.freed_once && view.me.jailed && !view.settle
   const lastOk = view.jailCheckins?.filter((c) => c.ok).at(-1) ?? null
   // Opens the SOS sheet with Something else picked: a marshal can undo an auto-jail for a phone fault (§5b).
   const tellMarshal = () => window.dispatchEvent(new CustomEvent('kejar:sos', { detail: { reason: 'other' } }))
@@ -134,7 +135,7 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
             )}
           </h1>
           <p className="muted">
-            {outForGood ? 'You were already freed once, so you stay in Penjara until the end. Watch the chase from here.' : lineFor(view.me.id, copy.lines)}
+            {outForGood ? "You were already freed once, so a rescue can't free you. Watch the chase from here." : lineFor(view.me.id, copy.lines)}
           </p>
         </>
       )}

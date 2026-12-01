@@ -13,10 +13,10 @@ export type SideSwitch = { runner: 'off' | 'on'; chaser: 'off' | 'on' }
 export const LEGENDARY_KINDS: readonly LegendaryKind[] = ['dato', 'ring', 'bomoh', 'hijau']
 
 /** Each legendary's card colour, the word the organiser's kit, walk and packing list use. */
-export const LEGENDARY_COLOUR: Record<LegendaryKind, 'yellow' | 'orange' | 'purple' | 'green'> = {
+export const LEGENDARY_COLOUR: Record<LegendaryKind, 'yellow' | 'orange' | 'red' | 'green'> = {
   dato: 'yellow',
   ring: 'orange',
-  bomoh: 'purple',
+  bomoh: 'red',
   hijau: 'green',
 }
 

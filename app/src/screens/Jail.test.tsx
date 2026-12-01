@@ -315,7 +315,7 @@ describe('Jail', () => {
     const view = testView({ caughtBy: null, jailReason: 'missed-checkins' })
     render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true, freed_once: true } }} />)
     expect(screen.getByText(/That's the game for you\./)).toBeInTheDocument()
-    expect(screen.getByText('You were already freed once, so you stay in Penjara until the end. Watch the chase from here.')).toBeInTheDocument()
+    expect(screen.getByText("You were already freed once, so a rescue can't free you. Watch the chase from here.")).toBeInTheDocument()
   })
 
   it('with location denied, points at the pin and still gives the spectator view', () => {

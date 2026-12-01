@@ -71,6 +71,18 @@ describe('grabOffer', () => {
     }
   })
 
+  it('the guaranteed card is drawn by the seed from every rare or epic left, not always the same one', () => {
+    // 30 commons, one rare, one epic: almost every plain deal is all commons, so the swap decides which one shows.
+    const commons: PowerUpKind[] = ['shield', 'cloak', 'decoy', 'flare', 'focus']
+    const deck: PowerUpKind[] = [...Array.from({ length: 6 }, () => commons).flat(), 'cheese', 'toyol']
+    const count = { cheese: 0, toyol: 0 }
+    for (let i = 0; i < 300; i++) {
+      for (const k of grabOffer(deck, [], `seed:grab:${i}`)) if (k === 'cheese' || k === 'toyol') count[k]++
+    }
+    expect(count.toyol).toBeGreaterThan(count.cheese * 0.6)
+    expect(count.cheese).toBeGreaterThan(count.toyol * 0.6)
+  })
+
   it('with only commons left in the round, three commons', () => {
     const offer = grabOffer(mostlyCommon, ['cheese'], 'seed:grab:1')
     expect(offer).toHaveLength(3)

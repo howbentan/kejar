@@ -70,13 +70,15 @@ export function grabOffer(deck: PowerUpKind[], takenThisRound: PowerUpKind[], se
   const cards = deck.filter(real)
   const offer = dealFrom(cards, takenThisRound.filter(real), prng(hash(seed)), n)
   // At least one rare or epic while the round still has one (design 2026-12-01): an all-common offer swaps its last
-  // card for the first rare or epic left in the round, in deck order.
+  // card for a rare or epic still in the round, picked by the same Grab's seed (so reopening shows the same card).
   const special = (k: PowerUpKind) => (RARITY as Record<string, Rarity>)[k] !== undefined && (RARITY as Record<string, Rarity>)[k] !== 'common'
   if (offer.length === 0 || offer.some(special)) return offer
   let left = without(cards, takenThisRound.filter(real))
   if (left.length < n) left = [...cards]
-  const swap = without(left, offer).find(special)
-  return swap ? [...offer.slice(0, -1), swap] : offer
+  const pool = without(left, offer).filter(special)
+  if (!pool.length) return offer
+  const swap = pool[Math.floor(prng(hash(`${seed}:rare`))() * pool.length)]
+  return [...offer.slice(0, -1), swap]
 }
 
 /** `from` with one copy of each card in `remove` taken out. */

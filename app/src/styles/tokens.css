@@ -651,9 +651,9 @@ body:has(.notif-bell) .sos-icon { right: 56px; }
  * Abang Grab's chooser (design 2026-12-01): the 3 cards big, fanned in the middle of the screen. A tap brings one to the
  * front; Keep picks it. Big cards are 150 px wide, so they overlap (−56 px each) to fit three in a phone's width.
  */
-.grab { gap: 18px; overflow-y: auto; justify-content: center; }
+.grab { gap: 18px; overflow-y: auto; overflow-x: hidden; justify-content: safe center; padding-top: 72px; }
 .grab-title { margin: 0; font: 800 26px var(--font); letter-spacing: -0.04em; text-align: center; }
-.grab-cards { display: flex; justify-content: center; align-items: center; padding: 18px 0 10px; }
+.grab-cards { display: flex; justify-content: center; align-items: center; padding: 18px 0 22px; width: 100%; }
 .grab-card { position: relative; appearance: none; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 16px; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .grab-card + .grab-card { margin-left: -56px; }
 .grab-card:nth-child(1) { transform: rotate(-10deg) translateY(12px); z-index: 1; }
@@ -663,7 +663,9 @@ body:has(.notif-bell) .sos-icon { right: 56px; }
 .grab-card:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 .grab-card:disabled { opacity: 0.6; cursor: default; }
 .grab-keep { width: 100%; max-width: 320px; }
-@media (max-width: 359px) { .grab-card + .grab-card { margin-left: -76px; } }
+/* Under 390 px the cards overlap more, so the fan (with its tilt) fits inside the 24 px gutters down to 320 px. */
+@media (max-width: 389px) { .grab-card + .grab-card { margin-left: -84px; } }
+@media (max-width: 339px) { .grab-card + .grab-card { margin-left: -96px; } }
 @media (prefers-reduced-motion: reduce) { .grab-card { transition: none; } }
 
 /* Dato Seri's reveal (motion design §7): the only yellow moment, one foil card, no fan. */
