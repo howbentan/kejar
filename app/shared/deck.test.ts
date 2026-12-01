@@ -56,6 +56,26 @@ describe('grabOffer', () => {
     expect(a).not.toContain('combo')
     expect(grabOffer(deck, taken, 'seed:grab:u1')).toEqual(a)
   })
+
+  // A deck of mostly commons and one rare, so a plain deal is often all commons.
+  const mostlyCommon: PowerUpKind[] = ['shield', 'cloak', 'decoy', 'flare', 'focus', 'shield', 'cloak', 'decoy', 'flare', 'focus', 'cheese']
+  const special = (k: PowerUpKind) => (RARITY as Record<string, string>)[k] !== 'common'
+
+  it('always includes a rare or epic while the round still has one, the same for the same Grab', () => {
+    for (let i = 0; i < 40; i++) {
+      const offer = grabOffer(mostlyCommon, [], `seed:grab:${i}`)
+      expect(offer).toHaveLength(3)
+      expect(offer.some(special)).toBe(true)
+      expect(offer.filter((k) => k === 'cheese')).toHaveLength(1)
+      expect(grabOffer(mostlyCommon, [], `seed:grab:${i}`)).toEqual(offer)
+    }
+  })
+
+  it('with only commons left in the round, three commons', () => {
+    const offer = grabOffer(mostlyCommon, ['cheese'], 'seed:grab:1')
+    expect(offer).toHaveLength(3)
+    expect(offer.some(special)).toBe(false)
+  })
 })
 
 describe('cardsLeft', () => {

@@ -62,11 +62,31 @@ export function dealFrom(deck: PowerUpKind[], takenThisRound: PowerUpKind[], rng
 
 /**
  * Abang Grab's offer: `n` real cards (never a Sike) from what this round of the deck has left, the same rule as a
- * scan's deal. Seeded per Grab, so opening the same Grab twice shows the same cards.
+ * scan's deal, with at least one rare or epic when the round has one. Seeded per Grab, so opening the same Grab
+ * twice shows the same cards.
  */
 export function grabOffer(deck: PowerUpKind[], takenThisRound: PowerUpKind[], seed: string, n = 3): PowerUpKind[] {
   const real = (k: PowerUpKind) => k !== 'sike'
-  return dealFrom(deck.filter(real), takenThisRound.filter(real), prng(hash(seed)), n)
+  const cards = deck.filter(real)
+  const offer = dealFrom(cards, takenThisRound.filter(real), prng(hash(seed)), n)
+  // At least one rare or epic while the round still has one (design 2026-12-01): an all-common offer swaps its last
+  // card for the first rare or epic left in the round, in deck order.
+  const special = (k: PowerUpKind) => (RARITY as Record<string, Rarity>)[k] !== undefined && (RARITY as Record<string, Rarity>)[k] !== 'common'
+  if (offer.length === 0 || offer.some(special)) return offer
+  let left = without(cards, takenThisRound.filter(real))
+  if (left.length < n) left = [...cards]
+  const swap = without(left, offer).find(special)
+  return swap ? [...offer.slice(0, -1), swap] : offer
+}
+
+/** `from` with one copy of each card in `remove` taken out. */
+function without(from: PowerUpKind[], remove: PowerUpKind[]): PowerUpKind[] {
+  const left = [...from]
+  for (const k of remove) {
+    const i = left.indexOf(k)
+    if (i !== -1) left.splice(i, 1)
+  }
+  return left
 }
 
 /** The colour on a card's back: a real card shows its rarity, a Sike borrows any of the three. */
