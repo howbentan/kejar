@@ -1379,13 +1379,11 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
   .home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }
 }
 
-/* The tip as a chat box (owner, 2026-12-01): its tail runs up and tucks under the panel, so the panel is the one
-   talking. The burst hovers up and down and shouts a new phrase each time it rises. */
-.home-play > .home-panel { z-index: 1; }
-.home-play > .home-bubble { z-index: 0; border-top-left-radius: 0; }
-.home-tail { position: absolute; left: -1.5px; bottom: 100%; margin-bottom: -3px; width: 46px; height: 110px; overflow: visible; pointer-events: none; }
-.home-tail polygon { fill: var(--white); }
-.home-tail polyline { fill: none; stroke: var(--black); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* The burst hovers up and down and shouts a new phrase each time it rises (owner, 2026-12-01). The panel sits a
+   little lower so the tip bubble overlaps the burst's two bottom spikes. */
+.home-play > .home-panel { bottom: 98px; }
+.home-play > .home-bubble { width: min(340px, calc(100% - 24px)); }
+@media (max-height: 700px) { .home-play > .home-panel { bottom: 86px; } }
 @keyframes home-hover { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -8px; scale: 1.06; } }
 .home-pow span { animation: home-shout 0.32s ease-out; }
 .home-pow span.long { font-size: 17px; width: 100px; }

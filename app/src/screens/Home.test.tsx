@@ -160,18 +160,11 @@ describe('Home', () => {
     expect(css).toContain('.home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }')
   })
 
-  it('the tip is a chat box whose tail runs up to the panel', () => {
-    sessionStorage.setItem('kejar.opened', '1')
-    render(<Home />)
-    const tip = screen.getByRole('button', { name: /^TIP/ })
-    expect(tip.querySelector('svg.home-tail')).not.toBeNull()
+  it('the tip bubble sits over the burst, covering its bottom spikes', () => {
     const fs = require('node:fs') as typeof import('node:fs')
     const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
-    // The tail tucks under the panel, so it always looks joined to it.
-    expect(css).toMatch(/\.home-tail \{[^}]*bottom: 100%/)
-    // Like a comic speech tail: the bubble's left side carries straight up into it, no round corner there.
-    expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*border-top-left-radius: 0/)
-    expect(css).toMatch(/\.home-play > \.home-panel \{[^}]*z-index: 1/)
+    expect(css).not.toContain('.home-tail')
+    expect(css).toMatch(/\.home-play > \.home-panel \{ bottom: 98px; \}/)
   })
 
   it('the burst hovers and shouts a different phrase every few seconds', () => {

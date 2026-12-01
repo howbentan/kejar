@@ -146,11 +146,6 @@ export default function Home() {
         ) : (
           settled && (
             <button type="button" className="home-under home-tip home-bubble" onClick={() => setTip((i) => (i + 1) % TIPS.length)}>
-              {/* The chat box's tail, running up to the panel as if the panel said it. */}
-              <svg className="home-tail" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
-                <polygon points="0,100 0,0 40,100" />
-                <polyline points="0,100 0,0 40,100" />
-              </svg>
               <span className="eyebrow">TIP</span>
               <span className="home-tip-line">
                 <b>{TIPS[tip].name}</b>
