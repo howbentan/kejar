@@ -48,6 +48,14 @@ describe('GameScreen loading', () => {
 })
 
 describe('GameScreen safety routing', () => {
+  it("Hang Hebat's wanted runner gets the endgame's own reveal, not a second poster screen", async () => {
+    const base = testView()
+    state.view = testView({ endgame: { kind: 'hebat', revealedAt: 0, wanted: { id: base.me.id, label: '#07', name: 'Aina' }, bountyCaught: false } })
+    render(<GameScreen code="ABC234" />)
+    expect(await screen.findByText("You're wanted.", { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog', { name: "You're Hang Hebat" })).toBeNull()
+  })
+
   it('shows Game paused to runners, with SOS still there', () => {
     state.view = testView({ paused: true })
     render(<GameScreen code="ABC234" />)

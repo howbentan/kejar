@@ -111,12 +111,6 @@ export default function EndgameLogo({ kind, size = 120, tilt = -4 }: { kind: End
   return <Drawn markup={LOGO[kind]} label={ENDGAME_COPY[kind].name} size={size} tilt={tilt} data={{ 'data-endgame-logo': kind }} />
 }
 
-/** Hang Hebat's keris on its own (the logo's, without the poster), drawn the same way. Point up at tilt 0. */
-const KERIS = LOGO.hebat.slice(LOGO.hebat.indexOf('<g transform="rotate(38 50 55)">')).replace('rotate(38 50 55)', 'rotate(0 50 55)')
-export function KerisArt({ size = 120, tilt = 0 }: { size?: number; tilt?: number }) {
-  return <Drawn markup={KERIS} label="Keris" size={size} tilt={tilt} />
-}
-
 function Drawn({ markup, label, size, tilt, data }: { markup: string; label: string; size: number; tilt: number; data?: Record<string, string> }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
