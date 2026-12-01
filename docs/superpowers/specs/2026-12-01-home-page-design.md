@@ -19,6 +19,7 @@ has: the comic panels, doodle stickers, endgame logos and share card. Two kinds 
 ## Non-goals
 
 - Any change to joining, scanning, creating, the countdown, the reconnect card or How to Play. They work as today.
+  The How to Play guide itself (also the lobby briefing) stays as it is (owner, 2026-12-01). The showcase only links to it.
 - Server changes. Everything here is static content.
 
 ## Approaches (picked in the conversation)
@@ -51,6 +52,9 @@ The owner narrowed it to b or c. d keeps the first screen light and quick, like 
    - "1 · dikejar hide", volt, with the Ponteng sticker
    - "2 · kejar chase", black, with Pak Guard
    - "3 · break out of penjara", white, with the volt key doodle
+
+   Under them, a **"full guide: dikejar · kejar"** pair of buttons opens today's How to Play story for that side. It's the
+   same thing the "if dk how to play" link opens.
 3. **Power-ups from the stations:** all 12 stickers with their names and a rarity bar, then "four legendaries hide in mak's red tupperware."
 4. **10 minutes left, the endgame:** the four endgame logos with their names.
 5. **Got a park and 10 friends?:** a volt "create a game" button, then @play.**kejar**, with "kejar" in volt.
