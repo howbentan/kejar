@@ -1382,7 +1382,8 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 /* The burst hovers up and down and shouts a new phrase each time it rises (owner, 2026-12-01). The panel sits a
    little lower so the tip bubble overlaps the burst's two bottom spikes. */
 .home-play > .home-panel { bottom: 98px; }
-.home-play > .home-bubble { width: min(340px, calc(100% - 24px)); }
+.home-play > .home-bubble { width: min(320px, calc(100% - 36px)); bottom: 16px; padding: 5px 12px; }
+.home-play > .home-bubble .home-tip-line { font-size: 13px; }
 @media (max-height: 700px) { .home-play > .home-panel { bottom: 86px; } }
 @keyframes home-hover { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -8px; scale: 1.06; } }
 .home-pow span { animation: home-shout 0.32s ease-out; }
