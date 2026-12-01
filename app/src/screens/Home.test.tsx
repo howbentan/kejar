@@ -169,6 +169,8 @@ describe('Home', () => {
     const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
     // The tail tucks under the panel, so it always looks joined to it.
     expect(css).toMatch(/\.home-tail \{[^}]*bottom: 100%/)
+    // Like a comic speech tail: the bubble's left side carries straight up into it, no round corner there.
+    expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*border-top-left-radius: 0/)
     expect(css).toMatch(/\.home-play > \.home-panel \{[^}]*z-index: 1/)
   })
 
@@ -184,7 +186,7 @@ describe('Home', () => {
         act(() => vi.advanceTimersByTime(BURST_MS))
         seen.add((document.querySelector('.home-pow span') as HTMLElement).textContent!)
       }
-      for (const p of ['kejar!', 'dikejar!', 'not a scram dupe', 'totally vibe-coded :)']) expect(seen).toContain(p)
+      for (const p of ['kejar or kasi dikejar', 'not a scram dupe', 'totally vibe-coded :)']) expect(seen).toContain(p)
     } finally {
       vi.useRealTimers()
     }
