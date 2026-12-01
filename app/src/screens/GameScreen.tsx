@@ -55,7 +55,7 @@ export default function GameScreen({ code }: { code: string }) {
     if (hostInLobby) window.location.assign(`/host/${code}`)
   }, [hostInLobby, code])
 
-  // Settle freed this player -- themself by scanning, or one of the up to 2 others picked alongside them --
+  // Settle freed this player -- themself by scanning, or as one of everyone in Penjara --
   // either way their own poll is what tells them. Hold the Penjara screen a beat longer so they actually see it.
   // Computed during render (React's "adjusting state when a prop changes" pattern), not in a useEffect: an
   // effect-driven update runs after commit, so there would be one real render in between with jailed: false

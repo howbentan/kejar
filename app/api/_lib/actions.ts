@@ -1690,8 +1690,6 @@ const settle: Action = async (ctx, body) => {
   const me = await requirePlayer(ctx, game, body)
   if (me.disqualified_at) return { ok: false, reason: 'disqualified' }
   if (str(body.qr).trim() !== JAIL_QR) throw new ActionError(400, "That's not the Penjara code")
-  const targetIds = body.targetIds ?? []
-  if (!Array.isArray(targetIds) || !targetIds.every((t) => typeof t === 'string')) throw new ActionError(400, 'Pick who to free')
   await recordScanLocation(ctx, game, me, body)
   await advance(ctx, game)
   const fresh = (await loadGame(ctx, body)) as Game
@@ -1709,7 +1707,6 @@ const settle: Action = async (ctx, body) => {
     players: await ctx.store.players(game.id),
     holderPos: latest(positions[me.id]),
     jail: game.arena.jail,
-    targetIds,
     now: ctx.now,
     lockedMs: penjaraLockLeft(fresh, ctx.now),
   })

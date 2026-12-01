@@ -1103,11 +1103,12 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     await scan(g, g.wei.token)
     const t = now
     await holdFor(g, 3_000)
-    await store.updatePlayers([{ id: g.mei.playerId, patch: { jailed: true, caught_by: g.ben.playerId, caught_at: stamp(now) } }])
-    expect(await run('settle', { code: g.code, token: g.aina.token, qr: JAIL_QR, targetIds: [g.hafiz.playerId], ...at(10) })).toEqual({
+    // Settle frees everyone in Penjara at that moment; Mei is caught just after, so the hold is what frees her.
+    expect(await run('settle', { code: g.code, token: g.aina.token, qr: JAIL_QR, ...at(10) })).toEqual({
       ok: true,
       freedIds: [g.aina.playerId, g.hafiz.playerId],
     })
+    await store.updatePlayers([{ id: g.mei.playerId, patch: { jailed: true, caught_by: g.ben.playerId, caught_at: stamp(now) } }])
     expect(await jailedIds(g)).toEqual([g.mei.playerId])
     while (now < t + RESCUE_HOLD_MS) {
       now += 1_000
@@ -4533,62 +4534,36 @@ describe('Settle: Dato Seri frees its holder and up to 2 others at Penjara (jail
   const player = async (g: { gameId: string }, id: string) => (await store.players(g.gameId)).find((p) => p.id === id)!
   const datoRow = async (g: { gameId: string; dato: { id: string } }) => (await store.powerUps(g.gameId)).find((u) => u.id === g.dato.id)!
 
-  it('frees the holder and two chosen friends, spends the card, and tells everyone the real count', async () => {
+  it('frees the holder and everyone in Penjara, spends the card, and tells everyone the real count', async () => {
     const g = await inPenjara()
-    const r = await settle(g, [g.hafiz.playerId, g.wei.playerId])
-    expect(r).toEqual({ ok: true, freedIds: [g.aina.playerId, g.hafiz.playerId, g.wei.playerId] })
+    const r = await settle(g, [])
+    expect(r.ok).toBe(true)
+    expect(r.freedIds[0]).toBe(g.aina.playerId)
+    expect([...r.freedIds].sort()).toEqual([g.aina.playerId, g.hafiz.playerId, g.wei.playerId, g.mei.playerId].sort())
     for (const id of r.freedIds) {
       expect(await player(g, id)).toMatchObject({ jailed: false, freed_once: true, freed_at: new Date(now).toISOString() })
     }
-    expect(await player(g, g.mei.playerId)).toMatchObject({ jailed: true, freed_once: false })
     expect((await datoRow(g)).used_at).toBe(new Date(now).toISOString())
-    for (const who of [{ token: g.ben.token }, { token: g.raj.token }, { token: g.mei.token }, { organiserToken: g.organiserToken }]) {
+    for (const who of [{ token: g.ben.token }, { token: g.raj.token }, { organiserToken: g.organiserToken }]) {
       const v = await run<View>('state', { code: g.code, ...who })
-      expect(v.feed[0].text).toBe('Something legendary freed 3 Dikejar!')
+      expect(v.feed[0].text).toBe('Something legendary freed 4 Dikejar!')
       expect(v.feed.map((f) => `${f.text} ${f.means ?? ''} ${f.label ?? ''}`).join(' ')).not.toMatch(/Dato/)
     }
   })
 
-  it('a holder who already used their one escape frees only their friends', async () => {
+  it('frees those who already used their one escape too, the holder included', async () => {
     const g = await inPenjara()
-    await store.updatePlayers([{ id: g.aina.playerId, patch: { freed_once: true } }])
-    expect(await settle(g, [g.hafiz.playerId])).toEqual({ ok: true, freedIds: [g.hafiz.playerId] })
-    expect(await player(g, g.aina.playerId)).toMatchObject({ jailed: true })
-    expect((await run<View>('state', { code: g.code, token: g.ben.token })).feed[0].text).toBe('Something legendary freed 1 Dikejar!')
+    await store.updatePlayers([g.aina, g.mei].map((p) => ({ id: p.playerId, patch: { freed_once: true } })))
+    const r = await settle(g, [])
+    expect(r.ok).toBe(true)
+    expect(r.freedIds).toEqual(expect.arrayContaining([g.aina.playerId, g.mei.playerId, g.hafiz.playerId, g.wei.playerId]))
+    expect((await store.players(g.gameId)).filter((p) => p.jailed)).toHaveLength(0)
   })
 
-  it('with nobody picked, frees the holder alone', async () => {
+  it('ignores any picks a phone still sends, and the card is only for its holder', async () => {
     const g = await inPenjara()
-    expect(await settle(g, [])).toEqual({ ok: true, freedIds: [g.aina.playerId] })
     expect(await run('settle', { code: g.code, token: g.hafiz.token, qr: JAIL_QR, ...at(10) })).toEqual({ ok: false, reason: 'no-dato' })
-  })
-
-  it('refuses, keeping the card, when nobody would be freed', async () => {
-    const g = await inPenjara()
-    await store.updatePlayers([{ id: g.aina.playerId, patch: { freed_once: true } }])
-    expect(await settle(g, [])).toEqual({ ok: false, reason: 'nobody-to-free' })
-    expect((await datoRow(g)).used_at).toBeNull()
-  })
-
-  it('refuses the whole Settle for a target who already used their escape, rather than dropping them', async () => {
-    const g = await inPenjara()
-    await store.updatePlayers([{ id: g.mei.playerId, patch: { freed_once: true } }])
-    expect(await settle(g, [g.hafiz.playerId, g.mei.playerId])).toEqual({ ok: false, reason: 'target-already-freed', targetId: g.mei.playerId })
-    expect(await player(g, g.hafiz.playerId)).toMatchObject({ jailed: true, freed_once: false })
-    expect(await player(g, g.aina.playerId)).toMatchObject({ jailed: true, freed_once: false })
-    expect((await datoRow(g)).used_at).toBeNull()
-  })
-
-  it('refuses unknown, free, chaser, duplicate or self targets, and more than two', async () => {
-    const g = await inPenjara()
-    for (const bad of ['nobody', g.raj.playerId, g.ben.playerId, g.aina.playerId]) {
-      expect(await settle(g, [bad])).toEqual({ ok: false, reason: 'unknown-target', targetId: bad })
-    }
-    expect(await settle(g, [g.hafiz.playerId, g.hafiz.playerId])).toEqual({ ok: false, reason: 'unknown-target', targetId: g.hafiz.playerId })
-    expect(await settle(g, [g.hafiz.playerId, g.wei.playerId, g.mei.playerId])).toEqual({ ok: false, reason: 'too-many-targets' })
-    await rejects(run('settle', { code: g.code, token: g.aina.token, qr: JAIL_QR, targetIds: 'x', ...at(10) }), 400)
-    expect((await datoRow(g)).used_at).toBeNull()
-    expect((await store.players(g.gameId)).filter((p) => p.jailed)).toHaveLength(4)
+    expect((await settle(g, [g.hafiz.playerId])).freedIds).toHaveLength(4)
   })
 
   it('needs the Penjara scan and a fresh position at Penjara, like a jailbreak', async () => {

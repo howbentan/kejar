@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { judgeCatch, judgeJailbreak, plausibleLimitM } from './catch.js'
+import { judgeCatch, judgeJailbreak, judgeSettle, plausibleLimitM } from './catch.js'
 import { MIN, player, pos, T0 } from './fixtures.js'
 
 const NOW = T0 + 20 * MIN
@@ -104,6 +104,26 @@ describe('judgeCatch', () => {
   it('only chasers can catch, only while chasing', () => {
     expect(judgeCatch({ ...base, phase: 'hiding' })).toEqual({ ok: false, reason: 'not-chasing' })
     expect(judgeCatch({ ...base, chaser: hafiz })).toEqual({ ok: false, reason: 'not-a-chaser' })
+  })
+})
+
+describe('judgeSettle frees everyone in Penjara (design 2026-12-01)', () => {
+  const jail = { lat: 3.0, lng: 101.0 }
+  const atJail = pos(3.00018, 101.0, NOW - 5_000)
+  const holder = player('r1', 'runner', { jailed: true, freed_once: true })
+  const before = player('r3', 'runner', { jailed: true, freed_once: true })
+  const fresh = player('r4', 'runner', { jailed: true })
+  const input = { phase: 'chasing' as const, holder, holdsDato: true, holderPos: atJail, jail, now: NOW }
+
+  it('frees the holder and everyone in Penjara, even those freed before', () => {
+    expect(judgeSettle({ ...input, players: [ben, holder, hafiz, before, fresh] })).toEqual({ ok: true, freedIds: ['r1', 'r3', 'r4'] })
+  })
+  it('a holder alone in Penjara, freed before, still goes free', () => {
+    expect(judgeSettle({ ...input, players: [ben, holder, hafiz] })).toEqual({ ok: true, freedIds: ['r1'] })
+  })
+  it('still needs Penjara, the card and the chase', () => {
+    expect(judgeSettle({ ...input, players: [holder], holderPos: pos(3.00036, 101.0, NOW) })).toEqual({ ok: false, reason: 'too-far-from-jail' })
+    expect(judgeSettle({ ...input, players: [holder], holdsDato: false })).toEqual({ ok: false, reason: 'no-dato' })
   })
 })
 

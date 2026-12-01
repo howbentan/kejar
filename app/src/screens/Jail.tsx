@@ -107,7 +107,7 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
   if (playing) return <PenjaraArrival plate={<div className="stamp stamp-plate">{copy.plate}</div>} onDone={() => setPlaying(false)} />
 
   // Not jailed any more but GameScreen is still showing this screen: Settle just freed them (self-scanned or
-  // one of the up to 2 others picked alongside the holder), and the SETTLE stamp is why it's still up.
+  // one of everyone in Penjara freed with the holder), and the SETTLE stamp is why it's still up.
   const settled = localSettled || !view.me.jailed
   // Used their escape and still inside. Not once freed (by Settle or the reel), even for the beat the screen stays up.
   const outForGood = view.me.freed_once && view.me.jailed
@@ -244,7 +244,7 @@ function Caught({ code, view }: { code: string; view: View }) {
 
   if (playing) return <PenjaraArrival plate={<Stamp text="dikejar!" plate />} onDone={() => setPlaying(false)} />
   // Not jailed any more but GameScreen is still showing this screen: Settle just freed them (self-scanned or
-  // one of the up to 2 others picked alongside the holder), and the SETTLE stamp is why it's still up.
+  // one of everyone in Penjara freed with the holder), and the SETTLE stamp is why it's still up.
   const settled = localSettled || !view.me.jailed
   return (
     <Screen eyebrow="PENJARA">

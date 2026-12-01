@@ -67,30 +67,21 @@ describe('Settle at Penjara (jail design §4b, §4d)', () => {
     expect(screen.queryByRole('heading', { name: 'Settle' })).toBeNull()
   })
 
-  it('lists the others in Penjara: eligible ones tappable, the rest greyed with why, up to 2 picks', () => {
+  it('says it frees everyone in Penjara, with nobody to pick', () => {
     render(<Jail code="ABC234" view={holder()} />)
     expect(screen.getByRole('heading', { name: 'Settle' })).toBeInTheDocument()
-    const amir = screen.getByRole('checkbox', { name: /Amir/ })
-    expect(amir).toBeDisabled()
-    expect(screen.getByText('Already escaped once')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hafiz' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Wei' }))
-    expect(screen.getByRole('checkbox', { name: 'Siti' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Wei' }))
-    expect(screen.getByRole('checkbox', { name: 'Siti' })).not.toBeDisabled()
+    expect(screen.getByText('Free everyone in Penjara. Scan the Penjara code.')).toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
-  it('scanning the Penjara code settles with the picks and the location, then names who is free', async () => {
+  it('scanning the Penjara code settles with the location, then names who is free', async () => {
     call.mockResolvedValue({ ok: true, freedIds: ['r1', 'r2', 'r3'] })
     render(<Jail code="ABC234" view={holder()} />)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hafiz' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Wei' }))
     await scan('KEJAR:JAIL')
     expect(call).toHaveBeenCalledWith('settle', {
       code: 'ABC234',
       token: 't1',
       qr: 'KEJAR:JAIL',
-      targetIds: ['r2', 'r3'],
       lat: 3,
       lng: 101,
       accuracy_m: 5,
@@ -98,13 +89,11 @@ describe('Settle at Penjara (jail design §4b, §4d)', () => {
     expect(screen.getByText('Settled! You, Hafiz and Wei are free.')).toBeInTheDocument()
     // Done: no second scan can overwrite it.
     expect(screen.queryByRole('button', { name: 'Scan Penjara to settle' })).toBeNull()
-    expect(screen.getAllByRole('checkbox').every((c) => (c as HTMLInputElement).disabled)).toBe(true)
   })
 
   it('"You" is only ever the holder; an unknown freed id is never called You', async () => {
     call.mockResolvedValue({ ok: true, freedIds: ['r2', 'zz'] })
     render(<Jail code="ABC234" view={holder({ canFreeSelf: false })} />)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hafiz' }))
     await scan('KEJAR:JAIL')
     expect(screen.getByText('Settled! Hafiz and 1 more are free.')).toBeInTheDocument()
   })
@@ -123,7 +112,6 @@ describe('Settle at Penjara (jail design §4b, §4d)', () => {
     const { container } = render(<Jail code="ABC234" view={holder()} />)
     expect(container.querySelector('.settle svg[aria-hidden="true"] .sd-note')).not.toBeNull()
     expect(screen.queryByText('Duit kopi sampai.')).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hafiz' }))
     await scan('KEJAR:JAIL')
     expect(screen.getByText('Duit kopi sampai.')).toBeInTheDocument()
     expect(screen.getByText('Settled! You and Hafiz are free.')).toBeInTheDocument()
@@ -153,11 +141,9 @@ describe('Settle at Penjara (jail design §4b, §4d)', () => {
     expect(screen.getByText("That's not the Penjara code")).toBeInTheDocument()
   })
 
-  it('a holder already freed once is told, and needs to pick someone', () => {
+  it('a holder already freed once can still settle, freeing everyone themself included', () => {
     render(<Jail code="ABC234" view={holder({ canFreeSelf: false })} />)
-    expect(screen.getByText("You've already escaped once. Settle can still free others.")).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Scan Penjara to settle' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Hafiz' }))
+    expect(screen.getByText('Free everyone in Penjara. Scan the Penjara code.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Scan Penjara to settle' })).not.toBeDisabled()
   })
 

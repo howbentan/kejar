@@ -87,7 +87,7 @@ Rules:
 | Penjara rescue | scan the Penjara QR, then stay within 30 m for 10 s; frees everyone inside | this doc §9a |
 | Freed | once per runner per game, by any route | base §4.7 |
 | Dato Seri hint | fuzzy zone 100–200 m | jail design §4 |
-| Dato Seri Settle | frees the holder plus up to 2 jailed Dikejar (freed-once rule applies) | this doc §9c |
+| Dato Seri Settle | frees the holder and everyone in Penjara (freed-once rule doesn't apply; updated 2026-12-01) | this doc §9c |
 | Bomoh hint | fuzzy zone 100–200 m (same default, not yet separately confirmed) | chaser legendary design §2a |
 | Bomoh reveal | every free Dikejar's exact live position; 1 min, or until the game ends if triggered in the last 5 min | chaser legendary design §2 |
 | Super Ring and Mak Kau Hijau hints | fuzzy zone 100–200 m, orange and green, unlabelled | new power-ups design §6.1 |
@@ -231,11 +231,11 @@ Freeing everyone with one quick scan was judged too swingy: one runner could und
 - **Settle is still visible** when it happens at Penjara. That's the moment everyone learns about it, which is part of the fun.
 - **Organisers do see it,** in the mode step, settings and kit list (organiser setup design).
 
-## 9c. Settle frees you plus 2 (owner's decision, 2026-10-30)
+## 9c. Settle frees everyone in Penjara (owner's decision, 2026-12-01; was "you plus 2", 2026-10-30)
 
-Dato Seri is the one legendary, so its Settle is now bigger: it frees **the holder and up to 2 other jailed Dikejar of the holder's choice** (was 1).
-- **The "freed once" rule still applies** to everyone it frees. Runners already freed once can't be picked, so it often frees fewer than 3.
-- **Why it's not too strong:** the holder must be caught first, there's one per game, it's secret, and it's found by luck. A 10-second rescue can still free more, but with risk; Settle is smaller and certain.
+Dato Seri's Settle frees **the holder and everyone in Penjara** at once. There's no picking.
+- **The "freed once" rule doesn't apply to Settle**: with it, nobody at Penjara could tell who was allowed out. Rescues keep the rule.
+- **Why it's not too strong:** the holder must be caught first, there's one per game, it's secret, and it's found by luck.
 - **Counterplay for chasers:** the feed tells everyone at once, `Something legendary freed 3 Dikejar!` (with the real number), as a lime-box line for Kejar. Freed runners walk out of Penjara as usual and can be caught again (for good, since their escape is used).
 - **Where it lives:** jail design §4, both Dato Seri modes.
 
