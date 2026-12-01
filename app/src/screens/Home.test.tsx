@@ -129,6 +129,17 @@ describe('Home', () => {
     expect(toy).not.toContainElement(screen.getByRole('button', { name: 'if dk how to play click here :)' }))
   })
 
+  it('the panel, tip and buttons fill the first screen together, with the showcase after them', () => {
+    render(<Home />)
+    const first = document.querySelector('.home-first') as HTMLElement
+    expect(first).not.toBeNull()
+    expect(first.querySelector('.home-panel')).not.toBeNull()
+    expect(first.querySelector('.home-actions')).not.toBeNull()
+    expect(first.contains(screen.getByText('this is your game'))).toBe(false)
+    const fs = require('node:fs') as typeof import('node:fs')
+    expect(fs.readFileSync('src/styles/tokens.css', 'utf8')).toMatch(/\.home-first \{[^}]*min-height: calc\(100dvh/)
+  })
+
   it('the showcase is under the buttons on home, and gone while joining', () => {
     render(<Home />)
     expect(screen.getByText('this is your game')).toBeInTheDocument()

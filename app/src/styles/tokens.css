@@ -1330,3 +1330,6 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .hs-cta .btn { text-align: center; text-decoration: none; }
 .hs-handle { font-size: 20px; }
 .hs-handle b { font-weight: 400; color: var(--volt); }
+
+/* The home page's first screen: exactly the screen's height (minus .home's padding), so the panel fills the space the tip and buttons leave. */
+.home-first { display: flex; flex-direction: column; min-height: calc(100dvh - 38px); }

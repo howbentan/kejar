@@ -94,6 +94,8 @@ export default function Home() {
   const busy = joining || (story !== null && story !== 'ask') || scanning
   return (
     <main className={`home${stage === 'run-in' ? ' opening' : ''}${stage !== 'home' ? ' arriving' : ''}`}>
+      {/* The first screen: the panel grows to fill whatever the tip and buttons leave, the showcase comes after. */}
+      <div className="home-first">
       <div className="home-play">
         {/* The comic panel (home page design 2026-12-01): volt, so the logo is drawn in black on it. */}
         <div className="home-panel">
@@ -176,6 +178,7 @@ export default function Home() {
         </div>
       )}
       {!joining && <p className="home-scroll">what is kejar? ↓</p>}
+      </div>
       {/* Hidden while joining, scanning or reading the guide, which cover the whole screen. */}
       {!busy && <HomeShowcase onGuide={setStory} />}
       {scanning && (

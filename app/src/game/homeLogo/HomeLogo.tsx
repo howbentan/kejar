@@ -70,8 +70,12 @@ export default function HomeLogo({
     const el = root.current
     if (!el) return
     const measure = () => {
+      // The stage's own size (offset*), not its bounding box: inside a turned parent (the home page's comic panel)
+      // the box is bigger than the stage. Falls back to the box where layout sizes aren't known.
       const r = el.getBoundingClientRect()
-      setGeo(r.width > 0 && r.height > 0 ? stageGeometry(r.width, r.height) : null)
+      const w = el.offsetWidth || r.width
+      const h = el.offsetHeight || r.height
+      setGeo(w > 0 && h > 0 ? stageGeometry(w, h) : null)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
