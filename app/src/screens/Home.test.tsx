@@ -154,8 +154,8 @@ describe('Home', () => {
     expect(screen.getByText('run!')).toBeInTheDocument()
     const fs = require('node:fs') as typeof import('node:fs')
     const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
-    // The bubble sits on the right, under the burst; and nothing moves with reduced motion on.
-    expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*right: 0/)
+    // The bubble sits centred under the burst; and nothing moves with reduced motion on.
+    expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*left: 50%[^}]*translateX\(-50%\)/)
     expect(css).toContain('.home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }')
   })
 
