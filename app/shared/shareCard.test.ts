@@ -15,7 +15,7 @@ const hafiz = player('r2', 'runner', { name: 'Hafiz' })
 const ben = player('c1', 'chaser', { name: 'Ben' })
 const players = [aina, hafiz, ben]
 const card = (meId: string, over: Partial<Parameters<typeof shareCardData>[0]> = {}) =>
-  shareCardData({ game: g, players, events: [], powerUps: [], track: [], meId, ...over })
+  shareCardData({ game: g, players, events: [], powerUps: [], track: [], chaserTracks: {}, meId, ...over })
 const up = (kind: PowerUp['kind'], station: number | null, atMs: number, player_id = 'r1'): PowerUp => ({
   id: `${kind}-${atMs}`, game_id: 'g1', player_id, kind, station, claimed_at: iso(atMs), used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null,
 })
@@ -111,7 +111,7 @@ describe('shareCardData', () => {
   it('names the endgame only once it was revealed, and the winner', () => {
     expect(card('r1').endgame).toBeNull()
     const shown = game({ ended_at: iso(T0 + 50 * MIN), endgame: { kind: 'banjir', revealedAt: iso(T0 + 40 * MIN) } as never })
-    expect(shareCardData({ game: shown, players, events: [], powerUps: [], track: [], meId: 'r1' }).endgame).toBe('banjir')
+    expect(shareCardData({ game: shown, players, events: [], powerUps: [], track: [], chaserTracks: {}, meId: 'r1' }).endgame).toBe('banjir')
     expect(card('r1').winner).toBe('runners')
   })
 })
@@ -144,5 +144,101 @@ describe('review fixes', () => {
     const open = { ...up('toyol', 1, T0 + 49 * MIN), deal: { cards: ['toyol', 'shield'], backs: ['epic', 'common'], auto: 0 } } as PowerUp
     const twin = { ...up('shield', 2, T0 + 10 * MIN), id: 'twin', twin_of: 'shield-' + (T0 + 10 * MIN) } as PowerUp
     expect(card('r1', { powerUps: [up('shield', 2, T0 + 10 * MIN), twin, open] }).powers.map((p) => p.kind)).toEqual(['shield'])
+  })
+})
+
+describe('the badge (share card v2)', () => {
+  const caught = (at: number, target: string, actor = 'c1', id?: string) => event('caught', T0 + at * MIN, { id: id ?? `k-${target}-${at}`, actor_id: actor, target_id: target })
+  const stash = (by: string) => ({ lat: 3, lng: 101, claimedBy: by, claimedAt: iso(T0 + 20 * MIN) })
+  const badge = (meId: string, over: Partial<Parameters<typeof shareCardData>[0]> = {}) => card(meId, over).badge
+  const north = (m: number, at: number) => pos(3 + m / 111_195, 101, T0 + at * MIN)
+  const two = [...players, player('c2', 'chaser', { name: 'Wei' })]
+
+  it('hang hebat: the wanted runner at the whistle, never caught', () => {
+    const hebat = game({ ended_at: iso(T0 + 50 * MIN), endgame: { kind: 'hebat', revealedAt: iso(T0 + 40 * MIN), wanted: 'r1', bountyAt: null } as never })
+    expect(badge('r1', { game: hebat })).toEqual({ id: 'hebat', detail: 'wanted, never caught' })
+  })
+
+  it('power kaw kaw: used Settle with Dato Seri, and it comes before being freed or surviving', () => {
+    const events = [caught(10, 'r1'), event('settled', T0 + 15 * MIN, { actor_id: 'r1', data: { freed: 2 } })]
+    expect(badge('r1', { events, players: [{ ...aina, freed_once: true, freed_at: iso(T0 + 15 * MIN) }, hafiz, ben] })).toEqual({ id: 'kawkaw', detail: 'settled with dato seri' })
+  })
+
+  it('tak kena langsung: never out the whole game', () => {
+    expect(badge('r1')).toEqual({ id: 'untouchable', detail: 'never caught, whole game' })
+  })
+
+  it('general adnan: the last Dikejar to go out in a Kejar win by everyone out', () => {
+    const jailed = [{ ...aina, jailed: true }, { ...hafiz, jailed: true }, ben]
+    expect(badge('r1', { events: [caught(10, 'r2'), caught(30, 'r1')], players: jailed })).toEqual({ id: 'adnan', detail: 'last dikejar standing' })
+  })
+
+  it('hero penjara: completed a rescue, which frees everyone in Penjara', () => {
+    const events = [caught(10, 'r2'), event('jailbreak', T0 + 20 * MIN, { actor_id: 'r1', data: { freed: 3 } }), caught(25, 'r1'), caught(26, 'r2')]
+    expect(badge('r1', { events })).toEqual({ id: 'hero', detail: 'freed everyone in penjara · 3' })
+  })
+
+  it('lepas lokap: caught, freed, and still free at the whistle', () => {
+    expect(badge('r1', { events: [caught(10, 'r1'), caught(12, 'r2')], players: [{ ...aina, freed_once: true, freed_at: iso(T0 + 20 * MIN) }, hafiz, ben] })).toEqual({
+      id: 'lokap',
+      detail: 'caught, freed, survived',
+    })
+  })
+
+  it('paus juta ringgit: found Super Ring', () => {
+    const ring = game({ ended_at: iso(T0 + 50 * MIN), ring_stash: stash('r1') } as never)
+    expect(badge('r1', { game: ring, events: [caught(12, 'r2'), caught(30, 'r1', 'c1'), event('auto-jailed', T0 + 31 * MIN, { target_id: 'r2' })] })).toEqual({
+      id: 'paus',
+      detail: 'found super ring',
+    })
+  })
+
+  it('skill issue: the first Dikejar out; an undone catch passes it on', () => {
+    expect(badge('r1', { events: [caught(10, 'r1'), caught(20, 'r2')] })?.id).toBe('skill')
+    expect(badge('r2', { events: [caught(10, 'r2'), caught(20, 'r1'), event('kejar-undone', T0 + 21 * MIN, { data: { eventId: 'k-r1-20' } })] })?.id).toBe('skill')
+    const undone = [caught(8, 'r2', 'c1', 'first'), event('kejar-undone', T0 + 9 * MIN, { data: { eventId: 'first' } }), caught(10, 'r1'), caught(40, 'r2')]
+    expect(badge('r1', { events: undone })?.id).toBe('skill')
+  })
+
+  it('a disqualified Dikejar gets no badge, and the time they went out', () => {
+    const d = card('r1', { players: [{ ...aina, disqualified_at: iso(T0 + 14 * MIN + 12_000) }, hafiz, ben] })
+    expect(d.badge).toBeNull()
+    expect(d.outAtMs).toBe(9 * MIN + 12_000)
+  })
+
+  it('pemburu hebat: my catch claimed the bounty; an auto-jail bounty gives nobody this badge', () => {
+    const hebat = (bountyAt: number) => game({ ended_at: iso(T0 + 50 * MIN), endgame: { kind: 'hebat', revealedAt: iso(T0 + 40 * MIN), wanted: 'r1', bountyAt: iso(T0 + bountyAt * MIN) } as never })
+    expect(badge('c1', { game: hebat(42), events: [caught(42, 'r1')] })).toEqual({ id: 'bounty', detail: 'caught hang hebat' })
+    expect(badge('c1', { game: hebat(42), events: [event('auto-jailed', T0 + 42 * MIN, { target_id: 'r1' })] })?.id).not.toBe('bounty')
+  })
+
+  it('raja kejar: most catches, ties both get it, Super Ring catches count', () => {
+    const events = [caught(10, 'r1', 'c2'), event('ring-locked', T0 + 20 * MIN, { actor_id: 'c1', target_id: 'r2', data: { firedAt: 'f' } }), caught(30, 'r2', 'c1')]
+    expect(badge('c1', { players: two, events })).toEqual({ id: 'raja', detail: 'most catches · 2' })
+    const tie = [caught(10, 'r1', 'c1'), event('ring-locked', T0 + 20 * MIN, { actor_id: 'c2', target_id: 'r2', data: { firedAt: 'f' } })]
+    expect(badge('c1', { players: two, events: tie })?.id).toBe('raja')
+    expect(badge('c2', { players: two, events: tie })?.id).toBe('raja')
+  })
+
+  it('hihihi and mak aku hijau: found Pontianak or Mak Kau Hijau', () => {
+    const found = game({ ended_at: iso(T0 + 50 * MIN), bomoh_stash: stash('c1'), hijau_stash: stash('c2') } as never)
+    expect(badge('c1', { game: found, players: two })).toEqual({ id: 'hihihi', detail: 'found pontianak' })
+    expect(badge('c2', { game: found, players: two })).toEqual({ id: 'makaku', detail: 'found mak kau hijau' })
+  })
+
+  it('tangkap pertama: the first catch of the game', () => {
+    const events = [caught(10, 'r1', 'c2'), caught(20, 'r2', 'c1'), caught(30, 'r1', 'c1')]
+    expect(badge('c2', { players: two, events })).toEqual({ id: 'opener', detail: 'first catch of the game' })
+  })
+
+  it('shade sedih: walked the furthest of any Kejar, at least 1 km', () => {
+    const far = Array.from({ length: 30 }, (_, i) => north(i * 60, 6 + i))
+    const near = [north(0, 6), north(100, 7)]
+    expect(badge('c2', { players: two, track: far, chaserTracks: { c1: near, c2: far } })).toEqual({ id: 'shade', detail: 'furthest walked · 1.7 km' })
+    expect(badge('c1', { players: two, track: near, chaserTracks: { c1: near, c2: far } })).toBeNull()
+  })
+
+  it('counts the cards used', () => {
+    expect(card('r1', { powerUps: [up('shield', 1, T0 + 10 * MIN), up('cloak', null, T0 + 20 * MIN)] }).cards).toBe(2)
   })
 })

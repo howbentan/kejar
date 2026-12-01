@@ -7795,6 +7795,21 @@ describe('shareCard', () => {
     expect(await run('shareCard', { code: g.code, token: g.ben.token })).toMatchObject({ side: 'chaser', name: 'Ben' })
   })
 
+  it("works out the badge from every Kejar's walk, without sending anyone else's route", async () => {
+    const g = await ended()
+    for (let i = 1; i <= 13; i++) {
+      now = T0 + 6 * MIN + i * MIN
+      // Pacing 100 m legs between 100 m south and 200 m north of the centre, inside the play area.
+      await run('location', { code: g.code, token: g.ben.token, ...at(-100 + 100 * [1, 2, 3, 2, 1, 0][i % 6]) })
+    }
+    await finish(g)
+    const ben = await run('shareCard', { code: g.code, token: g.ben.token })
+    expect(ben.badge).toEqual({ id: 'shade', detail: expect.stringMatching(/^furthest walked · 1\.\d km$/) })
+    const aina = await run('shareCard', { code: g.code, token: g.aina.token })
+    expect(aina.route.every((p: { lat: number }) => p.lat > CENTER.lat)).toBe(true)
+    expect(aina).toHaveProperty('cards', 0)
+  })
+
   it('refuses a marshal and the organiser (403), and any card before the game ends (409)', async () => {
     const g = await ended()
     await rejects(run('shareCard', { code: g.code, token: g.aina.token }), 409, 'not ended')

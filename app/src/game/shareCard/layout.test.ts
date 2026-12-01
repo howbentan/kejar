@@ -19,6 +19,9 @@ const base: ShareCardData = {
   route: [],
   powers: [],
   arena: { boundary: [], jail: { lat: 3, lng: 101 } },
+  badge: null,
+  cards: 0,
+  outAtMs: null,
 }
 const runner = (over: Partial<ShareCardData> = {}) => cardLayout({ ...base, ...over })
 const chaser = (over: Partial<ShareCardData> = {}) => cardLayout({ ...base, side: 'chaser', tag: null, name: 'Ben', checkins: null, ...over })

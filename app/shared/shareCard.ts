@@ -3,7 +3,7 @@ import { chaseStartOf, phaseAt, pingTimes } from './clock.js'
 import { RARITY } from './deck.js'
 import { distanceM } from './geo.js'
 import { computeResults } from './results.js'
-import type { Arena, EndgameKind, Game, GameEvent, LatLng, Player, Position, PowerUp, PowerUpKind } from './types.js'
+import { placedStash, type Arena, type EndgameKind, type Game, type GameEvent, type LatLng, type Player, type Position, type PowerUp, type PowerUpKind } from './types.js'
 
 /**
  * The share card's data (share card design, 2026-11-30): what one player's own card shows, worked out from a finished
@@ -16,6 +16,9 @@ export interface CardPower {
   tier: CardTier
   at: LatLng | null
 }
+/** The badge a player earned (share card v2): at most one, the first on their side's list that fits. */
+export type BadgeId = 'hebat' | 'kawkaw' | 'untouchable' | 'adnan' | 'hero' | 'lokap' | 'paus' | 'skill' | 'bounty' | 'raja' | 'hihihi' | 'makaku' | 'opener' | 'shade'
+
 export interface ShareCardData {
   side: 'runner' | 'chaser'
   tag: string | null
@@ -32,6 +35,12 @@ export interface ShareCardData {
   route: LatLng[]
   powers: CardPower[]
   arena: Pick<Arena, 'boundary' | 'holes' | 'jail' | 'stations'>
+  /** Earned, never handed out: null when nothing fits, and always for a disqualified player. */
+  badge: { id: BadgeId; detail: string } | null
+  /** Power-ups used: the count `powers` shows. */
+  cards: number
+  /** A disqualified player's time out from the chase start, else null. */
+  outAtMs: number | null
 }
 
 const LEGENDARY = new Set<CardKind>(['dato', 'ring', 'bomoh', 'hijau'])
@@ -76,7 +85,16 @@ export function thinRoute(points: LatLng[], max: number): LatLng[] {
   return Array.from({ length: max }, (_, i) => points[Math.round(i * step)])
 }
 
-export function shareCardData(i: { game: Game; players: Player[]; events: GameEvent[]; powerUps: PowerUp[]; track: Position[]; meId: string }): ShareCardData {
+export function shareCardData(i: {
+  game: Game
+  players: Player[]
+  events: GameEvent[]
+  powerUps: PowerUp[]
+  track: Position[]
+  /** Every Kejar's fixes over the chase (for shade sedih only; no one else's route ever leaves the server). */
+  chaserTracks: Record<string, Position[]>
+  meId: string
+}): ShareCardData {
   const { game, events, track } = i
   const me = i.players.find((p) => p.id === i.meId)!
   const side = me.role === 'chaser' ? 'chaser' : 'runner'
@@ -110,13 +128,18 @@ export function shareCardData(i: { game: Game; players: Player[]; events: GameEv
     .sort((a, b) => a.claimed_at.localeCompare(b.claimed_at))
     .map((u): CardPower => ({ kind: u.kind, tier: tierOf(u.kind), at: u.station !== null ? (stations[u.station - 1] ?? null) : null }))
 
+  const winner = computeResults(game, i.players, events).winner
+  const badge = me.disqualified_at ? null : badgeFor({ game, players: i.players, events, outs, catches, me, side, winner, chaserTracks: i.chaserTracks })
   return {
+    badge,
+    cards: powers.length,
+    outAtMs: me.disqualified_at ? Math.max(0, Date.parse(me.disqualified_at) - chaseStart) : null,
     side,
     tag: side === 'runner' && me.tag_id !== null ? `#${String(me.tag_id).padStart(2, '0')}` : null,
     name: me.name,
     park: game.arena.name,
     lengthMs: Math.max(0, end - chaseStart),
-    winner: computeResults(game, i.players, events).winner,
+    winner,
     endgame: game.endgame?.revealedAt ? game.endgame.kind : null,
     caughtAtMs: caughtAt === null ? null : caughtAt - chaseStart,
     freed: side === 'runner' ? events.filter((e) => e.type === 'jailbreak' && e.actor_id === me.id).reduce((n, e) => n + (Number(e.data.freed) || 0), 0) : 0,
@@ -127,4 +150,67 @@ export function shareCardData(i: { game: Game; players: Player[]; events: GameEv
     powers,
     arena: { boundary: game.arena.boundary, holes: game.arena.holes, jail: game.arena.jail, stations: game.arena.stations },
   }
+}
+
+/** In time order, then by id, so two at the same moment always sort the same way. */
+const byTime = (a: GameEvent, b: GameEvent) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)
+
+/**
+ * The one badge this player earned (share card v2 design, "The badges"): each side's list in order, the first that
+ * fits. "Out" is the results' out (catches and auto-jails a marshal didn't undo). Disqualified players are left out
+ * of every "first" and "most".
+ */
+function badgeFor(i: {
+  game: Game
+  players: Player[]
+  events: GameEvent[]
+  outs: GameEvent[]
+  catches: GameEvent[]
+  me: Player
+  side: 'runner' | 'chaser'
+  winner: 'runners' | 'chasers'
+  chaserTracks: Record<string, Position[]>
+}): ShareCardData['badge'] {
+  const { game, events, me } = i
+  const playing = i.players.filter((p) => !p.disqualified_at)
+  const runnerIds = new Set(playing.filter((p) => p.role === 'runner').map((p) => p.id))
+  const outs = i.outs.filter((e) => e.target_id !== null && runnerIds.has(e.target_id)).sort(byTime)
+  const claimed = (s: Game['bomoh_stash']) => placedStash(s)?.claimedBy === me.id
+  const e = game.endgame
+  const hebat = e?.kind === 'hebat' && !!e.revealedAt
+
+  if (i.side === 'runner') {
+    const mine = outs.filter((o) => o.target_id === me.id)
+    if (hebat && e!.wanted === me.id && !e!.bountyAt) return { id: 'hebat', detail: 'wanted, never caught' }
+    if (events.some((ev) => ev.type === 'settled' && ev.actor_id === me.id)) return { id: 'kawkaw', detail: 'settled with dato seri' }
+    if (mine.length === 0) return { id: 'untouchable', detail: 'never caught, whole game' }
+    const allOut = [...runnerIds].every((id) => outs.some((o) => o.target_id === id))
+    if (i.winner === 'chasers' && allOut && outs.at(-1)?.target_id === me.id) return { id: 'adnan', detail: 'last dikejar standing' }
+    const freed = events.filter((ev) => ev.type === 'jailbreak' && ev.actor_id === me.id).reduce((n, ev) => n + (Number(ev.data.freed) || 0), 0)
+    if (freed > 0) return { id: 'hero', detail: `freed everyone in penjara · ${freed}` }
+    if (me.freed_once && me.freed_at && !mine.some((o) => o.at > me.freed_at!)) return { id: 'lokap', detail: 'caught, freed, survived' }
+    if (claimed(game.ring_stash)) return { id: 'paus', detail: 'found super ring' }
+    if (outs[0]?.target_id === me.id) return { id: 'skill', detail: 'first one caught' }
+    return null
+  }
+
+  // Kejar. A catch: a "caught" not undone, or a Super Ring lock not undone.
+  const undoneArrest = new Set(events.filter((ev) => ev.type === 'arrest-ended' && ev.data.outcome === 'undone').map((ev) => `${ev.target_id}|${String(ev.data.firedAt)}`))
+  const rings = events.filter((ev) => ev.type === 'ring-locked' && !undoneArrest.has(`${ev.target_id}|${String(ev.data.firedAt)}`))
+  const chaserIds = playing.filter((p) => p.role === 'chaser').map((p) => p.id)
+  const allCatches = [...i.catches, ...rings].filter((c) => c.actor_id !== null && chaserIds.includes(c.actor_id)).sort(byTime)
+  if (hebat && e!.bountyAt && e!.wanted) {
+    const claim = [...i.outs, ...rings].filter((c) => c.target_id === e!.wanted && c.at <= e!.bountyAt!).sort(byTime).at(-1)
+    if (claim && claim.type !== 'auto-jailed' && claim.actor_id === me.id) return { id: 'bounty', detail: 'caught hang hebat' }
+  }
+  const count = (id: string) => allCatches.filter((c) => c.actor_id === id).length
+  const most = Math.max(0, ...chaserIds.map(count))
+  if (most > 0 && count(me.id) === most) return { id: 'raja', detail: `most catches · ${most}` }
+  if (claimed(game.bomoh_stash)) return { id: 'hihihi', detail: 'found pontianak' }
+  if (claimed(game.hijau_stash)) return { id: 'makaku', detail: 'found mak kau hijau' }
+  if (allCatches[0]?.actor_id === me.id) return { id: 'opener', detail: 'first catch of the game' }
+  const walked = (id: string) => walkedMetres(i.chaserTracks[id] ?? [])
+  const mineM = walked(me.id)
+  if (mineM >= 1000 && chaserIds.every((id) => walked(id) <= mineM)) return { id: 'shade', detail: `furthest walked · ${(mineM / 1000).toFixed(1)} km` }
+  return null
 }

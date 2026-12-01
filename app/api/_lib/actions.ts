@@ -1172,7 +1172,11 @@ const shareCard: Action = async (ctx, body) => {
     ctx.store.powerUps(game.id),
     ctx.store.playerPositions(game.id, me.id, iso(chaseStart), iso(end)),
   ])
-  return shareCardData({ game, players, events, powerUps, track, meId: me.id })
+  // Every Kejar's walk, for shade sedih: only the badge leaves the server, never another player's route.
+  const chasers = players.filter((p) => p.role === 'chaser')
+  const tracks = await Promise.all(chasers.map((p) => (p.id === me.id ? track : ctx.store.playerPositions(game.id, p.id, iso(chaseStart), iso(end)))))
+  const chaserTracks = Object.fromEntries(chasers.map((p, n) => [p.id, tracks[n]]))
+  return shareCardData({ game, players, events, powerUps, track, chaserTracks, meId: me.id })
 }
 
 /**
