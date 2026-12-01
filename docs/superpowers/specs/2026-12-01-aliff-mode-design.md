@@ -55,22 +55,17 @@ last 15 seconds.
 
 ### The order
 
-- One word for the whole game, the same for every table, drawn at random when the game starts and shown on the
-  reveal.
-- The word is a power-up's name, spaces dropped: every power-up in kejar except Sike, legendaries included (owner,
-  2026-12-01). The pool, with how many cards each order takes:
+- One word for the whole game, the same for every table, shown on the reveal.
+- The organiser chooses it when setting up the game (owner, 2026-12-01): first a difficulty, then either a specific
+  order from that difficulty or "surprise me", which draws one of that difficulty's orders at random.
+- The word is a power-up's name, spaces dropped: every power-up in kejar except Sike, legendaries included. Difficulty
+  goes by how many cards the order takes:
 
-  | Order | Cards | Order | Cards |
-  |---|---|---|---|
-  | TOYOL | 5 | WOKI TOKI | 8 |
-  | GOSTAN | 6 | ABANG GRAB | 9 |
-  | DURIAN | 6 | CHEESE AIS | 9 |
-  | AH LONG | 6 | MAT REMPIT | 9 |
-  | PONTENG | 7 | PONTIANAK | 9 |
-  | DATO SERI | 8 | SUPER RING | 9 |
-  | PAK GUARD | 8 | TEE AND GEE | 9 |
-  | | | MAK KAU HIJAU | 11 |
-  | | | NASI LEMAK KFC | 12 |
+  | Difficulty | Cards | Orders |
+  |---|---|---|
+  | easy | 5 to 7 | TOYOL, GOSTAN, DURIAN, AH LONG, PONTENG |
+  | medium | 8 to 9 | DATO SERI, PAK GUARD, WOKI TOKI, ABANG GRAB, CHEESE AIS, MAT REMPIT, PONTIANAK, SUPER RING, TEE AND GEE |
+  | hard | 11 to 12 | MAK KAU HIJAU, NASI LEMAK KFC |
 
   Every letter in the pool is on the menu, so Q, X and Z only ever appear as wild cards.
 - Each letter is a food card (the menu below). Q, X and Z are wild cards that count as any letter.
@@ -175,6 +170,7 @@ Kejar Hand has lowercase letters and digits only, so every letter written in it 
 - Tables scale with headcount: a mix of two tables head to head and three or four tables against each other.
 - Each player learns their table like Kejar and Dikejar today: loading screen, reveal, guide.
 - Every table chases the same word, and the word is any power-up name except Sike.
+- The organiser chooses the order, by difficulty: easy for the fewest letters, medium, hard for the most.
 - Each letter is a mamak or Malaysian food; Q, X and Z are wild cards.
 - Teammates can pass letters, so one person can hold them all while the rest protect them.
 - A stolen card joins the tagger's table.
@@ -184,8 +180,8 @@ Kejar Hand has lowercase letters and digits only, so every letter written in it 
 ## My calls (the owner can change any of these)
 
 - Table counts: 2 tables for 6 to 15 players, 3 for 16 to 23, 4 for 24 to 40.
-- Every name in the pool is equally likely, whatever its length. A 12-card NASI LEMAK KFC takes far longer than a 5-card
-  TOYOL; wild cards and spares soften that, and the organiser sees the word before the reveal.
+- Difficulty bands: easy 5 to 7 cards, medium 8 to 9, hard 11 to 12 (hard has only two orders, since only two names
+  are that long). "Surprise me" picks evenly within the chosen difficulty.
 - Pontianak and Mak Kau Hijau are in the pool, since they are power-ups too (the legendaries).
 - Stations refill after 3 minutes, and every letter of the word is always at at least one station.
 - Passing: scan, then 5 seconds still together.
@@ -199,8 +195,8 @@ Kejar Hand has lowercase letters and digits only, so every letter written in it 
 
 - **Timing:** ALIFF uses the game's own length, hide time and ping interval from the organiser's settings. Nobody can
   tag during the hide time; stations can be scanned from the start.
-- **Fewer stations than letters:** the word is drawn only from names whose different letters fit the park's station
-  count. If none fits, stations rotate their letter at each refill so every letter still comes up.
+- **Fewer stations than letters:** if the order has more different letters than the park has stations, stations
+  rotate their letter at each refill so every letter still comes up. Setup warns the organiser when that will happen.
 - **Smallest game:** ALIFF needs at least 6 players (two tables of three).
 - **A player who leaves or is removed:** their cards go back to the stations.
 - **Kenyang players** can still tag, scan stations and pass; they just can't lose a card.
