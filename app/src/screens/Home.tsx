@@ -96,6 +96,26 @@ export default function Home() {
         {/* The comic panel (home page design 2026-12-01): volt, so the logo is drawn in black on it. */}
         <div className="home-panel">
           <span className="home-cap">a chase game for the whole park</span>
+          {/* Marker doodles on the poster (home panel option d): they draw themselves in once, then stay. */}
+          <svg className="home-marks" data-testid="home-marks" viewBox="0 0 320 380" preserveAspectRatio="none" aria-hidden="true">
+            <path className="home-draw d1" d="M286 92 C262 112 238 124 208 140" />
+            <path className="home-draw d1" d="M208 140 L224 138 M208 140 L214 126" />
+            <text className="home-note" x="262" y="86">run!</text>
+            <path className="home-draw d2" d="M20 150 h30 M12 170 h40 M24 190 h26" />
+            <path className="home-draw d3 red" d="M286 176 l5 12 l12 2 l-9 8 l3 12 l-11 -6 l-11 6 l3 -12 l-9 -8 l12 -2 z" />
+          </svg>
+          {/* A small j from the logo wanders round the panel, leaving a dotted trail. */}
+          <svg className="home-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M10 72 C4 50 4 30 10 22 C24 10 66 10 82 24 C90 36 90 52 84 62 C70 72 30 74 10 72" />
+          </svg>
+          <div className="home-wander" data-testid="home-wander" aria-hidden="true">
+            <svg className="home-j" viewBox="0 0 326 519" width="26" height="41">
+              <ellipse cx="190" cy="61" rx="59" ry="40" />
+              <path d="M157 156 Q169 200 167 260 L168 338" />
+              <path d="M168 338 Q164 400 144 428 Q122 458 88 460 L22 460" />
+              <path d="M168 338 Q236 326 272 380 Q300 424 302 498" />
+            </svg>
+          </div>
           <HomeLogo mode={stage === 'run-in' ? 'opening' : busy ? 'loading' : 'home'} inverted onArrived={arrived} />
           <div className="home-stickers" aria-hidden={stage !== 'home' || undefined}>
             <Sticker kind="shield" size={56} tilt={-10} />

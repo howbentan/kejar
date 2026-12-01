@@ -1338,3 +1338,43 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .what { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: 14px max(18px, env(safe-area-inset-left)) 22px max(18px, env(safe-area-inset-right)); background: var(--black); }
 .what-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 2px solid rgba(245, 245, 243, 0.3); border-radius: 999px; color: var(--white); font-size: 17px; text-decoration: none; }
 .what .hs { margin-top: 14px; border-top: 0; padding-top: 0; }
+
+/* Home panel, option d (owner, 2026-12-01): marker doodles drawn in once, a small j wandering round the panel,
+   the stickers bobbing gently and the burst pulsing slowly. The tip bubble sits on the right, under the burst. */
+.home-marks, .home-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; overflow: visible; pointer-events: none; }
+.home-draw { fill: none; stroke: var(--black); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: home-draw 1.4s ease-out forwards; vector-effect: non-scaling-stroke; }
+.home-draw.red { stroke: #E63946; }
+.home-draw.d1 { animation-delay: 0.6s; } .home-draw.d2 { animation-delay: 1s; } .home-draw.d3 { animation-delay: 1.3s; }
+.home-note { font: 400 22px var(--font); fill: var(--black); opacity: 0; animation: home-note 0.5s ease-out 1.1s forwards; }
+@keyframes home-draw { to { stroke-dashoffset: 0; } }
+@keyframes home-note { to { opacity: 1; } }
+.home-trail path { fill: none; stroke: var(--black); stroke-width: 2.5; stroke-dasharray: 2 9; stroke-linecap: round; opacity: 0.45; vector-effect: non-scaling-stroke; }
+.home-wander { position: absolute; z-index: 3; left: 10%; top: 72%; translate: -50% -100%; animation: home-wander 16s linear infinite; pointer-events: none; }
+.home-j { display: block; overflow: visible; animation: home-bob 0.34s ease-in-out infinite alternate; }
+.home-j ellipse, .home-j path { fill: none; stroke: var(--black); stroke-width: 36; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes home-bob { from { translate: 0 0; } to { translate: 0 -4px; } }
+/* Round the loop the trail draws: up the left, across the top, down the right, back along under the logo. */
+@keyframes home-wander {
+  0% { left: 10%; top: 72%; scale: 1 1; }
+  20% { left: 8%; top: 24%; scale: 1 1; }
+  24% { left: 14%; top: 16%; scale: 1 1; }
+  46% { left: 78%; top: 18%; scale: 1 1; }
+  58% { left: 86%; top: 48%; scale: 1 1; }
+  62% { left: 84%; top: 60%; scale: -1 1; }
+  100% { left: 10%; top: 72%; scale: -1 1; }
+}
+.home-stickers > * { animation: home-float 3.6s ease-in-out infinite alternate; }
+.home-stickers > *:nth-child(2) { animation-delay: 0.7s; }
+.home-stickers > *:nth-child(3) { animation-delay: 1.3s; }
+@keyframes home-float { from { translate: 0 0; rotate: -3deg; } to { translate: 0 -6px; rotate: 4deg; } }
+.home-pow { animation: home-pulse 2.4s ease-in-out infinite; }
+@keyframes home-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+.home.opening .home-marks, .home.opening .home-trail, .home.opening .home-wander { opacity: 0; }
+/* The tip under the burst, on the right; the panel leaves room for both. */
+.home-panel { bottom: 150px; }
+.home-play > .home-bubble { left: auto; right: 0; bottom: 4px; transform: none; width: min(280px, calc(100% - 24px)); }
+@media (max-height: 700px) { .home-panel { bottom: 132px; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-draw { animation: none; stroke-dashoffset: 0; } .home-note { animation: none; opacity: 1; }
+  .home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }
+}

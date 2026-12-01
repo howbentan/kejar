@@ -145,6 +145,20 @@ describe('Home', () => {
     expect(screen.queryByText('this is your game')).toBeNull()
   })
 
+  it('the panel has marker doodles and a small j wandering round it, and the tip sits under the burst', () => {
+    sessionStorage.setItem('kejar.opened', '1')
+    render(<Home />)
+    const panel = screen.getByTestId('hl').closest('.home-panel') as HTMLElement
+    expect(panel.querySelector('[data-testid="home-marks"]')).not.toBeNull()
+    expect(panel.querySelector('[data-testid="home-wander"] .home-j')).not.toBeNull()
+    expect(screen.getByText('run!')).toBeInTheDocument()
+    const fs = require('node:fs') as typeof import('node:fs')
+    const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
+    // The bubble sits on the right, under the burst; and nothing moves with reduced motion on.
+    expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*right: 0/)
+    expect(css).toContain('.home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }')
+  })
+
   it('the kena kejar! burst is drawn bigger', () => {
     const fs = require('node:fs') as typeof import('node:fs')
     const width = Number(/\.home-pow \{[^}]*width: (\d+)px/.exec(fs.readFileSync('src/styles/tokens.css', 'utf8'))![1])
