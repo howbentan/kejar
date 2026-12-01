@@ -1265,3 +1265,34 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 @keyframes woki-wave { to { height: 18px } }
 @media (prefers-reduced-motion: reduce) { .woki-ptt.down::after, .woki-wave i { animation: none; } }
 
+
+/*
+ * Home page (design 2026-12-01): the volt comic panel around the logo, with the tip as a speech bubble under it.
+ * The panel sits inside .home-play; the bubble (or the countdown) below it.
+ */
+.home-panel { position: absolute; left: 18px; right: 18px; top: 44px; bottom: 112px; background-color: var(--volt);
+  background-image: radial-gradient(rgba(10, 10, 11, 0.16) 1.2px, transparent 1.5px); background-size: 7px 7px;
+  border: 3px solid var(--black); box-shadow: 0 0 0 3px var(--white), 7px 8px 0 3px var(--black); rotate: -2deg; }
+.home.opening .home-panel { box-shadow: none; border-color: transparent; background-image: none; }
+.home-cap { position: absolute; z-index: 2; left: 14px; top: 14px; background: var(--black); color: var(--volt); padding: 2px 8px; font-size: 15px; rotate: -2deg; }
+.home-stickers { position: absolute; z-index: 2; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 16px; pointer-events: none; }
+.home-pow { position: absolute; z-index: 3; right: -16px; bottom: -34px; width: 124px; height: 104px; display: grid; place-items: center; rotate: 8deg; pointer-events: none; }
+.home-pow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.home-pow polygon { fill: #E63946; stroke: var(--black); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.home-pow span { position: relative; color: var(--white); font-size: 19px; line-height: 1; text-align: center; width: 70px; }
+.home.opening .home-cap, .home.opening .home-stickers, .home.opening .home-pow { opacity: 0; }
+.home-cap, .home-stickers, .home-pow { transition: opacity 0.4s ease 0.2s; }
+/* The tip and the countdown sit under the panel now. */
+.home-play > .home-under, .home-play > .home-tip { top: auto; bottom: 10px; }
+.home-bubble { background: var(--white); color: var(--black); border: 3px solid var(--black); border-radius: 18px; padding: 8px 14px; box-shadow: 4px 4px 0 var(--volt); rotate: -2deg; text-align: left; flex-direction: row; align-items: baseline; gap: 6px; width: min(300px, calc(100% - 40px)); }
+.home-bubble .eyebrow { color: var(--black); background: var(--volt); padding: 0 6px; border-radius: 4px; flex: none; }
+.home-bubble .home-tip-line { color: var(--black); font-size: 15px; line-height: 1.25; }
+.home-bubble .home-tip-line b { color: var(--black); }
+.home-scroll { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--dim); }
+/* Short phones: a smaller panel, so join and create stay on the first screen. */
+@media (max-height: 700px) {
+  .home-panel { top: 30px; bottom: 96px; }
+  .home-stickers { gap: 10px; bottom: 8px; }
+  .home-stickers svg { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-cap, .home-stickers, .home-pow { transition: none; } }

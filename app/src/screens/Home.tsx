@@ -4,6 +4,7 @@ import { formatLeft } from '../game/drawn/formatLeft'
 import HomeLogo from '../game/homeLogo/HomeLogo'
 import { startsIn, type HomeStatus } from '../game/homeStatus'
 import HowToPlay from '../game/HowToPlay'
+import Sticker from '../game/Sticker'
 import { reconnectHref } from '../game/lastGame'
 import Scanner from '../game/Scanner'
 import { pickTip, TIPS } from '../game/tips'
@@ -93,7 +94,22 @@ export default function Home() {
   return (
     <main className={`home${stage === 'run-in' ? ' opening' : ''}${stage !== 'home' ? ' arriving' : ''}`}>
       <div className="home-play">
-        <HomeLogo mode={stage === 'run-in' ? 'opening' : busy ? 'loading' : 'home'} inverted={stage === 'run-in'} onArrived={arrived} />
+        {/* The comic panel (home page design 2026-12-01): volt, so the logo is drawn in black on it. */}
+        <div className="home-panel">
+          <span className="home-cap">a chase game for the whole park</span>
+          <HomeLogo mode={stage === 'run-in' ? 'opening' : busy ? 'loading' : 'home'} inverted onArrived={arrived} />
+          <div className="home-stickers" aria-hidden={stage !== 'home' || undefined}>
+            <Sticker kind="shield" size={56} tilt={-10} />
+            <Sticker kind="toyol" size={56} tilt={8} />
+            <Sticker kind="dato" size={56} tilt={-4} />
+          </div>
+          <div className="home-pow">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points="50,0 58,22 82,8 70,32 100,38 74,52 94,74 66,68 64,96 50,74 36,96 34,68 6,74 26,52 0,38 30,32 18,8 42,22" />
+            </svg>
+            <span>kena kejar!</span>
+          </div>
+        </div>
         {settled && left !== null ? (
           <div className="home-under home-countdown">
             <p className="eyebrow">{`GAME ${status?.code} STARTS IN`}</p>
@@ -101,7 +117,7 @@ export default function Home() {
           </div>
         ) : (
           settled && (
-            <button type="button" className="home-under home-tip" onClick={() => setTip((i) => (i + 1) % TIPS.length)}>
+            <button type="button" className="home-under home-tip home-bubble" onClick={() => setTip((i) => (i + 1) % TIPS.length)}>
               <span className="eyebrow">TIP</span>
               <span className="home-tip-line">
                 <b>{TIPS[tip].name}</b>
@@ -158,6 +174,7 @@ export default function Home() {
           )}
         </div>
       )}
+      {!joining && <p className="home-scroll">what is kejar? ↓</p>}
       {scanning && (
         <div className="home-scanner" role="dialog" aria-label="Scan the game's QR code">
           <Scanner onResult={onScan} onCancel={() => setScanning(false)} hint="point at the game's qr code" />

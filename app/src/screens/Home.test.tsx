@@ -82,8 +82,19 @@ describe('Home', () => {
     sessionStorage.setItem('kejar.opened', '1')
     render(<Home />)
     expect(screen.getByRole('main')).not.toHaveClass('opening')
-    expect(screen.getByTestId('hl')).not.toHaveClass('inverted')
+    // The logo sits on the volt comic panel now, so it's drawn in black (inverted) all the time.
+    expect(screen.getByTestId('hl')).toHaveClass('inverted')
     expect(screen.getByTestId('hl')).toHaveClass('tappable')
+  })
+
+  it('the first screen is a volt comic panel: the tagline, three stickers and a kena kejar! burst', () => {
+    sessionStorage.setItem('kejar.opened', '1')
+    render(<Home />)
+    expect(screen.getByText('a chase game for the whole park')).toBeInTheDocument()
+    for (const name of ['Durian', 'Toyol', 'Dato Seri']) expect(screen.getByRole('img', { name })).toBeInTheDocument()
+    expect(screen.getByText('kena kejar!')).toBeInTheDocument()
+    expect(screen.getByTestId('hl').closest('.home-panel')).not.toBeNull()
+    expect(screen.getByText('what is kejar? ↓')).toBeInTheDocument()
   })
 
   it('has no reconnect without a last game', () => {
@@ -212,6 +223,7 @@ describe('home upgrades', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0)
     render(<Home />)
     const tip = screen.getByRole('button', { name: /^TIP/ })
+    expect(tip).toHaveClass('home-bubble')
     const first = tip.textContent
     fireEvent.pointerDown(tip)
     fireEvent.click(tip)
