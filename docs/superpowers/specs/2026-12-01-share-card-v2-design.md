@@ -58,8 +58,10 @@ All sizes are the mockup's 360 × 640 card times 3. The mockup source is `app/mo
 ### The share screen (`ShareCard.tsx` Preview)
 
 - The card image fills the screen width from the top. There's no frame around it, and the black background runs to the edges.
+- **In the app the footer row (park name and handle) is left off.** The buttons sit over where it would be. The footer is
+  drawn only into the image that is saved or shared.
 - A bar floats over the bottom with a fade behind it. From left to right:
-  - **✕**: a round icon-only button that closes
+  - **✕**: a round, icon-only, red (`#E63946`) button that closes
   - **⬇ save**: a ghost pill
   - **share**: the volt primary pill, which takes the remaining width, with an Instagram-style rounded-square icon. The label
     is just "share".
@@ -128,8 +130,9 @@ Titles are fixed copy. The detail line can carry the player's number.
 | 3 | orang terakhir | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
 | 4 | hero penjara | you freed at least one Dikejar from Penjara | `broke N out of penjara` | volt key |
 | 5 | lepas lokap | you were caught, freed, and still free at the whistle | `caught, freed, survived` | a volt padlock popped open, with a sparkle |
-| 6 | jumpa tupperware | you claimed Dato Seri or Super Ring | `found dato seri` / `found super ring` | the legendary badge: Mak's red Tupperware flung open, a gold card rising out with that legendary's sticker on it |
-| 7 | kena dulu | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
+| 6a | power kaw kaw | you claimed Dato Seri | `found dato seri` | a flexed arm with the Dato Seri star medal on a red ribbon |
+| 6b | paus juta ringgit | you claimed Super Ring | `found super ring` | a blue whale spouting ringgit notes, the gold ring on its back |
+| 7 | skill issue | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
 
 **Kejar**
 
@@ -137,9 +140,10 @@ Titles are fixed copy. The detail line can carry the player's number.
 |---|---|---|---|---|
 | 1 | pemburu hebat | you caught Hang Hebat's wanted runner (the catch that claimed the bounty) | `caught hang hebat` | the Hang Hebat logo torn in half down a jagged line, the halves pulled apart, so the keris breaks too |
 | 2 | raja kejar | most catches of any Kejar, at least 1 (ties: each tied Kejar gets it) | `most catches · N` | crown |
-| 3 | jumpa tupperware | you claimed Bomoh or Mak Kau Hijau | `found bomoh` / `found mak kau hijau` | the legendary badge (as Dikejar's, with that legendary on the card) |
+| 3a | kepala kelapa | you claimed Bomoh | `found bomoh` | a coconut with a face, a pink straw and a purple wisp |
+| 3b | mak aku hijau | you claimed Mak Kau Hijau | `found mak kau hijau` | a mak cik in full green, skin included: tudung, baju kurung, wagging finger |
 | 4 | tangkap pertama | the first catch of the game was yours | `first catch of the game` | an armband tag with a QR |
-| 5 | kaki jalan | walked the furthest of any Kejar, at least 1 km | `furthest walked · N km` | a blue selipar |
+| 5 | shade sedih | walked the furthest of any Kejar, at least 1 km | `furthest walked · N km` | a blue selipar |
 
 "Out" and "caught" mean the same as the results screen: catches and auto-jails a marshal has not undone. A Super Ring
 house arrest is not out (rules §8.2). A catch that a marshal undid never counts toward any badge.
@@ -151,16 +155,15 @@ Owner's calls in the mockup:
 - the badge is just the logo (no trophy cup), big on the panel corner
 
 My calls, written here so they can be checked:
-- **The Kejar legendary badge reuses the title "jumpa tupperware".** The mockup said "jumpa bomoh". This way one title covers both Kejar
-  legendaries, and both sides use the same words for the same deed.
+- **Each legendary has its own award** (owner, 2026-12-01): power kaw kaw, paus juta ringgit, kepala kelapa, mak aku hijau.
 - **hero penjara needs only 1 freed, not 2.** Freeing anyone is already rare and earned.
-- **kaki jalan needs at least 1 km**, so a Kejar who stood still doesn't "win" walking.
+- **shade sedih needs at least 1 km**, so a Kejar who stood still doesn't "win" walking.
 
 ### Data the card needs
 
 `shareCardData` (server, `shared/shareCard.ts`) gains `badge: { id; detail } | null`, worked out from the game, players
-and events it already loads. Badge ids are `hebat | untouchable | last | hero | lokap | tupper | first | bounty | raja | opener | kaki`,
-plus which legendary for `tupper`. It also gains `cards: number` (power-ups used, the count `powers` already has).
+and events it already loads. Badge ids are `hebat | untouchable | last | hero | lokap | kawkaw | paus | first | bounty | raja | kelapa | makaku | opener | kaki`
+(the four legendary ids name which legendary was found). It also gains `cards: number` (power-ups used, the count `powers` already has).
 
 Facts each badge needs, all from existing events:
 - **Hang Hebat's wanted runner and the bounty:** `game.endgame` (`wanted`, `bountyAt`).
