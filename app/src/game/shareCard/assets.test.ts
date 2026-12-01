@@ -14,7 +14,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('loadAssets', () => {
   it('a sticker, endgame logo or logo that fails to load is left out, not a failed card', async () => {
-    const a = await loadAssets({ stickers: [{ kind: 'shield', tier: 'common', at: { lat: 3, lng: 101 } }], endgame: { kind: 'banjir', text: '' } } as never)
-    expect(a).toEqual({ stickers: [null], endgameLogo: null, logo: null })
+    const a = await loadAssets({ stickers: [{ kind: 'shield', tier: 'common', at: { lat: 3, lng: 101 } }], chips: [{ kind: 'toyol', colour: '#fff' }], endgame: { kind: 'banjir', text: '' } } as never)
+    expect(a).toEqual({ stickers: [null], chipLogos: [null], endgameLogo: null, logo: null })
   })
 })

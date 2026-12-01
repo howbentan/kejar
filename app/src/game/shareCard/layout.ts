@@ -1,8 +1,6 @@
 import { thinRoute, type CardKind, type CardTier, type ShareCardData } from '../../../shared/shareCard.js'
-import type { EndgameKind, LatLng, PowerUpKind } from '../../../shared/types.js'
+import type { EndgameKind, LatLng } from '../../../shared/types.js'
 import { ENDGAME_COPY } from '../EndgameLogo'
-import { INFO } from '../powerInfo'
-import { EXTRA_NAME } from '../stickerArt'
 import { clock } from '../time'
 
 /** The share card is an Instagram story: 1080 x 1920 (share card design, 2026-11-30). */
@@ -19,13 +17,13 @@ export interface CardLayout {
   line: string
   panel: { fill: string; ink: string }
   endgame: { kind: EndgameKind | null; text: string }
-  chips: { text: string; colour: string }[]
+  /** Each power-up used, shown as its logo with its rarity's colour under it. */
+  chips: { kind: CardKind; colour: string }[]
   stickers: { kind: CardKind; tier: CardTier; at: LatLng }[]
   route: { points: LatLng[]; style: 'solid' | 'dots' }
   handle: typeof HANDLE
 }
 
-const nameOf = (k: CardKind) => (k === 'bomoh' || k === 'hijau' ? EXTRA_NAME[k] : INFO[k as PowerUpKind].name)
 const km = (m: number) => `${(m / 1000).toFixed(1)} km`
 
 /** What the card says and shows, decided from the data alone (no canvas), so it can be tested. */
@@ -51,7 +49,7 @@ export function cardLayout(d: ShareCardData): CardLayout {
     line: line.toLowerCase(),
     panel: runner ? { fill: '#C6FF3D', ink: '#0A0A0B' } : { fill: '#F5F5F3', ink: '#0A0A0B' },
     endgame: { kind: d.endgame, text: (d.endgame ? `endgame: ${ENDGAME_COPY[d.endgame].name} · ${win}` : win).toLowerCase() },
-    chips: d.powers.map((u) => ({ text: nameOf(u.kind).toLowerCase(), colour: TIER_COLOUR[u.tier] })),
+    chips: d.powers.map((u) => ({ kind: u.kind, colour: TIER_COLOUR[u.tier] })),
     stickers: d.powers.flatMap((u) => (u.at ? [{ kind: u.kind, tier: u.tier, at: u.at }] : [])),
     // A Dikejar's fixes are dots: a few dozen read as a route, hundreds as a solid strip.
     route: { points: runner ? thinRoute(d.route, RUNNER_DOTS) : d.route, style: runner ? 'dots' : 'solid' },

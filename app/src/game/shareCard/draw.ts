@@ -17,6 +17,9 @@ const WHITE = '#F5F5F3'
 const VOLT = '#C6FF3D'
 const FONT = '"Kejar Hand", Geist, sans-serif'
 const font = (px: number) => `${px}px ${FONT}`
+/** A power-up logo's size in the bottom row, and the gap between them. */
+const CHIP = 150
+const CHIP_GAP = 18
 
 export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, base: CardBase, arena: CardArena): Promise<void> {
   canvas.width = CARD_W
@@ -24,7 +27,7 @@ export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, ba
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This phone cannot draw the card')
   await document.fonts.load(font(64))
-  const { stickers, endgameLogo, logo } = await loadAssets(layout)
+  const { stickers, chipLogos, endgameLogo, logo } = await loadAssets(layout)
 
   ctx.fillStyle = BLACK
   ctx.fillRect(0, 0, CARD_W, CARD_H)
@@ -37,18 +40,20 @@ export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, ba
     if (img) drawSticker(ctx, base.project(s.at), img, TIER_COLOUR[s.tier])
   })
   drawTop(ctx, layout)
-  drawBottom(ctx, layout, endgameLogo, logo)
+  drawBottom(ctx, layout, chipLogos, endgameLogo, logo)
 }
 
 /** The card's pictures; one that fails to load is left off the card instead of failing it. */
-export async function loadAssets(layout: Pick<CardLayout, 'stickers' | 'endgame'>) {
+export async function loadAssets(layout: Pick<CardLayout, 'stickers' | 'chips' | 'endgame'>) {
   const soft = <T,>(p: Promise<T>) => p.catch(() => null)
-  const [stickers, endgameLogo, logo] = await Promise.all([
-    Promise.all(layout.stickers.map((s) => soft(loadSvgImage(svgMarkup(createElement(Sticker, { kind: s.kind, size: 132, tilt: -6 })))))),
+  const logoOf = (kind: CardLayout['chips'][number]['kind'], size: number, tilt: number) => soft(loadSvgImage(svgMarkup(createElement(Sticker, { kind, size, tilt }))))
+  const [stickers, chipLogos, endgameLogo, logo] = await Promise.all([
+    Promise.all(layout.stickers.map((s) => logoOf(s.kind, 132, -6))),
+    Promise.all(layout.chips.map((c, i) => logoOf(c.kind, CHIP, i % 2 ? 5 : -5))),
     layout.endgame.kind ? soft(loadSvgImage(svgMarkup(createElement(EndgameLogo, { kind: layout.endgame.kind, size: 102, tilt: -6 })))) : Promise.resolve(null),
     soft(loadImage('/logo-volt.png')),
   ])
-  return { stickers, endgameLogo, logo }
+  return { stickers, chipLogos, endgameLogo, logo }
 }
 
 /** The hand-drawn park: dark ground, the play area dashed in volt, lakes in blue. */
@@ -187,23 +192,21 @@ function drawTop(ctx: CanvasRenderingContext2D, layout: CardLayout) {
   ctx.restore()
 }
 
-/** The bottom: a fade to black, the endgame line, the power-up chips, the logo and the handle. */
-function drawBottom(ctx: CanvasRenderingContext2D, layout: CardLayout, endgameLogo: HTMLImageElement | null, logo: HTMLImageElement | null) {
-  // Lay out the chips first (bottom up), so the fade starts above them.
-  ctx.font = font(48)
-  const rows: { text: string; colour: string; w: number }[][] = [[]]
-  let rowW = 0
-  for (const c of layout.chips) {
-    const w = ctx.measureText(c.text).width + 60
-    if (rowW + w > CARD_W - 84 && rows[rows.length - 1].length) {
-      rows.push([])
-      rowW = 0
-    }
-    rows[rows.length - 1].push({ ...c, w })
-    rowW += w + 18
-  }
+/** The bottom: a fade to black, the endgame line, the power-up logos, the Kejar logo and the handle. */
+function drawBottom(
+  ctx: CanvasRenderingContext2D,
+  layout: CardLayout,
+  chipLogos: (HTMLImageElement | null)[],
+  endgameLogo: HTMLImageElement | null,
+  logo: HTMLImageElement | null,
+) {
+  // Lay out the power-up logos first (rows, bottom up), so the fade starts above them. A logo that failed to load is left out.
+  const perRow = Math.floor((CARD_W - 84 + CHIP_GAP) / (CHIP + CHIP_GAP))
+  const shown = layout.chips.flatMap((c, i) => (chipLogos[i] ? [{ ...c, img: chipLogos[i]! }] : []))
+  const rows = Array.from({ length: Math.ceil(shown.length / perRow) }, (_, r) => shown.slice(r * perRow, (r + 1) * perRow))
+  const ROW_H = CHIP + 30
   const footY = CARD_H - 42 - 60
-  const chipsTop = footY - 30 - rows.filter((r) => r.length).length * 96
+  const chipsTop = footY - 30 - rows.length * ROW_H
   const endY = chipsTop - 120
   const fadeTop = endY - 160
   const fade = ctx.createLinearGradient(0, fadeTop, 0, fadeTop + 240)
@@ -223,24 +226,18 @@ function drawBottom(ctx: CanvasRenderingContext2D, layout: CardLayout, endgameLo
   }
   ctx.fillText(layout.endgame.text, x, endY + 4, CARD_W - x - 42)
 
-  // Chips.
+  // Power-up logos, each with its rarity's colour as a bar under it.
   let y = chipsTop
   for (const row of rows) {
-    if (!row.length) continue
     let cx = 42
     for (const c of row) {
-      roundRect(ctx, cx, y, c.w, 78, 39)
-      ctx.fillStyle = 'rgba(10,10,11,.75)'
-      ctx.fill()
-      ctx.lineWidth = 6
-      ctx.strokeStyle = c.colour
-      ctx.stroke()
-      ctx.font = font(48)
+      ctx.drawImage(c.img, cx, y, CHIP, CHIP)
+      roundRect(ctx, cx + CHIP * 0.2, y + CHIP + 6, CHIP * 0.6, 10, 5)
       ctx.fillStyle = c.colour
-      ctx.fillText(c.text, cx + 30, y + 42)
-      cx += c.w + 18
+      ctx.fill()
+      cx += CHIP + CHIP_GAP
     }
-    y += 96
+    y += ROW_H
   }
 
   // Footer: logo left, handle right.

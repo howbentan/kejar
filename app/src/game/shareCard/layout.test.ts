@@ -63,10 +63,11 @@ describe('cardLayout', () => {
         { kind: 'bomoh', tier: 'legendary', at: { lat: 3.1, lng: 101 } },
       ],
     })
+    // Each power-up used shows as its logo (no name), with its rarity's colour under it.
     expect(l.chips).toEqual([
-      { text: 'durian', colour: TIER_COLOUR.common },
-      { text: 'toyol', colour: TIER_COLOUR.epic },
-      { text: 'bomoh', colour: TIER_COLOUR.legendary },
+      { kind: 'shield', colour: TIER_COLOUR.common },
+      { kind: 'toyol', colour: TIER_COLOUR.epic },
+      { kind: 'bomoh', colour: TIER_COLOUR.legendary },
     ])
     expect(l.stickers.map((s) => s.kind)).toEqual(['shield', 'bomoh'])
     expect(TIER_COLOUR).toEqual({ common: '#F5F5F3', rare: '#3D9BFF', epic: '#B47CFF', legendary: '#FFD60A' })
