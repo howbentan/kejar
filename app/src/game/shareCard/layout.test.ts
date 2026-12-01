@@ -45,14 +45,14 @@ describe('cardLayout', () => {
   })
 
   it('the caption names the side, the tag when there is one, and the name', () => {
-    expect(runner().caption).toBe('DIKEJAR #07 · Aina')
-    expect(runner({ tag: null }).caption).toBe('DIKEJAR · Aina')
-    expect(chaser().caption).toBe('KEJAR · Ben')
+    expect(runner().caption).toBe('dikejar #07 · aina')
+    expect(runner({ tag: null }).caption).toBe('dikejar · aina')
+    expect(chaser().caption).toBe('kejar · ben')
   })
 
   it('the endgame line names the endgame and the winner, or just the winner', () => {
-    expect(runner({ endgame: 'banjir' }).endgame).toEqual({ kind: 'banjir', text: 'endgame: banjir kilat · Dikejar win' })
-    expect(chaser({ winner: 'chasers' }).endgame).toEqual({ kind: null, text: 'Kejar win' })
+    expect(runner({ endgame: 'banjir' }).endgame).toEqual({ kind: 'banjir', text: 'endgame: banjir kilat · dikejar win' })
+    expect(chaser({ winner: 'chasers' }).endgame).toEqual({ kind: null, text: 'kejar win' })
   })
 
   it('every power-up is a chip in its rarity colour; only those with a spot are stickers', () => {
@@ -64,9 +64,9 @@ describe('cardLayout', () => {
       ],
     })
     expect(l.chips).toEqual([
-      { text: 'Durian', colour: TIER_COLOUR.common },
-      { text: 'Toyol', colour: TIER_COLOUR.epic },
-      { text: 'Bomoh', colour: TIER_COLOUR.legendary },
+      { text: 'durian', colour: TIER_COLOUR.common },
+      { text: 'toyol', colour: TIER_COLOUR.epic },
+      { text: 'bomoh', colour: TIER_COLOUR.legendary },
     ])
     expect(l.stickers.map((s) => s.kind)).toEqual(['shield', 'bomoh'])
     expect(TIER_COLOUR).toEqual({ common: '#F5F5F3', rare: '#3D9BFF', epic: '#B47CFF', legendary: '#FFD60A' })

@@ -4,6 +4,7 @@ import type { LatLng } from '../../../shared/types.js'
 import { addBoardDoodles } from '../boardDoodles'
 import { boardFeatures } from '../boardMap'
 import { mapTiles, styleFor } from '../mapTiles'
+import { BUILDINGS_3D, FLAT_BUILDING_LAYERS } from '../mapStyle'
 
 /**
  * The share card's 3D park (share card design, 2026-11-30): a picture of the park tilted back, and where any spot on
@@ -96,16 +97,21 @@ function defaultMake(el: HTMLElement, arena: CardArena): MapLike {
     canvasContextAttributes: { preserveDrawingBuffer: true },
     pixelRatio: 1,
   })
-  m.on('load', () => {
-    m.addSource('arena', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat]) } } })
-    addBoardDoodles(m)
-    const board = boardFeatures({ boundary: arena.boundary, jail: arena.jail, start: arena.jail, holes: arena.holes })
-    m.addSource('board-outside', { type: 'geojson', data: board.outside })
-    m.addLayer({ id: 'board-dim', type: 'fill', source: 'board-outside', paint: { 'fill-color': '#000', 'fill-opacity': 0.68 } })
-    m.addLayer({ id: 'board-hatch', type: 'fill', source: 'board-outside', paint: { 'fill-pattern': 'board-hatch', 'fill-opacity': 0.35 } })
-    m.addLayer({ id: 'arena', type: 'line', source: 'arena', paint: { 'line-pattern': 'board-chalk', 'line-width': 7 } })
-  })
+  m.on('load', () => cardLayers(m, arena))
   return m as unknown as MapLike
+}
+
+/** What the card's map adds once loaded: the buildings stood up in 3D, the dimmed outside, and the chalk boundary. */
+export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
+  for (const id of FLAT_BUILDING_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none')
+  if (m.getLayer(BUILDINGS_3D)) m.setLayoutProperty(BUILDINGS_3D, 'visibility', 'visible')
+  m.addSource('arena', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat]) } } })
+  addBoardDoodles(m)
+  const board = boardFeatures({ boundary: arena.boundary, jail: arena.jail, start: arena.jail, holes: arena.holes })
+  m.addSource('board-outside', { type: 'geojson', data: board.outside })
+  m.addLayer({ id: 'board-dim', type: 'fill', source: 'board-outside', paint: { 'fill-color': '#000', 'fill-opacity': 0.68 } })
+  m.addLayer({ id: 'board-hatch', type: 'fill', source: 'board-outside', paint: { 'fill-pattern': 'board-hatch', 'fill-opacity': 0.35 } })
+  m.addLayer({ id: 'arena', type: 'line', source: 'arena', paint: { 'line-pattern': 'board-chalk', 'line-width': 7 } })
 }
 
 /**

@@ -45,12 +45,13 @@ export function cardLayout(d: ShareCardData): CardLayout {
   }
   const win = d.winner === 'runners' ? 'Dikejar win' : 'Kejar win'
   return {
-    caption: runner ? `DIKEJAR${d.tag ? ` ${d.tag}` : ''} · ${d.name}` : `KEJAR · ${d.name}`,
+    // Every word lowercase: Kejar Hand has no capitals, and a capital would fall back to another font.
+    caption: (runner ? `dikejar${d.tag ? ` ${d.tag}` : ''} · ${d.name}` : `kejar · ${d.name}`).toLowerCase(),
     big,
-    line,
+    line: line.toLowerCase(),
     panel: runner ? { fill: '#C6FF3D', ink: '#0A0A0B' } : { fill: '#F5F5F3', ink: '#0A0A0B' },
-    endgame: { kind: d.endgame, text: d.endgame ? `endgame: ${ENDGAME_COPY[d.endgame].name.toLowerCase()} · ${win}` : win },
-    chips: d.powers.map((u) => ({ text: nameOf(u.kind), colour: TIER_COLOUR[u.tier] })),
+    endgame: { kind: d.endgame, text: (d.endgame ? `endgame: ${ENDGAME_COPY[d.endgame].name} · ${win}` : win).toLowerCase() },
+    chips: d.powers.map((u) => ({ text: nameOf(u.kind).toLowerCase(), colour: TIER_COLOUR[u.tier] })),
     stickers: d.powers.flatMap((u) => (u.at ? [{ kind: u.kind, tier: u.tier, at: u.at }] : [])),
     // A Dikejar's fixes are dots: a few dozen read as a route, hundreds as a solid strip.
     route: { points: runner ? thinRoute(d.route, RUNNER_DOTS) : d.route, style: runner ? 'dots' : 'solid' },

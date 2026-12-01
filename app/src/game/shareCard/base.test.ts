@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardBase, fallbackBase, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { cardBase, cardLayers, fallbackBase, mapBase, MAP_WAIT_MS, type MapLike } from './base'
 
 const arena = {
   boundary: [
@@ -95,5 +95,22 @@ describe('mapBase when settling goes wrong', () => {
     }
     await expect(mapBase(arena, [], W, H, () => m)).resolves.toBeNull()
     expect(m.removed).toBe(true)
+  })
+})
+
+describe('the real map on the card', () => {
+  it('stands the buildings up in 3D and hides the flat ones', () => {
+    const vis: string[] = []
+    const layers = new Set(['buildings', 'buildings-line', 'buildings-3d'])
+    const m = {
+      getLayer: (id: string) => (layers.has(id) ? { id } : undefined),
+      setLayoutProperty: (id: string, _k: string, v: string) => void vis.push(`${id}:${v}`),
+      addSource: () => {},
+      addLayer: () => {},
+      addImage: () => {},
+      hasImage: () => false,
+    }
+    cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
+    expect(vis).toEqual(expect.arrayContaining(['buildings-3d:visible', 'buildings:none', 'buildings-line:none']))
   })
 })
