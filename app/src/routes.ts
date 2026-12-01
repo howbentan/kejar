@@ -8,6 +8,7 @@ export type Route =
   | 'join'
   | 'print-tags'
   | 'print-slips'
+  | 'what'
   | 'organiser-redeem'
   | 'marshal-redeem'
   | 'phone-move'
@@ -19,6 +20,7 @@ const FIXED: Record<string, Route> = {
   '/host/kit': 'host-kit',
   '/print/tags': 'print-tags',
   '/print/slips': 'print-slips',
+  '/what': 'what',
 }
 
 const WITH_CODE: [RegExp, Route][] = [

@@ -45,12 +45,13 @@ afterEach(() => {
 })
 
 describe('Home', () => {
-  it('shows the logo, join game, create game and the how-to-play link, and no tagline', () => {
+  it('shows the logo, join game, create game and a link to what is kejar, and no old tagline', () => {
     render(<Home />)
     expect(screen.getByTestId('hl')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'join' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'create' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'if dk how to play click here :)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'if dk how to play click here :)' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'what is kejar?' })).toHaveAttribute('href', '/what')
     expect(screen.queryByText(/refereed/i)).toBeNull()
   })
 
@@ -95,7 +96,7 @@ describe('Home', () => {
     for (const name of ['Durian', 'Toyol', 'Dato Seri']) expect(panel.querySelector(`[aria-label="${name}"]`)).not.toBeNull()
     expect(screen.getByText('kena kejar!')).toBeInTheDocument()
     expect(screen.getByTestId('hl').closest('.home-panel')).not.toBeNull()
-    expect(screen.getByText('what is kejar? ↓')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'what is kejar?' })).toBeInTheDocument()
   })
 
   it('has no reconnect without a last game', () => {
@@ -126,7 +127,7 @@ describe('Home', () => {
     const toy = screen.getByTestId('hl')
     expect(toy).not.toContainElement(screen.getByRole('button', { name: 'join' }))
     expect(toy).not.toContainElement(screen.getByRole('link', { name: 'create' }))
-    expect(toy).not.toContainElement(screen.getByRole('button', { name: 'if dk how to play click here :)' }))
+    expect(toy).not.toContainElement(screen.getByRole('link', { name: 'create' }))
   })
 
   it('the panel, tip and buttons fill the first screen together, with the showcase after them', () => {
@@ -135,16 +136,19 @@ describe('Home', () => {
     expect(first).not.toBeNull()
     expect(first.querySelector('.home-panel')).not.toBeNull()
     expect(first.querySelector('.home-actions')).not.toBeNull()
-    expect(first.contains(screen.getByText('this is your game'))).toBe(false)
     const fs = require('node:fs') as typeof import('node:fs')
     expect(fs.readFileSync('src/styles/tokens.css', 'utf8')).toMatch(/\.home-first \{[^}]*min-height: calc\(100dvh/)
   })
 
-  it('the showcase is under the buttons on home, and gone while joining', () => {
+  it('the showcase lives on its own page now, not under the buttons', () => {
     render(<Home />)
-    expect(screen.getByText('this is your game')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'join' }))
     expect(screen.queryByText('this is your game')).toBeNull()
+  })
+
+  it('the kena kejar! burst is drawn bigger', () => {
+    const fs = require('node:fs') as typeof import('node:fs')
+    const width = Number(/\.home-pow \{[^}]*width: (\d+)px/.exec(fs.readFileSync('src/styles/tokens.css', 'utf8'))![1])
+    expect(width).toBeGreaterThanOrEqual(160)
   })
 
   it('join game opens the join step and back returns', () => {
@@ -158,24 +162,6 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'join' })).toBeInTheDocument()
   })
 
-  it('the how-to-play link asks which side, then opens that story; closing returns', () => {
-    render(<Home />)
-    fireEvent.click(screen.getByRole('button', { name: 'if dk how to play click here :)' }))
-    fireEvent.click(screen.getByRole('button', { name: 'dikejar' }))
-    expect(screen.getByRole('heading')).toHaveTextContent("You're Dikejar.")
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
-  })
-
-  it('the how-to-play link has a Kejar story too', () => {
-    render(<Home />)
-    fireEvent.click(screen.getByRole('button', { name: 'if dk how to play click here :)' }))
-    fireEvent.click(screen.getByRole('button', { name: 'kejar' }))
-    expect(screen.getByRole('heading')).toHaveTextContent("You're Kejar")
-  })
-})
-
-describe('join step', () => {
   const openJoin = () => {
     render(<Home />)
     fireEvent.click(screen.getByRole('button', { name: 'join' }))

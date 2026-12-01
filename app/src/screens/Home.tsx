@@ -3,14 +3,12 @@ import DrawnNumber from '../game/drawn/DrawnNumber'
 import { formatLeft } from '../game/drawn/formatLeft'
 import HomeLogo from '../game/homeLogo/HomeLogo'
 import { startsIn, type HomeStatus } from '../game/homeStatus'
-import HowToPlay from '../game/HowToPlay'
 import Sticker from '../game/Sticker'
 import { reconnectHref } from '../game/lastGame'
 import Scanner from '../game/Scanner'
 import { pickTip, TIPS } from '../game/tips'
 import { ErrorText } from '../game/ui'
 import HomeJoin, { joinCodeFrom } from './HomeJoin'
-import HomeShowcase from './HomeShowcase'
 import ReconnectCard from './ReconnectCard'
 
 const OPENED = 'kejar.opened'
@@ -38,8 +36,6 @@ export default function Home() {
   const [joining, setJoining] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
-  // The how-to-play story: first the link asks which side, then that side's story plays.
-  const [story, setStory] = useState<'ask' | 'runner' | 'chaser' | null>(null)
   // run-in: lime, j running in; flip: colours changing over; home: settled.
   const [stage, setStage] = useState<'run-in' | 'flip' | 'home'>(() => (openedThisVisit() ? 'home' : 'run-in'))
   const [tip, setTip] = useState(() => pickTip(Math.random))
@@ -91,7 +87,7 @@ export default function Home() {
   }
 
   const settled = stage === 'home'
-  const busy = joining || (story !== null && story !== 'ask') || scanning
+  const busy = joining || scanning
   return (
     <main className={`home${stage === 'run-in' ? ' opening' : ''}${stage !== 'home' ? ' arriving' : ''}`}>
       {/* The first screen: the panel grows to fill whatever the tip and buttons leave, the showcase comes after. */}
@@ -161,32 +157,19 @@ export default function Home() {
           <a className="btn btn-ghost" href="/host/new">
             create
           </a>
-          {story === 'ask' ? (
-            <span className="home-sides">
-              <button type="button" className="home-link" onClick={() => setStory('runner')}>
-                dikejar
-              </button>
-              <button type="button" className="home-link" onClick={() => setStory('chaser')}>
-                kejar
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="home-link" onClick={() => setStory('ask')}>
-              if dk how to play click here :)
-            </button>
-          )}
         </div>
       )}
-      {!joining && <p className="home-scroll">what is kejar? ↓</p>}
+      {!joining && (
+        <a className="home-scroll" href="/what">
+          what is kejar?
+        </a>
+      )}
       </div>
-      {/* Hidden while joining, scanning or reading the guide, which cover the whole screen. */}
-      {!busy && <HomeShowcase onGuide={setStory} />}
       {scanning && (
         <div className="home-scanner" role="dialog" aria-label="Scan the game's QR code">
           <Scanner onResult={onScan} onCancel={() => setScanning(false)} hint="point at the game's qr code" />
         </div>
       )}
-      {(story === 'runner' || story === 'chaser') && <HowToPlay side={story} mode="core" snapshot={false} faqAll onClose={() => setStory(null)} />}
     </main>
   )
 }

@@ -13,6 +13,7 @@ import YourKit from './screens/YourKit'
 import { HostWalk } from './screens/WalkPark'
 import PrintSlips from './screens/PrintSlips'
 import PrintTags from './screens/PrintTags'
+import WhatIsKejar from './screens/WhatIsKejar'
 
 export default function App() {
   return (
@@ -31,6 +32,8 @@ function Routed() {
       return <HostNew />
     case 'host-kit':
       return <YourKit />
+    case 'what':
+      return <WhatIsKejar />
     case 'host-lobby':
       return <HostLobby code={code!} />
     case 'host-walk':

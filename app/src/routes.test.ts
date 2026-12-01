@@ -14,6 +14,7 @@ describe('routeFor', () => {
     // The colour cards are retired: their print page is gone.
     expect(routeFor('/print/card')).toEqual({ route: 'not-found' })
     expect(routeFor('/print/slips')).toEqual({ route: 'print-slips' })
+    expect(routeFor('/what')).toEqual({ route: 'what' })
   })
 
   it('returns not-found for unknown paths', () => {

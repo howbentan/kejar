@@ -1275,11 +1275,11 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
   border: 3px solid var(--black); box-shadow: 0 0 0 3px var(--white), 7px 8px 0 3px var(--black); rotate: -2deg; }
 .home.opening .home-panel { box-shadow: none; border-color: transparent; background-image: none; }
 .home-cap { position: absolute; z-index: 2; left: 14px; top: 14px; background: var(--black); color: var(--volt); padding: 2px 8px; font-size: 15px; rotate: -2deg; }
-.home-stickers { position: absolute; z-index: 2; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 16px; pointer-events: none; }
-.home-pow { position: absolute; z-index: 3; right: -16px; bottom: -34px; width: 124px; height: 104px; display: grid; place-items: center; rotate: 8deg; pointer-events: none; }
+.home-stickers { position: absolute; z-index: 2; left: 16px; right: 0; bottom: 14px; display: flex; justify-content: flex-start; gap: 12px; pointer-events: none; }
+.home-pow { position: absolute; z-index: 3; right: -22px; bottom: -66px; width: 172px; height: 144px; display: grid; place-items: center; rotate: 8deg; pointer-events: none; }
 .home-pow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .home-pow polygon { fill: #E63946; stroke: var(--black); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.home-pow span { position: relative; color: var(--white); font-size: 19px; line-height: 1; text-align: center; width: 70px; }
+.home-pow span { position: relative; color: var(--white); font-size: 26px; line-height: 1; text-align: center; width: 96px; }
 .home.opening .home-cap, .home.opening .home-stickers, .home.opening .home-pow { opacity: 0; }
 .home-cap, .home-stickers, .home-pow { transition: opacity 0.4s ease 0.2s; }
 /* The tip and the countdown sit under the panel now. */
@@ -1288,7 +1288,7 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .home-bubble .eyebrow { color: var(--black); background: var(--volt); padding: 0 6px; border-radius: 4px; flex: none; }
 .home-bubble .home-tip-line { color: var(--black); font-size: 15px; line-height: 1.25; }
 .home-bubble .home-tip-line b { color: var(--black); }
-.home-scroll { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--dim); }
+.home-scroll { align-self: center; margin: 12px 0 0; min-height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 2px solid var(--volt); border-radius: 999px; color: var(--volt); font-size: 16px; text-decoration: none; }
 /* Short phones: a smaller panel, so join and create stay on the first screen. */
 @media (max-height: 700px) {
   .home-panel { top: 30px; bottom: 96px; }
@@ -1333,3 +1333,8 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 
 /* The home page's first screen: exactly the screen's height (minus .home's padding), so the panel fills the space the tip and buttons leave. */
 .home-first { display: flex; flex-direction: column; min-height: calc(100dvh - 38px); }
+
+/* What is kejar? (its own page, 2026-12-01): a back button to the menu, then the showcase. */
+.what { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: 14px max(18px, env(safe-area-inset-left)) 22px max(18px, env(safe-area-inset-right)); background: var(--black); }
+.what-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 2px solid rgba(245, 245, 243, 0.3); border-radius: 999px; color: var(--white); font-size: 17px; text-decoration: none; }
+.what .hs { margin-top: 14px; border-top: 0; padding-top: 0; }
