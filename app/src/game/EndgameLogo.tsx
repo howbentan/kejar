@@ -8,7 +8,8 @@ const O = 'stroke="#141414" stroke-width="3" stroke-linejoin="round" stroke-line
  * The four endgame logos (endgame design §6.4), drawn like the power-up stickers: wobbly ink outline, flat real-life
  * fills, white sticker edge. Copied from the approved mockup (`docs/superpowers/mockups/2026-11-13-endgame`).
  */
-const LOGO: Record<EndgameKind, string> = {
+/** Each endgame logo's drawing, in a 100 x 110 box (the share card tears Hang Hebat's in half for pemburu hebat). */
+export const ENDGAME_LOGO: Record<EndgameKind, string> = {
   // A blue wave rising, with a lightning bolt ("kilat") striking through it.
   banjir: [
     `<path d="M6 70 Q20 52 34 64 Q48 76 62 60 Q76 44 94 58 L94 96 L6 96 Z" fill="#3D8BFD" ${O}/>`,
@@ -108,7 +109,7 @@ export function endgameText(view: View): { rule: string; line: string } {
 
 /** An endgame's sticker logo. Each one defines its own filters, so several on one screen never share ids. */
 export default function EndgameLogo({ kind, size = 120, tilt = -4 }: { kind: EndgameKind; size?: number; tilt?: number }) {
-  return <Drawn markup={LOGO[kind]} label={ENDGAME_COPY[kind].name} size={size} tilt={tilt} data={{ 'data-endgame-logo': kind }} />
+  return <Drawn markup={ENDGAME_LOGO[kind]} label={ENDGAME_COPY[kind].name} size={size} tilt={tilt} data={{ 'data-endgame-logo': kind }} />
 }
 
 function Drawn({ markup, label, size, tilt, data }: { markup: string; label: string; size: number; tilt: number; data?: Record<string, string> }) {
