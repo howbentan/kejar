@@ -141,7 +141,7 @@ describe('placeItems', () => {
     const places = placeItems(g, true)
     expect(places.slice(-2).map((p) => [p.id, p.label, p.tone])).toEqual([
       ['tupper-dato', 'Dato Seri Tupperware', 'red'],
-      ['tupper-bomoh', 'Bomoh Tupperware', 'red'],
+      ['tupper-bomoh', 'Pontianak Tupperware', 'red'],
     ])
     expect(placeItems(g, false).map((p) => p.id).filter((id) => id.startsWith('tupper-'))).toEqual([])
   })

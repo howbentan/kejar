@@ -122,7 +122,7 @@ describe('BeforeYouStart: Tupperware reminder', () => {
   it('reminds the organiser of each legendary whose Tupperware is not dropped, linking to the walk', () => {
     render(<BeforeYouStart code="ABC234" view={withBoxes({ dato: box('dato', { lat: 3, lng: 101 }), ring: box('ring', null), bomoh: box('bomoh', null) })} refresh={refresh} />)
     expect(screen.getByText('Super Ring Tupperware not dropped yet')).toBeInTheDocument()
-    expect(screen.getByText('Bomoh Tupperware not dropped yet')).toBeInTheDocument()
+    expect(screen.getByText('Pontianak Tupperware not dropped yet')).toBeInTheDocument()
     expect(screen.queryByText('Dato Seri Tupperware not dropped yet')).toBeNull()
     expect(screen.getAllByRole('link', { name: 'Drop it' })[0]).toHaveAttribute('href', '/host/ABC234/walk')
   })

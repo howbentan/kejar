@@ -56,7 +56,7 @@ const USE_REJECTIONS: Record<string, string> = {
 }
 
 /** A chaser claiming Bomoh: what it does, since there's no card or reveal for it. */
-export const BOMOH_FOUND = 'Bomoh found! Every Dikejar shows up for Kejar at the next 2 pings.'
+export const BOMOH_FOUND = 'Pontianak found! Every Dikejar shows up for Kejar at the next 2 pings.'
 
 /** A runner claiming Super Ring: what it does, since it sits unused in the slot until it steps in. */
 export const RING_FOUND = "Super Ring! Next time you'd go to Penjara, it's house arrest instead."

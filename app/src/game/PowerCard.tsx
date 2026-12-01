@@ -7,7 +7,7 @@ import Sticker from './Sticker'
 /** Mak Kau Hijau's card face words: the chasers' legendary that works on claim. */
 const HIJAU_INFO = { name: 'Mak Kau Hijau', effect: 'Tap green in 20 s or Penjara' }
 /** Bomoh's card face words: the other chasers' legendary that works on claim. His card shows in the Tupperware unlock. */
-const BOMOH_INFO = { name: 'Bomoh', effect: 'Every Dikejar shows at the next 2 pings' }
+const BOMOH_INFO = { name: 'Pontianak', effect: 'Every Dikejar shows at the next 2 pings' }
 
 /** Marker scribbles round a legendary card: a crown on top, stars and rays at the sides. Drawn in the card's colour. */
 function Scribbles({ big }: { big: boolean }) {

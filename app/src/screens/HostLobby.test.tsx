@@ -262,7 +262,7 @@ describe('HostLobby mode and checks', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Game: Full' }))
     fireEvent.click(screen.getByRole('button', { name: 'Change' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Ping every: 3 min' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'BOMOH: On' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'PONTIANAK: On' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(call).toHaveBeenCalledWith('setSettings', expect.objectContaining({ code: 'ABC234', organiserToken: 'h1', settings: expect.objectContaining({ mode: 'full', pingMin: 3, legendaries: expect.objectContaining({ bomoh: 'stash' }) }) })),

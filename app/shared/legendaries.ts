@@ -24,7 +24,7 @@ export const LEGENDARY_COLOUR: Record<LegendaryKind, 'yellow' | 'orange' | 'purp
 export const LEGENDARY_NAME: Record<LegendaryKind, string> = {
   dato: 'Dato Seri',
   ring: 'Super Ring',
-  bomoh: 'Bomoh',
+  bomoh: 'Pontianak',
   hijau: 'Mak Kau Hijau',
 }
 

@@ -221,7 +221,7 @@ describe('HostNew step 2, which game', () => {
       .map((i) => i.getAttribute('aria-label'))
     expect(names).toHaveLength(15)
     expect(names).toEqual(expect.arrayContaining(['Cheese Ais', 'Nasi Lemak KFC', 'Tee And Gee']))
-    expect(names.slice(-4)).toEqual(['Dato Seri', 'Super Ring', 'Bomoh', 'Mak Kau Hijau'])
+    expect(names.slice(-4)).toEqual(['Dato Seri', 'Super Ring', 'Pontianak', 'Mak Kau Hijau'])
   })
 
   it("the phone's back gesture steps back one step, and Back does the same; the buttons carry no arrows", async () => {
@@ -302,8 +302,8 @@ describe('HostNew step 3, how long', () => {
     await toStep3('Full')
     expect(screen.getByText('LEGENDARY CARDS · SECRET FROM PLAYERS')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'DATO SERI: On' })).toHaveAttribute('aria-checked', 'true')
-    for (const name of ['SUPER RING', 'BOMOH', 'MAK KAU HIJAU']) expect(screen.getByRole('radio', { name: `${name}: Off` })).toHaveAttribute('aria-checked', 'true')
-    for (const name of ['DATO SERI', 'SUPER RING', 'BOMOH', 'MAK KAU HIJAU']) expect(screen.getByText(name)).toHaveStyle({ color: 'var(--legendary-2)' })
+    for (const name of ['SUPER RING', 'PONTIANAK', 'MAK KAU HIJAU']) expect(screen.getByRole('radio', { name: `${name}: Off` })).toHaveAttribute('aria-checked', 'true')
+    for (const name of ['DATO SERI', 'SUPER RING', 'PONTIANAK', 'MAK KAU HIJAU']) expect(screen.getByText(name)).toHaveStyle({ color: 'var(--legendary-2)' })
   })
 
   it('any mix of legendaries can be on, and exactly that mix is sent', async () => {
