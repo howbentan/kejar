@@ -42,7 +42,7 @@ function Preview({ code, onClose }: { code: string; onClose: () => void }) {
         const points = [...layout.route.points, ...layout.stickers.map((s) => s.at), data.arena.jail]
         const base = await cardBase(data.arena, points, CARD_W, CARD_H)
         const canvas = document.createElement('canvas')
-        await drawCard(canvas, layout, base, data.arena)
+        await drawCard(canvas, layout, base, data.arena, { footer: true })
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
         if (!blob) throw new Error('This phone could not save the card')
         // Ready before Share is tapped: iPhone drops a share that waits on anything after the tap.

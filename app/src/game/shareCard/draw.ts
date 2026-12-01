@@ -2,32 +2,50 @@ import { createElement } from 'react'
 import type { LatLng } from '../../../shared/types.js'
 import EndgameLogo from '../EndgameLogo'
 import Sticker from '../Sticker'
+import { badgeSvg } from './badgeArt'
 import type { CardArena, CardBase } from './base'
 import { CARD_H, CARD_W, TIER_COLOUR, type CardLayout } from './layout'
 import { loadImage, loadSvgImage, svgMarkup } from './stickerImage'
 
 /**
- * Paints layout B, "poster" (share card design, 2026-11-30; mockup app/mockups/share-card/), on a 1080 x 1920 canvas:
- * the park full-bleed, the route, each claimed power-up standing up above its station, the caption and comic result
- * panel at the top, then the endgame line, the power-up chips, the logo and the handle. Every word in Kejar Hand.
- * Sizes are the mockup's 360 x 640 card times 3.
+ * Paints share card v2 (design 2026-12-01; mockup app/mockups/share-card-v2/) on a 1080 x 1920 canvas: the park,
+ * the route and the power-ups standing up on it; the "you played as" panel with the badge on its corner; the score
+ * under it; the power-up logos and the endgame line; and, only on the saved or shared copy, the footer. Every word in
+ * Kejar Hand. Dikejar is volt ink on black, Kejar black ink on volt. Sizes are the mockup's 360 x 640 card times 3.
  */
 const BLACK = '#0A0A0B'
 const WHITE = '#F5F5F3'
 const VOLT = '#C6FF3D'
+const TAPE = '#FFD60A'
 const FONT = '"Kejar Hand", Geist, sans-serif'
 const font = (px: number) => `${px}px ${FONT}`
+const rad = (deg: number) => (deg * Math.PI) / 180
 /** A power-up logo's size in the bottom row, and the gap between them. */
 const CHIP = 150
 const CHIP_GAP = 18
+/** The badge's logo on the panel corner. */
+const BADGE = 396
+const LETTERS = ['k', 'e', 'a', 'r'] as const
+/** The j's box inside the 900 x 543 wordmark frame, and its strokes (the same as `RoleReveal.tsx`). */
+const J = { left: 190 / 900, top: 12 / 543, w: 326 / 900, h: 519 / 543 }
+const J_PATHS = ['M157 156 Q169 200 167 260 L168 338', 'M168 338 Q164 400 144 428 Q122 458 88 460 L22 460', 'M168 338 Q236 326 272 380 Q300 424 302 498']
 
-export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, base: CardBase, arena: CardArena): Promise<void> {
+type Img = CanvasImageSource & { width: number; height: number }
+
+/** The two sides' colours: Dikejar volt on black, Kejar black on volt. */
+function palette(side: 'runner' | 'chaser') {
+  return side === 'runner'
+    ? { panel: BLACK, ink: VOLT, text: WHITE, border: VOLT, shadow: BLACK, dots: 'rgba(245,245,243,.12)', burst: VOLT, burstInk: BLACK, burstRim: BLACK, burstShadow: BLACK, tag: BLACK, tagInk: WHITE, tagBorder: VOLT, tagShadow: VOLT, pill: VOLT, pillInk: BLACK }
+    : { panel: VOLT, ink: BLACK, text: BLACK, border: BLACK, shadow: VOLT, dots: 'rgba(10,10,11,.18)', burst: BLACK, burstInk: VOLT, burstRim: VOLT, burstShadow: VOLT, tag: VOLT, tagInk: BLACK, tagBorder: BLACK, tagShadow: BLACK, pill: BLACK, pillInk: VOLT }
+}
+
+export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, base: CardBase, arena: CardArena, opts: { footer: boolean }): Promise<void> {
   canvas.width = CARD_W
   canvas.height = CARD_H
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This phone cannot draw the card')
   await document.fonts.load(font(64))
-  const { stickers, chipLogos, endgameLogo, logo } = await loadAssets(layout)
+  const assets = await loadAssets(layout)
 
   ctx.fillStyle = BLACK
   ctx.fillRect(0, 0, CARD_W, CARD_H)
@@ -36,24 +54,32 @@ export async function drawCard(canvas: HTMLCanvasElement, layout: CardLayout, ba
   drawJail(ctx, base, arena.jail)
   drawRoute(ctx, base, layout.route)
   layout.stickers.forEach((s, i) => {
-    const img = stickers[i]
-    if (img) drawSticker(ctx, base.project(s.at), img, TIER_COLOUR[s.tier])
+    const img = assets.stickers[i]
+    if (img) drawStandee(ctx, base.project(s.at), img, TIER_COLOUR[s.tier])
   })
-  drawTop(ctx, layout)
-  drawBottom(ctx, layout, chipLogos, endgameLogo, logo)
+  // The top fades to black behind the panel and score, so the park never fights them.
+  const fade = ctx.createLinearGradient(0, 0, 0, 900)
+  fade.addColorStop(0.55, 'rgba(10,10,11,1)')
+  fade.addColorStop(1, 'rgba(10,10,11,0)')
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, CARD_W, 900)
+  const panelBottom = drawWho(ctx, layout, assets.letters, assets.badge)
+  drawScore(ctx, layout, panelBottom + 54)
+  drawBottom(ctx, layout, assets.chipLogos, assets.endgameLogo, opts.footer)
 }
 
 /** The card's pictures; one that fails to load is left off the card instead of failing it. */
-export async function loadAssets(layout: Pick<CardLayout, 'stickers' | 'chips' | 'endgame'>) {
+export async function loadAssets(layout: Pick<CardLayout, 'stickers' | 'chips' | 'endgame' | 'badge'>) {
   const soft = <T,>(p: Promise<T>) => p.catch(() => null)
   const logoOf = (kind: CardLayout['chips'][number]['kind'], size: number, tilt: number) => soft(loadSvgImage(svgMarkup(createElement(Sticker, { kind, size, tilt }))))
-  const [stickers, chipLogos, endgameLogo, logo] = await Promise.all([
+  const [stickers, chipLogos, endgameLogo, badge, letters] = await Promise.all([
     Promise.all(layout.stickers.map((s) => logoOf(s.kind, 132, -6))),
     Promise.all(layout.chips.map((c, i) => logoOf(c.kind, CHIP, i % 2 ? 5 : -5))),
     layout.endgame.kind ? soft(loadSvgImage(svgMarkup(createElement(EndgameLogo, { kind: layout.endgame.kind, size: 102, tilt: -6 })))) : Promise.resolve(null),
-    soft(loadImage('/logo-volt.png')),
+    layout.badge ? soft(loadSvgImage(badgeSvg(layout.badge.id, BADGE))) : Promise.resolve(null),
+    Promise.all(LETTERS.map((l) => soft(loadImage(`/home/letter-${l}.png`)))),
   ])
-  return { stickers, chipLogos, endgameLogo, logo }
+  return { stickers, chipLogos, endgameLogo, badge, letters }
 }
 
 /** The hand-drawn park: dark ground, the play area dashed in volt, lakes in blue. */
@@ -98,20 +124,28 @@ function drawJail(ctx: CanvasRenderingContext2D, base: CardBase, jail: LatLng) {
   ctx.stroke()
 }
 
-/** A Kejar's route as a solid volt line; a Dikejar's as white dots joined by a dotted line. */
+/** A Kejar's route as a thick volt line with a dark edge; a Dikejar's as volt dots joined by a dotted line. */
 function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLayout['route']) {
   const pts = route.points.map(base.project)
   if (!pts.length) return
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.beginPath()
-  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+  const line = () => {
+    ctx.beginPath()
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+  }
   if (route.style === 'solid') {
-    ctx.lineWidth = 12
+    line()
+    ctx.lineWidth = 27
+    ctx.strokeStyle = BLACK
+    ctx.stroke()
+    line()
+    ctx.lineWidth = 13.5
     ctx.strokeStyle = VOLT
     ctx.stroke()
     return
   }
+  line()
   ctx.setLineDash([6, 21])
   ctx.lineWidth = 7.5
   ctx.strokeStyle = WHITE
@@ -119,8 +153,8 @@ function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLay
   ctx.setLineDash([])
   for (const p of pts) {
     ctx.beginPath()
-    ctx.arc(p.x, p.y, 13, 0, Math.PI * 2)
-    ctx.fillStyle = WHITE
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2)
+    ctx.fillStyle = VOLT
     ctx.fill()
     ctx.lineWidth = 6
     ctx.strokeStyle = BLACK
@@ -128,78 +162,272 @@ function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLay
   }
 }
 
-/** A power-up standing up above where it was claimed: a shadow on the ground, a stick in its rarity colour, the sticker. */
-function drawSticker(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, img: HTMLImageElement, colour: string) {
-  ctx.beginPath()
-  ctx.ellipse(at.x, at.y, 42, 16, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(0,0,0,.45)'
-  ctx.fill()
-  ctx.fillStyle = colour
-  ctx.fillRect(at.x - 3, at.y - 138, 6, 138)
-  ctx.drawImage(img, at.x - 66, at.y - 138 - 120, 132, 132)
+/** The sticker darkened, for the standee's thickness behind its face (null where the phone can't). */
+function darkened(img: Img): HTMLCanvasElement | null {
+  const c = document.createElement('canvas')
+  c.width = img.width || 132
+  c.height = img.height || 132
+  const t = c.getContext('2d')
+  if (!t) return null
+  t.drawImage(img, 0, 0, c.width, c.height)
+  t.globalCompositeOperation = 'source-atop'
+  t.fillStyle = 'rgba(10,10,11,.68)'
+  t.fillRect(0, 0, c.width, c.height)
+  return c
 }
 
-/** The caption tag and the comic result panel, top left, both slightly tilted. */
-function drawTop(ctx: CanvasRenderingContext2D, layout: CardLayout) {
-  // Caption tag: white, thick black border.
-  ctx.save()
-  ctx.translate(42, 60)
-  ctx.rotate((-2 * Math.PI) / 180)
-  ctx.font = font(39)
-  const capW = ctx.measureText(layout.caption).width + 48
-  ctx.fillStyle = WHITE
-  ctx.fillRect(0, 0, capW, 66)
-  ctx.lineWidth = 7.5
-  ctx.strokeStyle = BLACK
-  ctx.strokeRect(0, 0, capW, 66)
-  ctx.fillStyle = BLACK
-  ctx.textBaseline = 'middle'
-  ctx.fillText(layout.caption, 24, 36)
-  ctx.restore()
+/**
+ * A power-up standing up where it was claimed, as a 3D standee: a stacked puck in its rarity colour with a soft
+ * shadow, a shaded pole, and the sticker with visible thickness (its darkened edge drawn behind the face).
+ */
+function drawStandee(ctx: CanvasRenderingContext2D, at: { x: number; y: number }, img: Img, colour: string) {
+  ctx.beginPath()
+  ctx.ellipse(at.x, at.y + 6, 66, 24, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(0,0,0,.5)'
+  ctx.fill()
+  for (let k = 0; k < 4; k++) {
+    ctx.beginPath()
+    ctx.ellipse(at.x, at.y - k * 4.5, 45, 16.5, 0, 0, Math.PI * 2)
+    ctx.fillStyle = k === 3 ? colour : '#2a2a2e'
+    ctx.fill()
+    ctx.lineWidth = 4.5
+    ctx.strokeStyle = BLACK
+    ctx.stroke()
+  }
+  const pole = ctx.createLinearGradient(at.x - 7.5, 0, at.x + 7.5, 0)
+  pole.addColorStop(0, '#8a8a90')
+  pole.addColorStop(0.45, WHITE)
+  pole.addColorStop(1, '#6a6a70')
+  ctx.fillStyle = pole
+  ctx.fillRect(at.x - 7.5, at.y - 108, 15, 96)
+  const top = at.y - 108 - 120
+  const edge = darkened(img)
+  if (edge) for (let k = 6; k >= 1; k--) ctx.drawImage(edge, at.x - 66 + k * 4, top - k * 1.5, 132, 132)
+  ctx.drawImage(img, at.x - 66, top, 132, 132)
+}
 
-  // Result panel: the comic panel look (black border, white outline, halftone, hard shadow).
+/** Light or dark halftone dots on a 21 px grid. */
+function halftone(ctx: CanvasRenderingContext2D, colour: string): CanvasPattern | null {
+  const tile = document.createElement('canvas')
+  tile.width = 21
+  tile.height = 21
+  const t = tile.getContext('2d')
+  if (!t) return null
+  t.fillStyle = colour
+  t.beginPath()
+  t.arc(3.5, 3.5, 3.6, 0, Math.PI * 2)
+  t.fill()
+  return ctx.createPattern(tile, 'repeat')
+}
+
+/** The wordmark (the role reveal's letters plus the hand-drawn j) in one colour, `w` wide, top-left at (x, y). */
+function drawWordmark(ctx: CanvasRenderingContext2D, letters: (Img | null)[], colour: string, x: number, y: number, w: number) {
+  const h = w * (543 / 900)
+  const tint = document.createElement('canvas')
+  tint.width = Math.round(w)
+  tint.height = Math.round(h)
+  const t = tint.getContext('2d')
+  if (t) {
+    for (const l of letters) if (l) t.drawImage(l, 0, 0, w, h)
+    t.globalCompositeOperation = 'source-in'
+    t.fillStyle = colour
+    t.fillRect(0, 0, w, h)
+    ctx.drawImage(tint, x, y, w, h)
+  }
+  if (typeof Path2D === 'undefined') return
   ctx.save()
-  ctx.translate(48, 170)
-  ctx.rotate((-2.5 * Math.PI) / 180)
-  ctx.font = font(132)
-  const bigW = ctx.measureText(layout.big).width
-  ctx.font = font(45)
-  const lineW = layout.line ? ctx.measureText(layout.line).width : 0
-  const w = Math.min(CARD_W - 120, Math.max(bigW, lineW) + 72)
-  const h = layout.line ? 230 : 170
-  ctx.fillStyle = BLACK
-  ctx.fillRect(12, 15, w, h)
-  ctx.fillStyle = WHITE
-  ctx.fillRect(-7.5, -7.5, w + 15, h + 15)
-  ctx.fillStyle = layout.panel.fill
+  ctx.translate(x + J.left * w, y + J.top * h)
+  ctx.scale((J.w * w) / 326, (J.h * h) / 519)
+  ctx.strokeStyle = colour
+  ctx.lineWidth = 36
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.ellipse(190, 61, 59, 40, 0, 0, Math.PI * 2)
+  ctx.stroke()
+  for (const d of J_PATHS) ctx.stroke(new Path2D(d))
+  ctx.restore()
+}
+
+/** "You played as": the big comic panel, with the badge stuck on its top-right corner. Returns the panel's bottom. */
+function drawWho(ctx: CanvasRenderingContext2D, layout: CardLayout, letters: (Img | null)[], badge: Img | null): number {
+  const c = palette(layout.who.side)
+  const runner = layout.who.side === 'runner'
+  const x = 42
+  const y = 90
+  const w = CARD_W - 42 - 72
+  const markW = layout.badge ? (runner ? 366 : 450) : runner ? 480 : 600
+  const markH = markW * (543 / 900)
+  const h = 36 + 48 + 18 + markH + 18 + 78 + 36
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rad(-2))
+  ctx.fillStyle = c.shadow
+  ctx.fillRect(21, 21, w, h)
+  ctx.fillStyle = runner ? BLACK : VOLT
+  ctx.fillRect(-9, -9, w + 18, h + 18)
+  ctx.fillStyle = c.panel
   ctx.fillRect(0, 0, w, h)
-  const dots = halftone(ctx)
+  const dots = halftone(ctx, c.dots)
   if (dots) {
     ctx.fillStyle = dots
     ctx.fillRect(0, 0, w, h)
   }
   ctx.lineWidth = 9
-  ctx.strokeStyle = BLACK
+  ctx.strokeStyle = c.border
   ctx.strokeRect(0, 0, w, h)
-  ctx.fillStyle = layout.panel.ink
-  ctx.textBaseline = 'alphabetic'
-  ctx.font = font(132)
-  ctx.fillText(layout.big, 36, 132, w - 72)
-  if (layout.line) {
-    ctx.font = font(45)
-    ctx.fillText(layout.line, 36, 196, w - 72)
+  ctx.textBaseline = 'top'
+  ctx.globalAlpha = 0.75
+  ctx.fillStyle = c.text
+  ctx.font = font(48)
+  ctx.fillText('you played as', 42, 36)
+  ctx.globalAlpha = 1
+  // "di" in front of the wordmark for Dikejar, the same size as the letters.
+  let mx = 42
+  if (runner) {
+    ctx.fillStyle = c.ink
+    ctx.font = font(markH * 0.95)
+    ctx.textBaseline = 'bottom'
+    ctx.fillText('di', mx, 36 + 48 + 18 + markH)
+    mx += ctx.measureText('di').width + 6
   }
+  drawWordmark(ctx, letters, c.ink, mx, 36 + 48 + 18, markW)
+  // The tag pill, then the name.
+  let nx = 42
+  const ny = 36 + 48 + 18 + markH + 18
+  ctx.textBaseline = 'top'
+  ctx.font = font(72)
+  if (layout.who.tag) {
+    const tw = ctx.measureText(layout.who.tag).width + 48
+    ctx.save()
+    ctx.translate(nx, ny)
+    ctx.rotate(rad(-3))
+    ctx.fillStyle = c.pill
+    ctx.fillRect(0, 0, tw, 78)
+    ctx.fillStyle = c.pillInk
+    ctx.fillText(layout.who.tag, 24, 4)
+    ctx.restore()
+    nx += tw + 24
+  }
+  ctx.fillStyle = c.text
+  ctx.fillText(layout.who.name, nx, ny + 4)
+  ctx.restore()
+
+  if (layout.badge) {
+    const bx = x + w + 90 - 156 * 3 + (156 * 3 - BADGE) / 2
+    const by = y - 144
+    ctx.save()
+    ctx.translate(bx + BADGE / 2, by + BADGE / 2)
+    ctx.rotate(rad(7))
+    if (badge) ctx.drawImage(badge, -BADGE / 2, -BADGE / 2, BADGE, BADGE)
+    ctx.restore()
+    drawTape(ctx, layout.badge, bx + BADGE / 2, by + BADGE + 6)
+  }
+  return y + h
+}
+
+/** The badge's label: outlined yellow, white rim, hard black shadow, turned −3°, centred under the logo. */
+function drawTape(ctx: CanvasRenderingContext2D, badge: NonNullable<CardLayout['badge']>, cx: number, top: number) {
+  ctx.save()
+  ctx.font = font(54)
+  const tw = ctx.measureText(badge.title).width
+  ctx.font = font(33)
+  const dw = Math.min(ctx.measureText(badge.detail).width, 480)
+  const w = Math.max(tw, dw) + 72
+  const h = 54 + 33 + 36
+  // Kept inside the card: a long title pulls the label left rather than off the edge.
+  ctx.translate(Math.min(cx, CARD_W - 30 - w / 2), top)
+  ctx.rotate(rad(-3))
+  ctx.fillStyle = BLACK
+  ctx.fillRect(-w / 2 + 15, 15, w + 9, h + 9)
+  ctx.fillStyle = WHITE
+  ctx.fillRect(-w / 2 - 9, -9, w + 18, h + 18)
+  ctx.fillStyle = TAPE
+  ctx.fillRect(-w / 2, 0, w, h)
+  ctx.lineWidth = 9
+  ctx.strokeStyle = BLACK
+  ctx.strokeRect(-w / 2, 0, w, h)
+  ctx.fillStyle = BLACK
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  ctx.font = font(54)
+  ctx.fillText(badge.title, 0, 12)
+  ctx.font = font(33)
+  ctx.fillText(badge.detail, 0, 12 + 60, 480)
   ctx.restore()
 }
 
-/** The bottom: a fade to black, the endgame line, the power-up logos, the Kejar logo and the handle. */
-function drawBottom(
-  ctx: CanvasRenderingContext2D,
-  layout: CardLayout,
-  chipLogos: (HTMLImageElement | null)[],
-  endgameLogo: HTMLImageElement | null,
-  logo: HTMLImageElement | null,
-) {
+/** The score: the big number in a 28-point POW burst, the other two as tilted tags beside it. */
+function drawScore(ctx: CanvasRenderingContext2D, layout: CardLayout, top: number) {
+  const c = palette(layout.who.side)
+  const bw = 450
+  const bh = 372
+  const [value, label] = layout.score.hero
+  ctx.save()
+  ctx.translate(36 + bw / 2, top + bh / 2)
+  ctx.rotate(rad(-5))
+  const burst = (dx: number, dy: number) => {
+    ctx.beginPath()
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2
+      const r = i % 2 ? 0.4 : 0.5
+      const px = Math.cos(a) * r * bw + dx
+      const py = Math.sin(a) * r * bh + dy
+      if (i) ctx.lineTo(px, py)
+      else ctx.moveTo(px, py)
+    }
+    ctx.closePath()
+  }
+  burst(12, 15)
+  ctx.fillStyle = c.burstShadow
+  ctx.fill()
+  burst(0, 0)
+  ctx.fillStyle = c.burst
+  ctx.fill()
+  ctx.lineWidth = 7.5
+  ctx.strokeStyle = c.burstRim
+  ctx.stroke()
+  ctx.fillStyle = c.burstInk
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.font = font(value.length > 4 ? 90 : 120)
+  ctx.fillText(value, 0, 24, bw * 0.7)
+  ctx.font = font(45)
+  ctx.fillText(label, 0, 84)
+  ctx.restore()
+
+  const tx = 36 + bw + 36
+  const tw = CARD_W - 60 - tx
+  layout.score.tags.forEach(([v, l], i) => {
+    const ty = top + 54 + i * 156
+    ctx.save()
+    ctx.translate(tx, ty)
+    ctx.rotate(rad(i % 2 ? -2 : 2))
+    ctx.fillStyle = c.tagShadow
+    ctx.fillRect(12, 12, tw, 114)
+    ctx.fillStyle = c.tag
+    ctx.fillRect(0, 0, tw, 114)
+    const dots = halftone(ctx, c.dots)
+    if (dots) {
+      ctx.fillStyle = dots
+      ctx.fillRect(0, 0, tw, 114)
+    }
+    ctx.lineWidth = 7.5
+    ctx.strokeStyle = c.tagBorder
+    ctx.strokeRect(0, 0, tw, 114)
+    ctx.fillStyle = c.tagInk
+    ctx.textBaseline = 'alphabetic'
+    ctx.font = font(v.length > 4 ? 66 : 84)
+    ctx.fillText(v, 30, 84)
+    const vw = ctx.measureText(v).width
+    ctx.font = font(42)
+    ctx.fillText(l, 30 + vw + 24, 84)
+    ctx.restore()
+  })
+}
+
+/** The bottom: a fade to black, the endgame line, the power-up logos, and the footer on the saved copy only. */
+function drawBottom(ctx: CanvasRenderingContext2D, layout: CardLayout, chipLogos: (Img | null)[], endgameLogo: Img | null, footer: boolean) {
   // Lay out the power-up logos first (rows, bottom up), so the fade starts above them. A logo that failed to load is left out.
   const perRow = Math.floor((CARD_W - 84 + CHIP_GAP) / (CHIP + CHIP_GAP))
   const shown = layout.chips.flatMap((c, i) => (chipLogos[i] ? [{ ...c, img: chipLogos[i]! }] : []))
@@ -207,8 +435,8 @@ function drawBottom(
   const ROW_H = CHIP + 30
   const footY = CARD_H - 42 - 60
   const chipsTop = footY - 30 - rows.length * ROW_H
-  const endY = chipsTop - 120
-  const fadeTop = endY - 160
+  const endY = chipsTop - 90
+  const fadeTop = endY - 200
   const fade = ctx.createLinearGradient(0, fadeTop, 0, fadeTop + 240)
   fade.addColorStop(0, 'rgba(10,10,11,0)')
   fade.addColorStop(1, 'rgba(10,10,11,.92)')
@@ -216,6 +444,7 @@ function drawBottom(
   ctx.fillRect(0, fadeTop, CARD_W, CARD_H - fadeTop)
 
   // Endgame line.
+  ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.font = font(45)
   ctx.fillStyle = WHITE
@@ -240,15 +469,21 @@ function drawBottom(
     y += ROW_H
   }
 
-  // Footer: logo left, handle right.
-  if (logo) {
-    const h = 60
-    ctx.drawImage(logo, 42, footY, (logo.width / logo.height) * h, h)
-  }
-  ctx.font = font(51)
+  if (!footer) return
+  // Footer: the park on the left, the handle on the right (@play. in white, kejar in volt).
+  ctx.textBaseline = 'middle'
+  ctx.globalAlpha = 0.55
+  ctx.font = font(36)
   ctx.fillStyle = WHITE
+  ctx.fillText(layout.footer.park, 42, footY + 32, 520)
+  ctx.globalAlpha = 1
+  ctx.font = font(54)
+  const brandW = ctx.measureText(layout.footer.handle.brand).width
   ctx.textAlign = 'right'
-  ctx.fillText(layout.handle, CARD_W - 42, footY + 32)
+  ctx.fillStyle = VOLT
+  ctx.fillText(layout.footer.handle.brand, CARD_W - 42, footY + 32)
+  ctx.fillStyle = WHITE
+  ctx.fillText(layout.footer.handle.lead, CARD_W - 42 - brandW, footY + 32)
   ctx.textAlign = 'left'
 }
 
@@ -260,18 +495,4 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r)
   ctx.arcTo(x, y, x + w, y, r)
   ctx.closePath()
-}
-
-/** The comic panels' halftone: small dark dots on a 21 px grid. */
-function halftone(ctx: CanvasRenderingContext2D): CanvasPattern | null {
-  const tile = document.createElement('canvas')
-  tile.width = 21
-  tile.height = 21
-  const t = tile.getContext('2d')
-  if (!t) return null
-  t.fillStyle = 'rgba(0,0,0,.22)'
-  t.beginPath()
-  t.arc(3.5, 3.5, 3.3, 0, Math.PI * 2)
-  t.fill()
-  return ctx.createPattern(tile, 'repeat')
 }
