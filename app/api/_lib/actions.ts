@@ -820,6 +820,7 @@ async function arrestToPenjara(ctx: Ctx, game: Game, runner: Player, a: Arrest, 
   const cause = why === 'revoked' || a.route === 'catch' ? 'revoked' : a.route === 'hijau' ? 'hijau' : a.route === 'banjir' ? 'banjir' : 'no-show'
   const extra = cause === 'hijau' || cause === 'banjir' ? { arrest: true } : cause === 'no-show' ? data : {}
   if (await store.catchRunner(runner.id, null)) {
+    await dropFromWoki(ctx, game, runner.id)
     if (why === 'revoked') await notify(ctx, game, runner, 'Penjara', BAIL_REVOKED)
     await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: runner.id, data: { who: who(runner), cause, ...extra } })
   }
@@ -1204,7 +1205,7 @@ const wokiJoin: Action = async (ctx, body) => {
   if (!mid || mid.length > 8) throw new ActionError(400, 'Bad session description')
   const sessionId = await voice.newSession()
   const answer = await voice.publish(sessionId, offer, mid, me.id)
-  await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid })
+  await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid, joinedAt: ctx.now })
   return { answer }
 }
 
@@ -1213,13 +1214,16 @@ const wokiPull: Action = async (ctx, body) => {
   const members = game.woki!.members
   const mine = members[me.id]
   if (!mine) throw new ActionError(409, 'Join Woki Toki first')
-  // Whatever the phone asks for, it gets only the other joined Dikejar who are free right now.
+  // The phone names who it hasn't heard yet (so no one is pulled twice); it gets only those who are joined and free.
+  const asked = new Set((Array.isArray(body.ids) ? body.ids : []).slice(0, 20).map(str))
   const free = new Set((await ctx.store.players(game.id)).filter(wokiEligible).map((p) => p.id))
   const tracks = Object.entries(members)
-    .filter(([id]) => id !== me.id && free.has(id))
+    .filter(([id]) => id !== me.id && asked.has(id) && free.has(id))
     .map(([, m]) => ({ sessionId: m.sessionId, trackName: m.trackName }))
   if (!tracks.length) return { offer: null, mids: {} }
-  return voice.pull(mine.sessionId, tracks)
+  const pulled = await voice.pull(mine.sessionId, tracks)
+  await ctx.store.setWokiMember(game.id, me.id, { ...mine, pulled: [...(mine.pulled ?? []), ...Object.values(pulled.mids)] })
+  return pulled
 }
 
 const wokiAnswer: Action = async (ctx, body) => {
@@ -1236,7 +1240,7 @@ async function dropFromWoki(ctx: Ctx, game: Game, playerId: string): Promise<voi
   if (!member) return
   await ctx.store.setWokiMember(game.id, playerId, null)
   try {
-    await ctx.voice?.close(member.sessionId, member.mid ? [member.mid] : [])
+    await ctx.voice?.close(member.sessionId, [...(member.mid ? [member.mid] : []), ...(member.pulled ?? [])])
   } catch (e) {
     console.error('[woki] could not close a dropped track', e)
   }
@@ -1277,6 +1281,12 @@ const state: Action = async (ctx, body) => {
     game = { ...game, woki: null }
   }
   const players = await ctx.store.players(game.id)
+  // Anyone on the channel who is no longer free, by whatever route, is dropped on the next look.
+  for (const id of Object.keys(game.woki?.members ?? {})) {
+    const p = players.find((x) => x.id === id)
+    if (!p || !wokiEligible(p)) await dropFromWoki(ctx, game, id)
+  }
+  if (game.woki) game = (await loadGame(ctx, body, { cancelled: 'allow' })) as Game
   if (me.id !== 'host') me = players.find((p) => p.id === me.id) ?? me
   const events = await ctx.store.events(game.id)
   const pings = await ctx.store.pings(game.id)
@@ -2867,6 +2877,9 @@ const pause: Action = async (ctx, body) => {
   const phase = phaseAt((await loadGame(ctx, body)) as Game, ctx.now).phase
   if (phase !== 'hiding' && phase !== 'chasing') throw new ActionError(409, 'The game is not running')
   if (!(await ctx.store.pauseGame(game.id))) return { ok: false }
+  // A pause hangs every phone up: the channel is emptied so a rejoin after resume starts clean (no dead sessions).
+  const paused = (await loadGame(ctx, body)) as Game
+  for (const id of Object.keys(paused.woki?.members ?? {})) await dropFromWoki(ctx, paused, id)
   await ctx.store.addEvent({ game_id: game.id, type: 'paused', actor_id: marshal?.id ?? null, target_id: null, data: {} })
   return { ok: true }
 }

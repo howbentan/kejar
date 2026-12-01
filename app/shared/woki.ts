@@ -13,11 +13,17 @@ export interface WokiState {
   members: Record<string, WokiMember>
 }
 
-/** A joined player: their Cloudflare session, their mic track's name, and its mid (to close it). */
+/**
+ * A joined player: their Cloudflare session, their mic track's name and its mid (to close it), when they joined (a
+ * rejoin gets a new stamp, so the crew pull them again), and the mids of the crew's tracks they pulled (closed with
+ * theirs when they're dropped).
+ */
 export interface WokiMember {
   sessionId: string
   trackName: string
   mid?: string
+  joinedAt?: number
+  pulled?: string[]
 }
 
 /** On the channel: a runner who is free right now (house arrest counts as free). */

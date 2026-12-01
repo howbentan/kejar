@@ -7630,7 +7630,7 @@ describe('Woki actions', () => {
     expect(calls).toContainEqual(['publish', 's1', 'my-offer', '0', g.aina.playerId])
     await join(g, g.hafiz.token)
     calls = []
-    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token, ids: ['anyone'] })).toEqual({ offer: 'sfu-offer', mids: { x: '1' } })
+    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token, ids: [g.aina.playerId] })).toEqual({ offer: 'sfu-offer', mids: { x: '1' } })
     expect(calls).toEqual([['pull', 's2', [{ sessionId: 's1', trackName: g.aina.playerId }]]])
     expect(await vrun('wokiAnswer', { code: g.code, token: g.hafiz.token, answer: 'hafiz-answer' })).toEqual({ ok: true })
     expect(calls.at(-1)).toEqual(['renegotiate', 's2', 'hafiz-answer'])
@@ -7673,6 +7673,93 @@ describe('Woki actions', () => {
     calls = []
     expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token })).toEqual({ offer: null, mids: {} })
     expect(calls).toEqual([])
+  })
+})
+
+describe('Woki actions after review', () => {
+  type Call = [string, ...unknown[]]
+  let calls: Call[]
+  let n = 0
+  const voice = {
+    newSession: async () => (calls.push(['newSession']), `s${++n}`),
+    publish: async (...a: unknown[]) => (calls.push(['publish', ...a]), 'answer-sdp'),
+    pull: async (...a: unknown[]) => (calls.push(['pull', ...a]), { offer: 'sfu-offer', mids: { x: '1' } }),
+    renegotiate: async (...a: unknown[]) => void calls.push(['renegotiate', ...a]),
+    close: async (...a: unknown[]) => void calls.push(['close', ...a]),
+    iceServers: async () => [],
+  }
+  const vrun = <T = any>(action: string, body: object) =>
+    actions[action as ActionName]({ store, now, rng: seeded(1), voice, push: async () => {} }, body) as Promise<T>
+  async function open() {
+    calls = []
+    n = 0
+    const g = await readyGame({ mode: 'full' })
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 8 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    const gameId = (await store.gameByCode(g.code))!.id
+    const card = await store.addPowerUp({ game_id: gameId, player_id: g.aina.playerId, kind: 'woki', station: 1 })
+    await vrun('usePowerup', { code: g.code, token: g.aina.token, powerupId: card.id })
+    calls = []
+    return { ...g, gameId }
+  }
+  const join = (g: { code: string }, token: string) => vrun('wokiJoin', { code: g.code, token, offer: 'my-offer', mid: '0' })
+  const stampOf = async (g: { code: string; aina: { token: string } }, id: string) =>
+    (await vrun<View>('state', { code: g.code, token: g.aina.token })).woki!.members.find((m) => m.id === id)!.stamp
+
+  it('pulls only the Dikejar the phone asks for, so one already heard is never pulled twice', async () => {
+    const g = await open()
+    await join(g, g.aina.token)
+    await join(g, g.hafiz.token)
+    calls = []
+    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token, ids: ['someone-else'] })).toEqual({ offer: null, mids: {} })
+    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token, ids: [] })).toEqual({ offer: null, mids: {} })
+    expect(calls).toEqual([])
+  })
+
+  it('a joined Dikejar carries a stamp that changes when they join again', async () => {
+    const g = await open()
+    await join(g, g.hafiz.token)
+    const first = await stampOf(g, g.hafiz.playerId)
+    expect(first).toEqual(expect.any(Number))
+    now += 5_000
+    await join(g, g.hafiz.token)
+    expect(await stampOf(g, g.hafiz.playerId)).not.toBe(first)
+  })
+
+  it('a pause empties the channel and closes every joined phone; nobody shows as on after resume', async () => {
+    const g = await open()
+    await join(g, g.aina.token)
+    await join(g, g.hafiz.token)
+    calls = []
+    await vrun('pause', { code: g.code, organiserToken: g.organiserToken })
+    expect((await store.gameByCode(g.code))!.woki!.members).toEqual({})
+    expect(calls).toContainEqual(['close', 's1', ['0']])
+    expect(calls).toContainEqual(['close', 's2', ['0']])
+    await vrun('resume', { code: g.code, organiserToken: g.organiserToken })
+    expect((await vrun<View>('state', { code: g.code, token: g.aina.token })).woki!.members.every((m) => !m.joined)).toBe(true)
+  })
+
+  it("a dropped Dikejar's pulled tracks are closed with their mic", async () => {
+    const g = await open()
+    await join(g, g.aina.token)
+    await join(g, g.hafiz.token)
+    await vrun('wokiPull', { code: g.code, token: g.aina.token, ids: [g.hafiz.playerId] })
+    calls = []
+    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: true } }])
+    await vrun('state', { code: g.code, token: g.hafiz.token })
+    expect(calls).toContainEqual(['close', 's1', ['0', '1']])
+  })
+
+  it('a Dikejar no longer free by any route (Penjara from house arrest, disqualified, removed) is dropped on the next look', async () => {
+    const g = await open()
+    await join(g, g.aina.token)
+    await join(g, g.hafiz.token)
+    calls = []
+    await store.updatePlayers([{ id: g.hafiz.playerId, patch: { disqualified_at: new Date(now).toISOString() } as never }])
+    await vrun('state', { code: g.code, token: g.aina.token })
+    expect(Object.keys((await store.gameByCode(g.code))!.woki!.members)).toEqual([g.aina.playerId])
+    expect(calls).toContainEqual(['close', 's2', ['0']])
   })
 })
 

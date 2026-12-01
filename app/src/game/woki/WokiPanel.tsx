@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { View } from '../../../shared/views.js'
 import Sticker from '../Sticker'
 import { useWoki } from './useWoki'
@@ -58,13 +59,23 @@ export default function WokiPanel({ code, meId, woki, paused }: { code: string; 
 
 /** Hold to talk: the pointer that pressed holds it; a lost pointer or a key release lets go. */
 function TalkButton({ onTalk, disabled }: { onTalk: (down: boolean) => void; disabled: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null)
   const set = (el: HTMLButtonElement, down: boolean) => {
     el.classList.toggle('down', down)
     el.textContent = down ? 'talking' : 'hold to talk'
     onTalk(down)
   }
+  // Leaving the app while holding lets go here too, so the button never reads "talking" with the mic off.
+  useEffect(() => {
+    const hidden = () => {
+      if (document.hidden && ref.current?.classList.contains('down')) set(ref.current, false)
+    }
+    document.addEventListener('visibilitychange', hidden)
+    return () => document.removeEventListener('visibilitychange', hidden)
+  })
   return (
     <button
+      ref={ref}
       type="button"
       className="woki-ptt"
       aria-label="Hold to talk"
@@ -76,6 +87,7 @@ function TalkButton({ onTalk, disabled }: { onTalk: (down: boolean) => void; dis
       }}
       onPointerUp={(e) => set(e.currentTarget, false)}
       onPointerCancel={(e) => set(e.currentTarget, false)}
+      onLostPointerCapture={(e) => set(e.currentTarget, false)}
       onKeyDown={(e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault()

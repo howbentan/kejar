@@ -339,7 +339,10 @@ describe('locationMode and Woki Toki', () => {
   it("a free Dikejar on an open Woki Toki sends location all the time (live dots for the crew); otherwise when open", () => {
     const runner = testView({ phase: 'chasing', me: { ...testView().me, role: 'runner', jailed: false } } as never)
     expect(locationMode(runner)).toBe('when-open')
-    expect(locationMode({ ...runner, woki: { endsAt: 1, members: [] } })).toBe('always')
+    expect(locationMode({ ...runner, woki: { endsAt: 1, members: [] } })).toBe('when-open')
+    const me = (joined: boolean) => ({ id: runner.me.id, name: 'Me', tag: null, joined })
+    expect(locationMode({ ...runner, woki: { endsAt: 1, members: [me(false)] } })).toBe('when-open')
+    expect(locationMode({ ...runner, woki: { endsAt: 1, members: [me(true)] } })).toBe('always')
     expect(locationMode({ ...runner, me: { ...runner.me, jailed: true }, woki: { endsAt: 1, members: [] } })).toBe('never')
   })
 })

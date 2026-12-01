@@ -31,8 +31,8 @@ export function locationMode(view: View | null): LocationMode {
   if (!view || view.phase === 'lobby' || view.phase === 'ended' || view.me.id === 'host' || view.me.removed_at) return 'never'
   if (view.me.role === 'chaser' || view.me.role === 'marshal') return 'always'
   if (view.me.jailed) return 'never'
-  // Woki Toki open: the crew's dots go live for each other (Kejar still only see Dikejar at pings).
-  return view.woki ? 'always' : 'when-open'
+  // On Woki Toki (joined, not just open): the crew's dots go live for each other (Kejar still only see Dikejar at pings).
+  return view.woki?.members.some((m) => m.id === view.me.id && m.joined) ? 'always' : 'when-open'
 }
 
 /**

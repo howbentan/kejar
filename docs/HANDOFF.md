@@ -251,12 +251,12 @@ Designed 2026-10-30 (motion design §6.5–§8.5, power-ups §5c): the marshal S
 Woki Toki (the epic Dikejar push-to-talk card) runs on Cloudflare Realtime. Until these are done it is simply never
 dealt, and everything else plays as before.
 
-1. **Cloudflare dashboard → Realtime → SFU:** create an application. Note its **App ID** and **App Secret**.
-2. **Cloudflare dashboard → Realtime → TURN:** create a TURN key. Note its **Key ID** and **API token**.
-3. **Vercel → the kejar project → Settings → Environment Variables** (Production and Preview), add:
+1. **Supabase → SQL editor:** run `supabase/migrations/0029_woki.sql` (the `woki` column and the `woki_member`
+   function). Do this first: with the env vars below set but no column, using the card fails.
+2. **Cloudflare dashboard → Realtime → SFU:** create an application. Note its **App ID** and **App Secret**.
+3. **Cloudflare dashboard → Realtime → TURN:** create a TURN key. Note its **Key ID** and **API token**.
+4. **Vercel → the kejar project → Settings → Environment Variables** (Production and Preview), add:
    `CF_REALTIME_APP_ID`, `CF_REALTIME_APP_SECRET`, `CF_TURN_KEY_ID`, `CF_TURN_KEY_TOKEN`. Then redeploy.
-4. **Supabase → SQL editor:** run `supabase/migrations/0029_woki.sql` (the `woki` column and the `woki_member`
-   function).
 5. Only games created **after** this get Woki Toki in the Dikejar deck (Full mode).
 
 Cost: Cloudflare's free tier is 1,000 GB a month; a 3-minute push-to-talk burst for ~10 phones is a few MB.

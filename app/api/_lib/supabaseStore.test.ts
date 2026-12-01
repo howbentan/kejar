@@ -351,6 +351,16 @@ describe('SupabaseStore legendaries: Super Ring and Mak Kau Hijau', () => {
     expect(rpcs[5]).toEqual({ fn: 'end_arrest', args: { p_player: 'p1', p_fired_at: NOW, p_waiting: true } })
   })
 
+  it('creating a game never names the woki column, so it works before migration 0029 has run', async () => {
+    let columns = ''
+    const db = {
+      from: () => ({ insert: () => ({ select: (c: string) => ((columns = c), { single: async () => ({ data: {}, error: null }) }) }) }),
+    } as unknown as SupabaseClient
+    await new SupabaseStore(db, () => 0).createGame({} as never)
+    expect(columns).not.toBe('')
+    expect(columns.split(', ')).not.toContain('woki')
+  })
+
   it('reads a player arrest back with the player columns', async () => {
     let columns = ''
     const db = {

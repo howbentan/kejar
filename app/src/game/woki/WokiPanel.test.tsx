@@ -45,7 +45,7 @@ class FakePC {
 }
 
 const mic = { enabled: true, stop: vi.fn(), kind: 'audio' } as unknown as MediaStreamTrack
-const woki = (members: { id: string; name: string; joined: boolean }[]): NonNullable<View['woki']> => ({
+const woki = (members: { id: string; name: string; joined: boolean; stamp?: number }[]): NonNullable<View['woki']> => ({
   endsAt: Date.now() + 120_000,
   members: members.map((m) => ({ ...m, tag: null })),
 })
@@ -132,5 +132,78 @@ describe('WokiPanel', () => {
     expect(screen.getByText('Hafiz')).not.toHaveClass('off')
     expect(screen.getByText('Wei')).toHaveClass('off')
     expect(screen.getByText('Wei').getAttribute('title')).toBe('not on yet')
+  })
+})
+
+describe('WokiPanel after review', () => {
+  const pulls = () => call.mock.calls.filter((c) => c[0] === 'wokiPull').map((c) => (c[1] as { ids: string[] }).ids)
+  async function on(members: Parameters<typeof woki>[0]) {
+    const r = render(<WokiPanel code="ABC234" meId="r1" woki={woki(members)} paused={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Join Woki Toki' }))
+    await screen.findByRole('button', { name: /hold to talk/i })
+    return r
+  }
+
+  it('asks only for the crewmate it has not heard yet', async () => {
+    const me = { ...ME, joined: true }
+    const r2 = { id: 'r2', name: 'Hafiz', joined: true, stamp: 1 }
+    const { rerender } = await on([me, r2])
+    await waitFor(() => expect(pulls()).toEqual([['r2']]))
+    rerender(<WokiPanel code="ABC234" meId="r1" woki={woki([me, r2, { id: 'r3', name: 'Wei', joined: true, stamp: 2 }])} paused={false} />)
+    await waitFor(() => expect(pulls()).toEqual([['r2'], ['r3']]))
+  })
+
+  it('a crewmate who joins again (a new stamp) is pulled again', async () => {
+    const me = { ...ME, joined: true }
+    const { rerender } = await on([me, { id: 'r2', name: 'Hafiz', joined: true, stamp: 1 }])
+    await waitFor(() => expect(pulls()).toEqual([['r2']]))
+    rerender(<WokiPanel code="ABC234" meId="r1" woki={woki([me, { id: 'r2', name: 'Hafiz', joined: true, stamp: 9 }])} paused={false} />)
+    await waitFor(() => expect(pulls()).toEqual([['r2'], ['r2']]))
+  })
+
+  it('the tap unlocks sound: an audio context made and resumed before anything waits, and incoming voices play through it', async () => {
+    const made: { resume: ReturnType<typeof vi.fn>; destination: object; connected: unknown[] }[] = []
+    class FakeCtx {
+      destination = { dest: true }
+      connected: unknown[] = []
+      resume = vi.fn(async () => undefined)
+      constructor() {
+        made.push(this)
+      }
+      createAnalyser() {
+        return { fftSize: 0, getFloatTimeDomainData() {} }
+      }
+      createMediaStreamSource() {
+        return { connect: (n: unknown) => (this.connected.push(n), n) }
+      }
+      async close() {}
+    }
+    const els: { muted: boolean }[] = []
+    vi.stubGlobal('AudioContext', FakeCtx)
+    vi.stubGlobal('MediaStream', class { tracks: unknown[]; constructor(t: unknown[]) { this.tracks = t } })
+    vi.stubGlobal('Audio', class { muted = false; autoplay = false; srcObject: unknown = null; constructor() { els.push(this) } play() { return Promise.resolve() } })
+    render(<WokiPanel code="ABC234" meId="r1" woki={woki([ME])} paused={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Join Woki Toki' }))
+    expect(made).toHaveLength(1)
+    expect(made[0].resume).toHaveBeenCalled()
+    await screen.findByRole('button', { name: /hold to talk/i })
+    act(() => FakePC.last.ontrack!({ transceiver: { mid: '1' }, track: {} }))
+    expect(made[0].connected).toContain(made[0].destination)
+    expect(els[0].muted).toBe(true)
+  })
+
+  it('lets go of the mic when the finger is lost or the phone leaves the app', async () => {
+    await on([ME])
+    const talk = screen.getByRole('button', { name: /hold to talk/i })
+    fireEvent.pointerDown(talk)
+    expect(mic.enabled).toBe(true)
+    fireEvent(talk, new Event('lostpointercapture', { bubbles: true }))
+    expect(mic.enabled).toBe(false)
+    fireEvent.pointerDown(talk)
+    expect(mic.enabled).toBe(true)
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(mic.enabled).toBe(false)
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   })
 })

@@ -212,7 +212,7 @@ export interface View {
   /** Every effect this player has running (two can run at once in Full). */
   activePowerUps: PowerUpKind[]
   /** Woki Toki's channel, for a free Dikejar while it is open: when it ends and every free Dikejar (joined or not). */
-  woki?: { endsAt: number; members: { id: string; name: string; tag: string | null; joined: boolean }[] } | null
+  woki?: { endsAt: number; members: { id: string; name: string; tag: string | null; joined: boolean; stamp?: number }[] } | null
   /**
    * What Settle could do, for a jailed runner holding an unused Dato Seri (jail design §4b, §4d); null for
    * everyone else. `options` are the other runners in Penjara; those who already used their one escape are
@@ -1153,7 +1153,7 @@ function wokiFor(i: ViewInput): View['woki'] {
   const joined = i.game.woki!.members
   return {
     endsAt: wokiEndsAt(i.game, i.now)!,
-    members: i.players.filter(wokiEligible).map((p) => ({ id: p.id, name: p.name, tag: p.tag_id === null ? null : `#${String(p.tag_id).padStart(2, '0')}`, joined: !!joined[p.id] })),
+    members: i.players.filter(wokiEligible).map((p) => ({ id: p.id, name: p.name, tag: p.tag_id === null ? null : `#${String(p.tag_id).padStart(2, '0')}`, joined: !!joined[p.id], stamp: joined[p.id]?.joinedAt })),
   }
 }
 
