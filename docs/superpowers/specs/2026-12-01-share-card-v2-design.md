@@ -131,8 +131,8 @@ Titles are fixed copy. The detail line can carry the player's number.
 | 1 | hang hebat | the endgame was Hang Hebat, you were the wanted runner, and the bounty was never caught | `wanted, never caught` | the Hang Hebat endgame logo |
 | 2 | power kaw kaw | you held Dato Seri and **used Settle** (finding it isn't enough) | `settled with dato seri` | the Settle doodle (`SettleDoodle.tsx`): the blue ID card with the RM100 note under it |
 | 3 | tak kena langsung | never out (caught or auto-jailed) during the whole chase, and not disqualified | `never caught, whole game` | stopwatch |
-| 4 | orang terakhir | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
-| 5 | general adnan | you completed a Penjara rescue (the 20 s hold), which frees everyone in Penjara | `freed everyone in penjara · N` | volt key |
+| 4 | general adnan | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
+| 5 | hero penjara | you completed a Penjara rescue (the 20 s hold), which frees everyone in Penjara | `freed everyone in penjara · N` | volt key |
 | 6 | lepas lokap | you were caught, freed, and still free at the whistle | `caught, freed, survived` | a volt padlock popped open, with a sparkle |
 | 7 | paus juta ringgit | you claimed Super Ring | `found super ring` | the Super Ring packet sticker with its colours swapped: an orange packet, purple rings |
 | 8 | skill issue | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
@@ -143,7 +143,7 @@ Titles are fixed copy. The detail line can carry the player's number.
 |---|---|---|---|---|
 | 1 | pemburu hebat | you caught Hang Hebat's wanted runner (the catch that claimed the bounty) | `caught hang hebat` | the Hang Hebat logo torn in half down a jagged line, the halves pulled apart, so the keris breaks too |
 | 2 | raja kejar | most catches of any Kejar, at least 1 (ties: each tied Kejar gets it) | `most catches · N` | crown |
-| 3a | hihihi | you claimed Pontianak (was Bomoh) | `found pontianak` | the pontianak, with small red "hi" marks around her |
+| 3a | hihihi | you claimed Pontianak (was Bomoh) | `found pontianak` | the pontianak, with small "hi" marks around her |
 | 3b | mak aku hijau | you claimed Mak Kau Hijau | `found mak kau hijau` | a mak cik in full green, skin included: tudung and baju kurung (no raised arm) |
 | 4 | tangkap pertama | the first catch of the game was yours | `first catch of the game` | an armband tag with a QR |
 | 5 | shade sedih | walked the furthest of any Kejar, at least 1 km | `furthest walked · N km` | a blue selipar |
@@ -159,7 +159,7 @@ Owner's calls in the mockup:
 
 My calls, written here so they can be checked:
 - **Each legendary has its own award** (owner, 2026-12-01): power kaw kaw (for using Settle), paus juta ringgit,
-  hihihi, mak aku hijau. General adnan (inspired by Leftenan Adnan) is the rescue badge. Power kaw kaw sits second on the Dikejar list, so a Settle shows even when the
+  hihihi, mak aku hijau. General adnan (inspired by Leftenan Adnan) is the last-Dikejar-standing badge. Power kaw kaw sits second on the Dikejar list, so a Settle shows even when the
   player was also freed or survived.
 - **shade sedih needs at least 1 km**, so a Kejar who stood still doesn't "win" walking.
 
@@ -191,12 +191,11 @@ Facts each badge needs, all from existing events:
 ## Bomoh becomes Pontianak (owner, 2026-12-01)
 
 Bomoh is renamed **Pontianak** because it was too close to religion. Its power stays the same: every Dikejar shows at
-the next 2 pings. Players see "Pontianak" everywhere, and the sticker becomes her drawing, a scary doodle in red,
-white and black:
-- long black hair over a white face, with dark eye sockets and glowing red eyes
-- a toothy grin with a blood drip
-- a torn white gown with red stains
-- arms reaching forward with red claws
+the next 2 pings. Players see "Pontianak" everywhere, and the sticker becomes her drawing (the first mockup):
+- long black hair
+- a pale face with small red eyes and one fang
+- a white flowing gown with sleeves hanging forward
+- a frangipani flower in her hair
 
 The internal id stays `bomoh`, so there's no migration. The rename itself is its own small change, outside this card's build.
 
@@ -206,9 +205,9 @@ The internal id stays `bomoh`, so there's no migration. The rename itself is its
   - "The wanted runner" is whoever holds the bounty at the whistle (the final holder if it passed on).
   - **pemburu hebat** goes to the Kejar whose catch claimed the bounty, including a Super Ring house-arrest catch they
     made. If an auto-jail claimed it (missed check-ins, banjir), nobody gets it.
-- **Outs for orang terakhir and tak kena langsung** are every out, as the results count them, including outs after the
+- **Outs for general adnan and tak kena langsung** are every out, as the results count them, including outs after the
   Hang Hebat reveal.
-  - **orang terakhir** needs every Dikejar to have gone out (a Kejar win by everyone out). A Kejar win by the bounty
+  - **general adnan** needs every Dikejar to have gone out (a Kejar win by everyone out). A Kejar win by the bounty
     alone doesn't award it.
 - **Catch counts.**
   - Every catch badge uses the same count as the card's own `catches`, which includes Super Ring house-arrest catches.
