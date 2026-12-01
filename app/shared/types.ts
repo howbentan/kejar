@@ -27,6 +27,8 @@ export interface Settings {
    * setting existed have no value, so readers must test `settings.chaserSnapshot === true`.
    */
   chaserSnapshot: boolean
+  /** Set at create, never by a client: the server had voice set up (Cloudflare Realtime), so Woki Toki is dealt. */
+  woki?: boolean
   /**
    * How many players the organiser expects: only sets the crew suggestion and the vest count (the printed kit is
    * always armbands #01–#40). Games stored before this setting existed have none, so readers default to 20.
@@ -164,6 +166,8 @@ export interface Game {
   hijau?: HijauRun | null
   /** The endgame rolled at start. Never sent to a client before `revealedAt` is set. Older games have none. */
   endgame?: EndgameState | null
+  /** Woki Toki's open voice channel (shared/woki.ts); null or absent when closed. */
+  woki?: import('./woki.js').WokiState | null
   /**
    * The organiser's packing list: `ticks` maps an item id to the label it was ticked under (the item un-ticks
    * itself if its label changes), and `placed` is which cards are taped up. Older games have none.
@@ -425,6 +429,8 @@ export type PowerUpKind =
   | 'combo'
   | 'toll'
   | 'ring'
+  /** Woki Toki (2026-12-01): the free Dikejar can talk by push-to-talk voice for 3 minutes. Epic, Dikejar, Full. */
+  | 'woki'
 
 export interface PowerUp {
   id: string

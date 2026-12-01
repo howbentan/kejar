@@ -15,6 +15,13 @@ import { clock } from './time'
 const WHITE = '#F5F5F3'
 const BLACK = '#0A0A0B'
 
+/** Woki Toki's channel (design 2026-12-01): open for the crew, with the time it has left. */
+export function wokiPanel(woki: View['woki'], now: number): ReactNode {
+  if (!woki) return null
+  const left = clock(Math.max(0, woki.endsAt - now))
+  return <ComicPanel key="woki" colour="#B47CFF" ink={BLACK} caption="woki toki" icon={<Sticker kind="woki" size={36} />} title="On the radio" line={`${left} left · hold to talk`} tag={left} label="Woki Toki is on" />
+}
+
 export function nearPanel(on: boolean): ReactNode {
   if (!on) return null
   return <ComicPanel key="near" colour="#E5484D" ink={BLACK} caption="within 100 m" icon={<BangIcon />} title="Kejar dekat!" line="Lari!" fx="speed" label="Kejar within 100 m" />

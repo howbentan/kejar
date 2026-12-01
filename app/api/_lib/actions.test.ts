@@ -7545,6 +7545,137 @@ describe("slip claims: scanning the slip in your side's Tupperware (Tupperware t
   })
 })
 
+describe('Woki Toki card', () => {
+  it('a game made where voice is set up deals Woki Toki; without it, never (and a client cannot switch it on)', async () => {
+    const organiserToken = await createOrganiser()
+    const voice = {} as never
+    const on = await actions.create({ store, now, push: async () => {}, rng: seeded(1), voice }, { arenaId: 'around-me', center: CENTER, settings: { mode: 'full' }, organiserToken })
+    expect((await store.gameByCode(on.code))!.settings.woki).toBe(true)
+    const off = await run('create', { arenaId: 'around-me', center: CENTER, settings: { mode: 'full', woki: true }, organiserToken })
+    expect((await store.gameByCode(off.code))!.settings.woki).toBe(false)
+    await run('setSettings', { code: off.code, organiserToken, settings: { woki: true } })
+    expect((await store.gameByCode(off.code))!.settings.woki).toBe(false)
+  })
+})
+
+describe('using Woki Toki', () => {
+  async function fullChase() {
+    const g = await readyGame({ mode: 'full' })
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 8 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    const gameId = (await store.gameByCode(g.code))!.id
+    const card = await store.addPowerUp({ game_id: gameId, player_id: g.aina.playerId, kind: 'woki', station: 1 })
+    pushes = []
+    return { ...g, gameId, card }
+  }
+
+  it("opens the crew's channel, tells the free Dikejar, and fills the slot while it runs", async () => {
+    const g = await fullChase()
+    expect(await run('usePowerup', { code: g.code, token: g.aina.token, powerupId: g.card.id })).toMatchObject({ ok: true, kind: 'woki' })
+    const game = (await store.gameByCode(g.code))!
+    expect(game.woki).toMatchObject({ members: {} })
+    const notices = pushes.filter((p) => (p.payload as { type: string }).type === 'notice')
+    expect(notices.map((p) => p.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/Aina', 'https://fcm.googleapis.com/fcm/send/Hafiz'])
+    expect(notices[0].payload).toMatchObject({ title: 'Woki Toki on', body: 'Open Kejar to talk.' })
+    const v = await run<View>('state', { code: g.code, token: g.aina.token })
+    expect(v.activePowerUps).toContain('woki')
+    expect(v.woki!.members.map((m) => m.name).sort()).toEqual(['Aina', 'Hafiz'])
+    expect((await run<View>('state', { code: g.code, token: g.ben.token })).woki).toBeNull()
+  })
+})
+
+describe('Woki actions', () => {
+  type Call = [string, ...unknown[]]
+  let calls: Call[]
+  const fakeVoice = () => {
+    let n = 0
+    return {
+      newSession: async () => (calls.push(['newSession']), `s${++n}`),
+      publish: async (...a: unknown[]) => (calls.push(['publish', ...a]), 'answer-sdp'),
+      pull: async (...a: unknown[]) => (calls.push(['pull', ...a]), { offer: 'sfu-offer', mids: { x: '1' } }),
+      renegotiate: async (...a: unknown[]) => void calls.push(['renegotiate', ...a]),
+      close: async (...a: unknown[]) => void calls.push(['close', ...a]),
+      iceServers: async (...a: unknown[]) => (calls.push(['iceServers', ...a]), [{ urls: ['stun:stun.cloudflare.com:3478'] }]),
+    }
+  }
+  let voice: ReturnType<typeof fakeVoice>
+  const vrun = <T = any>(action: string, body: object) =>
+    actions[action as ActionName]({ store, now, rng: seeded(1), voice, push: async () => {} }, body) as Promise<T>
+  const vrejects = async (p: Promise<unknown>, status: number) => {
+    await expect(p).rejects.toMatchObject({ status })
+  }
+
+  async function open() {
+    calls = []
+    voice = fakeVoice()
+    const g = await readyGame({ mode: 'full' })
+    const { inviteToken } = await run('createMarshalInvite', { code: g.code, organiserToken: g.organiserToken })
+    const siti = await run('redeemMarshalInvite', { code: g.code, inviteToken, name: 'Siti' })
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 8 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    const gameId = (await store.gameByCode(g.code))!.id
+    const card = await store.addPowerUp({ game_id: gameId, player_id: g.aina.playerId, kind: 'woki', station: 1 })
+    await vrun('usePowerup', { code: g.code, token: g.aina.token, powerupId: card.id })
+    calls = []
+    return { ...g, siti, gameId }
+  }
+  const join = (g: { code: string }, token: string) => vrun('wokiJoin', { code: g.code, token, offer: 'my-offer', mid: '0' })
+
+  it('a free Dikejar gets TURN servers, joins with their mic, and pulls only the other joined, free Dikejar', async () => {
+    const g = await open()
+    expect(await vrun('wokiIce', { code: g.code, token: g.aina.token })).toEqual({ iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }] })
+    expect(await join(g, g.aina.token)).toEqual({ answer: 'answer-sdp' })
+    expect(calls).toContainEqual(['publish', 's1', 'my-offer', '0', g.aina.playerId])
+    await join(g, g.hafiz.token)
+    calls = []
+    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token, ids: ['anyone'] })).toEqual({ offer: 'sfu-offer', mids: { x: '1' } })
+    expect(calls).toEqual([['pull', 's2', [{ sessionId: 's1', trackName: g.aina.playerId }]]])
+    expect(await vrun('wokiAnswer', { code: g.code, token: g.hafiz.token, answer: 'hafiz-answer' })).toEqual({ ok: true })
+    expect(calls.at(-1)).toEqual(['renegotiate', 's2', 'hafiz-answer'])
+  })
+
+  it('refuses a Kejar, a marshal, the organiser and a jailed Dikejar (403), with no Cloudflare call', async () => {
+    const g = await open()
+    for (const token of [g.ben.token, g.siti.token]) {
+      for (const a of ['wokiIce', 'wokiJoin', 'wokiPull', 'wokiAnswer']) await vrejects(vrun(a, { code: g.code, token, offer: 'o', mid: '0', answer: 'a' }), 403)
+    }
+    await vrejects(vrun('wokiIce', { code: g.code, organiserToken: g.organiserToken }), 403)
+    await store.updatePlayers([{ id: g.hafiz.playerId, patch: { jailed: true } }])
+    await vrejects(join(g, g.hafiz.token), 403)
+    expect(calls).toEqual([])
+  })
+
+  it('refuses once the channel has ended or while paused (409), with no Cloudflare call', async () => {
+    const g = await open()
+    await run('pause', { code: g.code, organiserToken: g.organiserToken })
+    await vrejects(vrun('wokiIce', { code: g.code, token: g.aina.token }), 409)
+    await run('resume', { code: g.code, organiserToken: g.organiserToken })
+    now += 4 * MIN
+    await vrejects(join(g, g.aina.token), 409)
+    expect(calls).toEqual([])
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    expect((await store.gameByCode(g.code))!.woki ?? null).toBeNull()
+  })
+
+  it('a Dikejar caught mid-channel is dropped and their track closed; their pull is then refused', async () => {
+    const g = await open()
+    await join(g, g.aina.token)
+    await join(g, g.hafiz.token)
+    calls = []
+    await run('location', { code: g.code, token: g.ben.token, lat: CENTER.lat, lng: CENTER.lng, accuracy_m: 5 })
+    await run('location', { code: g.code, token: g.aina.token, lat: CENTER.lat, lng: CENTER.lng, accuracy_m: 5 })
+    await actions.catch({ store, now, rng: seeded(1), voice, push: async () => {} }, { code: g.code, token: g.ben.token, tagQr: tagQr(7), lat: CENTER.lat, lng: CENTER.lng, accuracy_m: 5 })
+    expect(Object.keys((await store.gameByCode(g.code))!.woki!.members)).toEqual([g.hafiz.playerId])
+    expect(calls).toContainEqual(['close', 's1', ['0']])
+    await vrejects(vrun('wokiPull', { code: g.code, token: g.aina.token }), 403)
+    calls = []
+    expect(await vrun('wokiPull', { code: g.code, token: g.hafiz.token })).toEqual({ offer: null, mids: {} })
+    expect(calls).toEqual([])
+  })
+})
+
 describe('security follow-ups (2026-11-30)', () => {
   it('a player can send one report every 30 s; a second sooner is refused without alerting the marshals', async () => {
     const g = await safetyGame()

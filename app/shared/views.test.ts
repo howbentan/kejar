@@ -1595,3 +1595,14 @@ describe('Tupperware in the views (task 6)', () => {
     }
   })
 })
+
+describe('Woki Toki in the feed', () => {
+  it('Dikejar see who opened it; Kejar only that the Dikejar are on the radio', () => {
+    const e = event('used', T0 + 15 * MIN, { actor_id: 'r1', data: { kind: 'woki' } })
+    expect(view(aina, { events: [e] }).feed.find((f) => f.kind === 'used')!.text).toBe('Aina opened Woki Toki')
+    const k = view(chaser, { events: [e] }).feed.find((f) => f.kind === 'used')!
+    expect(k.text).toBe('The Dikejar are on the radio')
+    expect(k.who).toBeNull()
+  })
+})
+

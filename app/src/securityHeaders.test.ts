@@ -52,3 +52,11 @@ describe('Content Security Policy', () => {
     expect(p.get('style-src')).not.toContain('https://fonts.googleapis.com')
   })
 })
+
+describe('Permissions-Policy', () => {
+  it('lets the app itself use the camera (QR), location and microphone (Woki Toki), and nothing else use them', () => {
+    const config = JSON.parse(readFileSync(join(__dirname, '..', 'vercel.json'), 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] }
+    const all = config.headers.find((h) => h.source === '/(.*)')!.headers
+    expect(all.find((h) => h.key === 'Permissions-Policy')!.value).toBe('camera=(self), geolocation=(self), microphone=(self)')
+  })
+})

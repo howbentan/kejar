@@ -1,4 +1,5 @@
 import { distanceM, hash, offset } from './geo.js'
+import { WOKI_MS } from './woki.js'
 import { inPlayArea } from './playArea.js'
 import { BONUS_SEQ_BASE } from './clock.js'
 import { placedStash, type Arena, type BomohStash, type DatoStash, type HijauStash, type LatLng, type Phase, type Ping, type Player, type Position, type PowerUp, type PowerUpKind, type RingStash } from './types.js'
@@ -204,6 +205,8 @@ function usedRunning(u: PowerUp, powerUps: PowerUp[], pings: Ping[], now: number
     )
   // A twin still waiting to arm has a future armed time, so it counts as running.
   if (u.kind === 'shield') return u.consumed_at === null && now - (shieldArmedAt(u, powerUps) as number) < SHIELD_MS
+  // Woki Toki fills the slot for its 3 minutes (wall clock here; the channel itself follows the game clock).
+  if (u.kind === 'woki') return now - usedAt < WOKI_MS
   return u.kind === 'flare' ? !revealedAfter(true) : !revealedAfter(false)
 }
 

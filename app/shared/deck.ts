@@ -31,14 +31,16 @@ export type Rarity = 'common' | 'rare' | 'epic'
 export const RARITY: Record<Exclude<PowerUpKind, 'sike' | 'dato' | 'ring'>, Rarity> = {
   shield: 'common', cloak: 'common', decoy: 'common', flare: 'common', focus: 'common',
   cheese: 'rare', grab: 'rare', toll: 'rare',
-  toyol: 'epic', along: 'epic', combo: 'epic',
+  toyol: 'epic', along: 'epic', combo: 'epic', woki: 'epic',
 }
 
 /** Empty cards in every set of the deck, so they grow with the players like the rest. */
 export const SIKE_PER_SET = 2
 
-export function deckFor(mode: Mode, side: Side, sets: number): PowerUpKind[] {
-  return Array.from({ length: sets }, () => [...SET[mode][side], ...Array<PowerUpKind>(SIKE_PER_SET).fill('sike')]).flat()
+export function deckFor(mode: Mode, side: Side, sets: number, woki = false): PowerUpKind[] {
+  // Woki Toki: one per Full Dikejar set, only in a game made where voice is set up (settings.woki).
+  const extra: PowerUpKind[] = woki && mode === 'full' && side === 'runner' ? ['woki'] : []
+  return Array.from({ length: sets }, () => [...SET[mode][side], ...extra, ...Array<PowerUpKind>(SIKE_PER_SET).fill('sike')]).flat()
 }
 
 /**

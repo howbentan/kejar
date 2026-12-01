@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { cloudflareVoice } from './_lib/voice.js'
 import type { PushSubscription } from 'web-push'
 import { handle } from './_lib/handle.js'
 import { OSM_TIMEOUT_MS } from './_lib/osm.js'
@@ -17,6 +18,17 @@ function clientIp(req: VercelRequest): string | null {
 }
 
 /** POST /api/game { action, ...body } — the single entry point for every game action. */
+/** Woki Toki's voice, when all four Cloudflare settings are present; otherwise none (and Woki Toki isn't dealt). */
+function voiceFromEnv() {
+  const { CF_REALTIME_APP_ID: appId, CF_REALTIME_APP_SECRET: appSecret, CF_TURN_KEY_ID: turnKeyId, CF_TURN_KEY_TOKEN: turnToken } = process.env
+  if (!appId || !appSecret || !turnKeyId || !turnToken) return undefined
+  return cloudflareVoice({ appId, appSecret, turnKeyId, turnToken }, async (url, init) => {
+    const r = await fetch(url, { ...init, signal: AbortSignal.timeout(VOICE_TIMEOUT_MS) })
+    return r.json()
+  })
+}
+const VOICE_TIMEOUT_MS = 5000
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' })
   // @vercel/node parses a JSON body lazily, so reading req.body throws on a malformed one: that's the
@@ -55,6 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`)
           return r.json()
         },
+        voice: voiceFromEnv(),
       },
     })
   } catch (e) {

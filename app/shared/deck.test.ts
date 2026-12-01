@@ -102,3 +102,14 @@ describe('rarity, Sike and the deal', () => {
     expect(new Set([0, 0.4, 0.8].map((r) => backOf('sike', () => r)))).toEqual(new Set(['common', 'rare', 'epic']))
   })
 })
+
+describe('Woki Toki in the deck', () => {
+  const wokis = (d: string[]) => d.filter((k) => k === 'woki').length
+  it('one per Full Dikejar set, only when voice is set up, never for Kejar or in Core', () => {
+    expect(wokis(deckFor('full', 'runner', 2, true))).toBe(2)
+    expect(wokis(deckFor('full', 'runner', 2))).toBe(0)
+    expect(wokis(deckFor('full', 'chaser', 2, true))).toBe(0)
+    expect(wokis(deckFor('core', 'runner', 2, true))).toBe(0)
+  })
+  it('is epic', () => expect(RARITY.woki).toBe('epic'))
+})

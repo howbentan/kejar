@@ -38,6 +38,8 @@ import { latestAtOrBefore, snapshotWindow, viewFor, type SnapshotInput } from '.
 import { distanceM } from '../../shared/geo.js'
 import { secretSeed } from '../../shared/seed.js'
 import { shareCardData } from '../../shared/shareCard.js'
+import type { VoiceClient } from './voice.js'
+import { wokiAfterUse, wokiEligible, wokiEndsAt, wokiLive } from '../../shared/woki.js'
 import { buildPlayArea, distanceOutsidePlayArea, inPlayArea, ringAreaHa } from '../../shared/playArea.js'
 import { MARSHAL_INVITE_TTL_MS, ORGANISER_INVITE_TTL_MS, PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
@@ -62,6 +64,8 @@ export interface Ctx {
   rng: () => number
   /** For the OpenStreetMap lookups (Plan 4b). */
   fetchJson?: FetchJson
+  /** Cloudflare Realtime voice for Woki Toki; undefined where it isn't set up. */
+  voice?: VoiceClient
 }
 
 type Body = Record<string, unknown>
@@ -766,7 +770,11 @@ async function jailOrArrest(
 ): Promise<'jailed' | 'arrested' | null> {
   const { store, now } = ctx
   const ring = (await store.powerUps(game.id)).find((u) => u.player_id === runner.id && u.kind === 'ring' && u.used_at === null && !u.taken_at)
-  if (!ring) return (await store.catchRunner(runner.id, by?.id ?? null)) ? 'jailed' : null
+  if (!ring) {
+    if (!(await store.catchRunner(runner.id, by?.id ?? null))) return null
+    await dropFromWoki(ctx, game, runner.id)
+    return 'jailed'
+  }
   // Someone else's call won the card a moment ago: it is firing there, so this one does nothing.
   if (!(await store.markUsed(ring.id))) return null
   const firedAt = iso(now)
@@ -975,7 +983,8 @@ const create: Action = async (ctx, body) => {
   }
   // A new game has no planned start yet; the organiser sets one in the lobby (setStartTime).
   // The app picks one legendary per side here (new power-ups design §6.1), before anything else draws from rng.
-  const settings = { ...settingsFrom(body.settings, ctx.rng, true), startsAt: null }
+  // Woki Toki is dealt only where voice is set up; whatever a client sends for it is ignored.
+  const settings = { ...settingsFrom(body.settings, ctx.rng, true), startsAt: null, woki: !!ctx.voice }
   let code = newGameCode(ctx.rng)
   while (await ctx.store.gameByCode(code)) code = newGameCode(ctx.rng)
   await ctx.store.createGame({
@@ -1165,6 +1174,74 @@ const shareCard: Action = async (ctx, body) => {
   return shareCardData({ game, players, events, powerUps, track, meId: me.id })
 }
 
+/**
+ * Woki Toki's voice steps (design 2026-12-01). Only a free Dikejar, while the channel is open, gets anything; the
+ * server alone decides whose tracks a phone may pull, and the Cloudflare secret never leaves it.
+ */
+async function wokiCaller(ctx: Ctx, body: Body): Promise<{ game: GameRow; me: Player; voice: VoiceClient }> {
+  const game = await loadGame(ctx, body)
+  if (!body.token) throw new ActionError(403, 'Only free Dikejar can use Woki Toki')
+  const me = await requirePlayer(ctx, game, body)
+  if (!wokiEligible(me)) throw new ActionError(403, 'Only free Dikejar can use Woki Toki')
+  if (!ctx.voice || !wokiLive(game, ctx.now)) throw new ActionError(409, 'Woki Toki is off')
+  return { game, me, voice: ctx.voice }
+}
+const sdp = (v: unknown): string => {
+  const s = str(v)
+  if (!s || s.length > 20_000) throw new ActionError(400, 'Bad session description')
+  return s
+}
+
+const wokiIce: Action = async (ctx, body) => {
+  const { voice } = await wokiCaller(ctx, body)
+  return { iceServers: await voice.iceServers(600) }
+}
+
+const wokiJoin: Action = async (ctx, body) => {
+  const { game, me, voice } = await wokiCaller(ctx, body)
+  const offer = sdp(body.offer)
+  const mid = str(body.mid)
+  if (!mid || mid.length > 8) throw new ActionError(400, 'Bad session description')
+  const sessionId = await voice.newSession()
+  const answer = await voice.publish(sessionId, offer, mid, me.id)
+  await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid })
+  return { answer }
+}
+
+const wokiPull: Action = async (ctx, body) => {
+  const { game, me, voice } = await wokiCaller(ctx, body)
+  const members = game.woki!.members
+  const mine = members[me.id]
+  if (!mine) throw new ActionError(409, 'Join Woki Toki first')
+  // Whatever the phone asks for, it gets only the other joined Dikejar who are free right now.
+  const free = new Set((await ctx.store.players(game.id)).filter(wokiEligible).map((p) => p.id))
+  const tracks = Object.entries(members)
+    .filter(([id]) => id !== me.id && free.has(id))
+    .map(([, m]) => ({ sessionId: m.sessionId, trackName: m.trackName }))
+  if (!tracks.length) return { offer: null, mids: {} }
+  return voice.pull(mine.sessionId, tracks)
+}
+
+const wokiAnswer: Action = async (ctx, body) => {
+  const { game, me, voice } = await wokiCaller(ctx, body)
+  const mine = game.woki!.members[me.id]
+  if (!mine) throw new ActionError(409, 'Join Woki Toki first')
+  await voice.renegotiate(mine.sessionId, sdp(body.answer))
+  return { ok: true }
+}
+
+/** A Dikejar who is no longer free leaves the channel: out of the members, and their mic closed (best effort). */
+async function dropFromWoki(ctx: Ctx, game: Game, playerId: string): Promise<void> {
+  const member = game.woki?.members[playerId]
+  if (!member) return
+  await ctx.store.setWokiMember(game.id, playerId, null)
+  try {
+    await ctx.voice?.close(member.sessionId, member.mid ? [member.mid] : [])
+  } catch (e) {
+    console.error('[woki] could not close a dropped track', e)
+  }
+}
+
 const state: Action = async (ctx, body) => {
   let game: Game = await loadGame(ctx, body, { cancelled: 'allow' })
   let me: Player
@@ -1194,6 +1271,11 @@ const state: Action = async (ctx, body) => {
   }
   if (!game.cancelled_at) await advance(ctx, game)
   game = (await loadGame(ctx, body, { cancelled: 'allow' })) as Game
+  // Woki Toki's channel past its end (not just paused) is cleared on the next look; phones hang up from the view.
+  if (game.woki && !game.paused_at && (wokiEndsAt(game, ctx.now) ?? 0) <= ctx.now) {
+    await ctx.store.updateGame(game.id, { woki: null })
+    game = { ...game, woki: null }
+  }
   const players = await ctx.store.players(game.id)
   if (me.id !== 'host') me = players.find((p) => p.id === me.id) ?? me
   const events = await ctx.store.events(game.id)
@@ -1839,7 +1921,7 @@ const sideOf = (p: Player): 'runner' | 'chaser' => (p.role === 'chaser' ? 'chase
 async function deckListOf(ctx: Ctx, game: Game, side: 'runner' | 'chaser'): Promise<PowerUpKind[]> {
   const stored = side === 'runner' ? game.runner_sets : game.chaser_sets
   const sets = stored ?? setsFor(side, (await ctx.store.players(game.id)).filter((p) => p.role === side).length)
-  return deckFor(game.settings.mode ?? 'core', side, sets)
+  return deckFor(game.settings.mode ?? 'core', side, sets, game.settings.woki === true)
 }
 
 /**
@@ -2291,6 +2373,12 @@ const usePowerup: Action = async (ctx, body) => {
       await ctx.store.updatePowerUp(u.id, { used_at: null })
       return { ok: false, ...(flareBlocked(await ctx.store.pings(game.id), ctx.now) ?? { reason: 'flare-pending', readyInMs: 0 }) }
     }
+  }
+  if (u.kind === 'woki') {
+    // Opens (or stretches to a full 3 minutes) the crew's channel, and tells every free Dikejar (design 2026-12-01).
+    await ctx.store.updateGame(game.id, { woki: wokiAfterUse(fresh, ctx.now) })
+    const crew = (await ctx.store.players(game.id)).filter(wokiEligible)
+    await pushTo(ctx, crew, { type: 'notice', code: game.code, title: 'Woki Toki on', body: 'Open Kejar to talk.' })
   }
   await ctx.store.addEvent({ game_id: game.id, type: 'used', actor_id: me.id, target_id: null, data: { kind: u.kind } })
   return { ok: true, kind: u.kind }
@@ -2855,7 +2943,7 @@ const setSettings: Action = async (ctx, body) => {
   requireLobby(loaded, ctx.now)
   const given = typeof body.settings === 'object' && body.settings !== null && !Array.isArray(body.settings) ? (body.settings as Record<string, unknown>) : null
   if (!given) throw new ActionError(400, 'Missing settings')
-  const { startsAt: _keep, legendarySides: _old, ...patch } = given
+  const { startsAt: _keep, legendarySides: _old, woki: _server, ...patch } = given
   const settings = settingsFrom({ ...loaded.settings, ...patch, startsAt: loaded.settings.startsAt ?? null })
   await ctx.store.updateGame(loaded.id, { settings })
   for (const kind of LEGENDARY_KINDS) {
@@ -2899,6 +2987,10 @@ const cancelGame: Action = async (ctx, body) => {
 }
 
 export const actions = {
+  wokiIce,
+  wokiJoin,
+  wokiPull,
+  wokiAnswer,
   shareCard,
   create,
   cancelGame,

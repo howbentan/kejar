@@ -15,7 +15,7 @@ vi.mock('../game/push', () => ({
   NotificationsDeniedError: class extends Error {},
 }))
 
-import GameScreen from './GameScreen'
+import GameScreen, { locationMode } from './GameScreen'
 
 beforeEach(() => {
   localStorage.setItem('kejar.game.ABC234', JSON.stringify({ token: 't1' }))
@@ -332,5 +332,14 @@ describe('GameScreen: how a rescue ended (rules §9a)', () => {
     state.view = testView({ now: 101_000, rescue: null, feed: [feedLine('Jailbreak! 2 Dikejar free.')] })
     rerender(<GameScreen code="ABC234" />)
     expect(screen.queryByText('LEPAS!')).toBeNull()
+  })
+})
+
+describe('locationMode and Woki Toki', () => {
+  it("a free Dikejar on an open Woki Toki sends location all the time (live dots for the crew); otherwise when open", () => {
+    const runner = testView({ phase: 'chasing', me: { ...testView().me, role: 'runner', jailed: false } } as never)
+    expect(locationMode(runner)).toBe('when-open')
+    expect(locationMode({ ...runner, woki: { endsAt: 1, members: [] } })).toBe('always')
+    expect(locationMode({ ...runner, me: { ...runner.me, jailed: true }, woki: { endsAt: 1, members: [] } })).toBe('never')
   })
 })

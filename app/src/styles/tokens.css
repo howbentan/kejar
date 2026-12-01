@@ -1255,3 +1255,28 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .share-card-error { color: #E5484D; }
 .share-card-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
 
+/* Woki Toki (design 2026-12-01): the crew's push-to-talk over the map, above the dock. */
+.woki { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.woki > * { pointer-events: auto; }
+.woki-crew { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.woki-crew span { border: 2px solid #B47CFF; border-radius: 999px; padding: 4px 10px 2px; font: 14px var(--font); background: rgba(10, 10, 11, 0.85); color: var(--white); }
+.woki-crew span.off { border-color: #2a2a2c; color: var(--dim); }
+.woki-crew span.talking { background: #B47CFF; color: var(--black); }
+.woki-ptt { appearance: none; width: 118px; height: 118px; border-radius: 50%; border: 5px solid var(--black); background: #B47CFF; box-shadow: 0 7px 0 #5b3a96, 0 0 0 5px var(--white); color: var(--black); font: 19px/1 var(--font); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; position: relative; transition: transform 0.08s, box-shadow 0.08s; }
+.woki-ptt.down { transform: translateY(6px); box-shadow: 0 1px 0 #5b3a96, 0 0 0 5px var(--white); }
+.woki-ptt.down::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 3px solid #B47CFF; animation: woki-ring 1s ease-out infinite; }
+.woki-ptt:disabled { opacity: 0.45; }
+.woki-ptt:focus-visible { outline: 3px solid var(--volt); outline-offset: 8px; }
+.woki-join { width: auto; padding-left: 22px; padding-right: 22px; background: #B47CFF; color: var(--black); }
+.woki-line { margin: 0; font: 15px var(--font); color: var(--white); background: rgba(10, 10, 11, 0.85); padding: 6px 12px 4px; border-radius: 10px; text-align: center; }
+.woki-speaking { position: relative; display: grid; grid-template-columns: 40px auto; gap: 0 8px; align-items: center; padding: 13px 12px 8px 8px; border: 3px solid var(--black); outline: 2.5px solid var(--white); background: #B47CFF; color: var(--black); rotate: -2deg; box-shadow: 4px 5px 0 var(--black); }
+.woki-speaking svg { grid-row: span 2; }
+.woki-speaking b { font: 21px/1 var(--font); font-weight: normal; }
+.woki-cap { position: absolute; top: -10px; left: 9px; background: var(--white); border: 2.5px solid var(--black); font: 11px/1 var(--font); padding: 3px 6px 2px; rotate: 1.5deg; }
+.woki-wave { display: flex; gap: 3px; align-items: center; height: 18px; }
+.woki-wave i { width: 4px; height: 6px; background: var(--black); border-radius: 2px; animation: woki-wave 0.7s ease-in-out infinite alternate; }
+.woki-wave i:nth-child(2) { animation-delay: 0.1s; } .woki-wave i:nth-child(3) { animation-delay: 0.25s; } .woki-wave i:nth-child(4) { animation-delay: 0.05s; } .woki-wave i:nth-child(5) { animation-delay: 0.3s; }
+@keyframes woki-ring { from { transform: scale(0.8); opacity: 1 } to { transform: scale(1.4); opacity: 0 } }
+@keyframes woki-wave { to { height: 18px } }
+@media (prefers-reduced-motion: reduce) { .woki-ptt.down::after, .woki-wave i { animation: none; } }
+

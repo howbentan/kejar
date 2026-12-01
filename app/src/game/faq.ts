@@ -45,6 +45,10 @@ export const FAQ: Record<FaqKind, { q: string; a: string }[]> = {
     { q: 'What works twice?', a: 'The next power-up you get. It comes with a second use.' },
     { q: 'Does a Sike use it up?', a: 'No. It waits for your next real card.' },
   ],
+  woki: [
+    { q: 'Who can hear me?', a: 'Only Dikejar who are still free. Nothing is recorded.' },
+    { q: 'How do I talk?', a: 'Hold the big button and speak. Let go to listen.' },
+  ],
   toll: [
     { q: 'Who gets charged?', a: 'Dikejar who check in within 40 m of you show exactly.' },
     { q: 'How long is the gate up?', a: 'For the next ping after you use it.' },

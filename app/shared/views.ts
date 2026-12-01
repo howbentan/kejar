@@ -14,6 +14,7 @@ import { ARREST_OPEN_MS, arrestEndsAt } from './arrest.js'
 import { hijauCounts, hijauTargets, penjaraLockLeft } from './hijau.js'
 import { boxesFor, boxLegendaries, boxOf, sideOf, sideOfLegendary, suggestedSpots } from './tupperware.js'
 import { POWER_NAME } from './powerNames.js'
+import { wokiEligible, wokiEndsAt } from './woki.js'
 import { activeShield, comboReady, decoySpot, flareBlocked, frozenForMs, runningEffects, SHIELD_MS, shieldArmedAt, slotBusy, stationLockedUntil, TOLL_RADIUS_M } from './powerups.js'
 import { placedStash, type Arena, type Game, type GameEvent, type LatLng, type LegendaryKind, type EndgameKind, type Phase, type PlacedStash, type Ping, type Player, type Position, type PowerUp, type PowerUpKind, type Results, type Role, type Settings, type TupperSide } from './types.js'
 
@@ -210,6 +211,8 @@ export interface View {
   activePowerUp: PowerUpKind | null
   /** Every effect this player has running (two can run at once in Full). */
   activePowerUps: PowerUpKind[]
+  /** Woki Toki's channel, for a free Dikejar while it is open: when it ends and every free Dikejar (joined or not). */
+  woki?: { endsAt: number; members: { id: string; name: string; tag: string | null; joined: boolean }[] } | null
   /**
    * What Settle could do, for a jailed runner holding an unused Dato Seri (jail design §4b, §4d); null for
    * everyone else. `options` are the other runners in Penjara; those who already used their one escape are
@@ -619,7 +622,7 @@ function deckLeftFor(i: ViewInput): number | null {
   const stored = side === 'runner' ? i.game.runner_sets : i.game.chaser_sets
   const sets = stored ?? setsFor(side, i.players.filter((p) => p.role === side).length)
   const draws = (side === 'runner' ? i.game.runner_draws : i.game.chaser_draws) ?? 0
-  return cardsLeft(deckFor(i.game.settings.mode ?? 'core', side, sets).length, draws)
+  return cardsLeft(deckFor(i.game.settings.mode ?? 'core', side, sets, i.game.settings.woki === true).length, draws)
 }
 
 /**
@@ -894,6 +897,8 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       return two(`Ping: ${seen} Dikejar seen${tail}.`, 'PING', 'Kejar know about where you are.', 'New circles on your map.')
     }
     case 'used':
+      // Woki Toki: the Dikejar learn who opened it; everyone else only that the Dikejar are talking (design 2026-12-01).
+      if (e.data.kind === 'woki') return ctx.side === 'runner' ? plain(`${actor?.name ?? 'A Dikejar'} opened Woki Toki`) : plain('The Dikejar are on the radio')
       if (e.data.kind === 'flare')
         return two('A Kejar used Mat Rempit.', 'Mat Rempit', 'Check in now. Extra ping in 30 s.', 'Extra ping in 30 s. Get close.', 'runner')
       if (e.data.kind === 'focus')
@@ -1141,6 +1146,17 @@ function sideQuestOn(i: ViewInput, phase: Phase): boolean {
   return boxesFor(i.game, side).some((b) => b.spot.claimedBy === null)
 }
 
+/** Woki Toki for this viewer: only a free Dikejar while the channel is open gets it (shared/woki.ts). */
+function wokiFor(i: ViewInput): View['woki'] {
+  // Kept while paused (the phone shows a rejoin after resume); gone once the channel's time is up.
+  if (!wokiEligible(i.me) || !i.game.woki || (wokiEndsAt(i.game, i.now) ?? 0) <= i.now) return null
+  const joined = i.game.woki!.members
+  return {
+    endsAt: wokiEndsAt(i.game, i.now)!,
+    members: i.players.filter(wokiEligible).map((p) => ({ id: p.id, name: p.name, tag: p.tag_id === null ? null : `#${String(p.tag_id).padStart(2, '0')}`, joined: !!joined[p.id] })),
+  }
+}
+
 function fullView(input: ViewInput): View {
   // The endgame stays hidden from every view, the organiser's too, until it is revealed: every helper below reads
   // this masked game, so no ping time, banner or feed line can give it away early.
@@ -1296,6 +1312,7 @@ function fullView(input: ViewInput): View {
     shieldActive: activeShield(i.powerUps, i.me.id, i.now) !== null,
     deckLeft: deckLeftFor(i),
     activePowerUps: runningEffects(i.powerUps, i.me.id, i.pings, i.now, i.me),
+    woki: wokiFor(i),
     activePowerUp: (() => {
       const busy = slotBusy(i.powerUps, i.me.id, i.pings, i.now, i.me)
       return busy?.running ? busy.kind : null

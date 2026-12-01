@@ -16,4 +16,5 @@ export const POWER_NAME: Record<PowerUpKind, string> = {
   combo: 'Nasi Lemak KFC',
   toll: 'Tee And Gee',
   ring: 'Super Ring',
+  woki: 'Woki Toki',
 }

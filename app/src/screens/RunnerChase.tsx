@@ -1,4 +1,5 @@
-import { checkinPanel, nearPanel, outPanel } from '../game/statePanels'
+import { checkinPanel, nearPanel, outPanel, wokiPanel } from '../game/statePanels'
+import WokiPanel from '../game/woki/WokiPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BreakJudgement } from '../../shared/catch.js'
 import { RESCUE_RESET_MS } from '../../shared/penjara.js'
@@ -167,6 +168,7 @@ export default function RunnerChase({ code, view, locationOff = false }: { code:
           checkinPanel(checkin && !banner ? checkin.alertAt : null, now),
           nearPanel(view.chaserNearby),
           outPanel(view.outWarned),
+          wokiPanel(view.woki ?? null, now),
         ]}
         overlay={
           <>
@@ -194,6 +196,8 @@ export default function RunnerChase({ code, view, locationOff = false }: { code:
       {/* My rescue covers the chase: the rescuer's job is the key, and the screen has to stay open for it (it sends the
           rescue's fixes and heartbeat itself). */}
       {myRescue && <RescueHold code={code} rescue={myRescue} viewNow={view.now} paused={view.paused} />}
+      {/* Woki Toki: the crew's push-to-talk, over the map while the channel is open. */}
+      {view.woki && !myRescue && <WokiPanel code={code} meId={view.me.id} woki={view.woki} paused={view.paused} />}
     </>
   )
 }

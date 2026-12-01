@@ -1,4 +1,5 @@
 import { LUAR_GARISAN_GRACE_MS } from '../../shared/alerts.js'
+import type { WokiMember } from '../../shared/woki.js'
 import type { ArenaDraft } from '../../shared/arenaDraft.js'
 import type { Arena, Arrest, Game, GameEvent, HijauFix, HijauRun, Ping, Player, Position, PowerUp, PowerUpKind, RescueRecord, Slip } from '../../shared/types.js'
 import { newToken } from './secrets.js'
@@ -76,6 +77,8 @@ export interface GameStore {
    * (null), leaving every other key as it is, so two phones ticking at once never drop each other's ticks.
    */
   setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null): Promise<void>
+  /** Woki Toki: one player joins (member) or leaves (null) the open channel, atomically. Nothing when it's closed. */
+  setWokiMember(gameId: string, playerId: string, member: WokiMember | null): Promise<void>
   /** Every Tupperware slip the organisation has printed. */
   slips(organisationId: string): Promise<Slip[]>
   /** The slip with this token, from any organisation (the caller checks `organisation_id`). */
@@ -489,6 +492,14 @@ export class MemoryStore implements GameStore {
   async updateGame(id: string, patch: Partial<GameRow>) {
     const g = this.games.find((x) => x.id === id)
     if (g) Object.assign(g, patch)
+  }
+  async setWokiMember(gameId: string, playerId: string, member: WokiMember | null) {
+    const g = this.games.find((x) => x.id === gameId)
+    if (!g?.woki) return
+    const members = { ...g.woki.members }
+    if (member) members[playerId] = member
+    else delete members[playerId]
+    g.woki = { ...g.woki, members }
   }
   async setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null) {
     // No await between the read and the write, so it's atomic here.

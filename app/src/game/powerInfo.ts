@@ -19,6 +19,7 @@ export const INFO: Record<PowerUpKind, { name: string; effect: string; used: str
   // Cheese Ais is used through the picker, so its real "used" line is the reply's own (`Cheese Ais! <name> is frozen for 3 minutes.`).
   cheese: { name: POWER_NAME.cheese, effect: "Freeze one Kejar's power-up for 3 min", used: 'Brain freeze!' },
   combo: { name: POWER_NAME.combo, effect: 'Your next power-up works twice', used: 'Nasi Lemak KFC! Your next power-up works twice.' },
+  woki: { name: POWER_NAME.woki, effect: 'Your crew can talk for 3 min', used: 'Woki Toki on' },
   toll: { name: POWER_NAME.toll, effect: 'Dikejar checking in within 40 m of you show exactly', used: 'Tee And Gee! Toll gate up. Runners checking in near it get charged.' },
   // Used automatically: it waits in the hand until the runner would go to Penjara.
   ring: { name: POWER_NAME.ring, effect: "Next time you'd go to Penjara: house arrest instead", used: 'Super Ring is on' },
@@ -39,5 +40,6 @@ export const HOW: Record<PowerUpKind, string> = {
   cheese: 'Freezes them for 3 min.',
   combo: 'Your next card works twice.',
   toll: 'Next ping · 40 m.',
+  woki: 'Hold to talk, let go to listen. Only free Dikejar hear.',
   ring: 'Already on.',
 }

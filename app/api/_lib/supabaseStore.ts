@@ -1,11 +1,12 @@
 import { LUAR_GARISAN_GRACE_MS } from '../../shared/alerts.js'
+import type { WokiMember } from '../../shared/woki.js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Arrest, Game, GameEvent, HijauFix, HijauRun, Ping, Player, Position, PowerUp, PowerUpKind, RescueRecord, Slip } from '../../shared/types.js'
 import { newToken } from './secrets.js'
 import type { GameRow, GameStore, MarshalInviteRow, NewPowerUp, NewSavedArena, Organisation, OrganiserInviteRow, OrganiserRow, PhoneMoveRow, PlayerRow, RedeemInviteResult, RedeemMarshalInviteResult, RedeemPhoneMoveResult, SafetyRecord, SavedArenaRow, GrabPick, StationClaim, StolenCard } from './store.js'
 
 const PLAYER_COLUMNS = 'id, game_id, name, role, tag_id, accepted_at, caught_at, caught_by, jailed, freed_once, freed_at, reel_pulled_at, push, removed_at, outside, left_start, out_warned_at, disqualified_at, brief_opened_at, brief_ready_at, frozen_until, arrest, flooded_at, side_quest_at, head_start_until'
-const GAME_COLUMNS = 'id, code, arena, settings, started_at, ended_at, winner, paused_at, pauses, final_whistle_at, rescue, five_warned_at, wiped_at, organiser_id, runner_sets, chaser_sets, runner_draws, chaser_draws, deck_seed, dato_stash, bomoh_stash, kit, briefed_at, endgame'
+const GAME_COLUMNS = 'id, code, arena, settings, started_at, ended_at, winner, paused_at, pauses, final_whistle_at, rescue, five_warned_at, wiped_at, organiser_id, runner_sets, chaser_sets, runner_draws, chaser_draws, deck_seed, dato_stash, bomoh_stash, kit, briefed_at, endgame, woki'
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -40,6 +41,9 @@ export class SupabaseStore implements GameStore {
   }
   async updateGame(id: string, patch: Partial<GameRow>) {
     check(await this.db.from('games').update(patch).eq('id', id))
+  }
+  async setWokiMember(gameId: string, playerId: string, member: WokiMember | null) {
+    check(await this.db.rpc('woki_member', { p_game: gameId, p_player: playerId, p_member: member }))
   }
   async setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null) {
     // One UPDATE in the database, so two phones ticking at once both land.
