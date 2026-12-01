@@ -128,7 +128,7 @@ Titles are fixed copy. The detail line can carry the player's number.
 | 3 | orang terakhir | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
 | 4 | hero penjara | you freed at least one Dikejar from Penjara | `broke N out of penjara` | volt key |
 | 5 | lepas lokap | you were caught, freed, and still free at the whistle | `caught, freed, survived` | a volt padlock popped open, with a sparkle |
-| 6 | jumpa tupperware | you claimed Dato Seri or Super Ring | `found dato seri` / `found super ring` | that legendary's sticker |
+| 6 | jumpa tupperware | you claimed Dato Seri or Super Ring | `found dato seri` / `found super ring` | the legendary badge: Mak's red Tupperware flung open, a gold card rising out with that legendary's sticker on it |
 | 7 | kena dulu | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
 
 **Kejar**
@@ -137,7 +137,7 @@ Titles are fixed copy. The detail line can carry the player's number.
 |---|---|---|---|---|
 | 1 | pemburu hebat | you caught Hang Hebat's wanted runner (the catch that claimed the bounty) | `caught hang hebat` | the Hang Hebat logo torn in half down a jagged line, the halves pulled apart, so the keris breaks too |
 | 2 | raja kejar | most catches of any Kejar, at least 1 (ties: each tied Kejar gets it) | `most catches · N` | crown |
-| 3 | jumpa tupperware | you claimed Bomoh or Mak Kau Hijau | `found bomoh` / `found mak kau hijau` | that legendary's sticker |
+| 3 | jumpa tupperware | you claimed Bomoh or Mak Kau Hijau | `found bomoh` / `found mak kau hijau` | the legendary badge (as Dikejar's, with that legendary on the card) |
 | 4 | tangkap pertama | the first catch of the game was yours | `first catch of the game` | an armband tag with a QR |
 | 5 | kaki jalan | walked the furthest of any Kejar, at least 1 km | `furthest walked · N km` | a blue selipar |
 
