@@ -18,9 +18,8 @@ even after a bad game.
 3. A player who **earned** something gets a **badge**: a big doodle logo on the panel's top-right corner, with its name on an
    outlined yellow label. A player who earned nothing gets no badge.
 4. Right under the panel, **three numbers**: the main one in a comic POW burst, the other two as tilted tags.
-5. The Kejar card is as appealing as the Dikejar one. Kejar stays white (not red: red already means SOS, Penjara,
-   locked stations and the secret Tupperware in this app). Kejar's white is used as **paper with black ink**, the mirror of
-   Dikejar's volt ink on black.
+5. The Kejar card is as appealing as the Dikejar one, in the app's own colours. It is **Dikejar inverted** (owner,
+   2026-12-01): Dikejar is volt ink on black, Kejar is black ink on volt. No white or red Kejar.
 6. The 3D park map is bigger: the play circle spans the card's width, with nothing standing between the viewer and
    the circle.
 
@@ -30,7 +29,7 @@ even after a bad game.
 - A trophy for everyone. Consolation badges for "nothing happened" are out (the mockup's "cuba lagi" was dropped).
   The one consolation that stays is **kena dulu** (first caught), because it's a story, not an absence.
 - "Mamak mana?": parked by the owner for later.
-- A red Kejar colour.
+- A red or white Kejar colour.
 
 ## Anti-goals
 
@@ -79,17 +78,17 @@ All sizes are the mockup's 360 × 640 card times 3. The mockup source is `app/mo
 
    Each side gets its own panel:
    - **Dikejar:** a black panel with a volt border, volt letters and a volt tag pill.
-   - **Kejar:** an inverted white paper panel with grey halftone, black letters, a black border and a white offset shadow.
+   - **Kejar:** a volt panel with dark halftone, black letters, a black border and a volt offset shadow.
 2. **The badge**, only when earned. The logo is about 396 px (132 in the mockup), sitting half off the panel's
    top-right corner and turned about 7°. Under it is a yellow label (`#FFD60A`) with the badge name, which stays on one line, and
    one short line of detail. The label has a 3 px black outline, a white rim and a hard black shadow, turned −3°. Logos
    are drawn in the stickers' style: thick ink, flat fills, the wobble filter and the white sticker edge.
 3. **The score**, under the panel:
    - **The main number** sits in a 28-point POW burst with a hard shadow, turned −5°. Dikejar's burst is volt with black ink.
-     Kejar's is black with a white rim, a white number and halftone inside.
+     Kejar's is black with a volt rim, a volt number and halftone inside.
    - **The other two numbers** are tags turned ±2°:
      - Dikejar: a black tag with a volt border and a volt offset shadow.
-     - Kejar: a white paper tag with black ink and a black shadow ringed in white.
+     - Kejar: a volt tag with black ink and a black shadow ringed in volt.
    - Long values (more than 4 characters, such as `3.2 km`) drop a size and never wrap.
 4. **The park**, the existing 3D map (real tiles with 3D buildings, or the hand-drawn fallback):
    - It's framed so the play circle spans the card's width between the score and the power-up row.
@@ -100,7 +99,7 @@ All sizes are the mockup's 360 × 640 card times 3. The mockup source is `app/mo
      - a stacked puck on the ground in the card's rarity colour, with a soft shadow
    - Routes:
      - Dikejar: thinned volt dots, as today.
-     - Kejar: a thick white line with a dark edge.
+     - Kejar: a thick volt line with a dark edge.
 5. **Power-ups used:** large sticker logos with a rarity colour bar under each (shipped 2026-12-01).
 6. **Endgame line:** the endgame logo and `endgame: <name> · <side> win`, as today.
 7. **Footer:** the park name on the left, small and dim. On the right is the handle, `@play.` in white and `kejar` in volt. There's **no**
