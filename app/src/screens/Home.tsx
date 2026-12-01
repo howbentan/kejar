@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import DrawnNumber from '../game/drawn/DrawnNumber'
 import { formatLeft } from '../game/drawn/formatLeft'
 import HomeLogo from '../game/homeLogo/HomeLogo'
@@ -83,7 +83,9 @@ export default function Home() {
     )
   }
 
-  const onScan = (text: string) => {
+  // Kept the same between renders: the scanner restarts the camera whenever this changes, and the burst re-renders
+  // home every few seconds.
+  const onScan = useCallback((text: string) => {
     const code = joinCodeFrom(text)
     if (code) {
       window.location.assign(`/join/${code}`)
@@ -91,7 +93,7 @@ export default function Home() {
     }
     setScanning(false)
     setScanError('That QR is not a kejar game.')
-  }
+  }, [])
 
   const settled = stage === 'home'
   const busy = joining || scanning

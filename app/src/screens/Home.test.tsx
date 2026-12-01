@@ -14,14 +14,18 @@ const api = vi.hoisted(() => {
 })
 vi.mock('../game/api', () => api)
 // The camera scanner, replaced by a button that "scans" whatever the test sets.
-const scan = vi.hoisted(() => ({ text: '' }))
+const scan = vi.hoisted(() => ({ text: '', handlers: new Set<unknown>() }))
 vi.mock('../game/Scanner', () => ({
-  default: ({ onResult, onCancel }: { onResult: (t: string) => void; onCancel: () => void }) => (
+  default: ({ onResult, onCancel }: { onResult: (t: string) => void; onCancel: () => void }) => {
+    // The real scanner restarts the camera whenever onResult changes, so the test notes every one it is given.
+    scan.handlers.add(onResult)
+    return (
     <div>
       <button onClick={() => onResult(scan.text)}>fake scan</button>
       <button onClick={onCancel}>cancel</button>
     </div>
-  ),
+    )
+  },
 }))
 import { saveLastGame } from '../game/lastGame'
 import { saveOrganiserSession } from '../game/organiserSession'
@@ -251,6 +255,20 @@ describe('home upgrades', () => {
     scan.text = 'https://x.app/join/abc234'
     fireEvent.click(screen.getByRole('button', { name: 'fake scan' }))
     expect(assign).toHaveBeenCalledWith('/join/ABC234')
+  })
+
+  it('the burst changing its phrase does not restart the camera', () => {
+    vi.useFakeTimers()
+    try {
+      sessionStorage.setItem('kejar.opened', '1')
+      render(<Home />)
+      fireEvent.click(screen.getByRole('button', { name: 'scan qr' }))
+      scan.handlers.clear()
+      for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(BURST_MS))
+      expect(scan.handlers.size).toBeLessThanOrEqual(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a bad scan says so and closes the scanner', () => {

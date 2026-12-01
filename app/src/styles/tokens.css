@@ -1368,12 +1368,9 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .home-stickers > *:nth-child(3) { animation-delay: 1.3s; }
 @keyframes home-float { from { translate: 0 0; rotate: -3deg; } to { translate: 0 -6px; rotate: 4deg; } }
 .home-pow { animation: home-hover 2.4s ease-in-out infinite; }
-@keyframes home-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
 .home.opening .home-marks, .home.opening .home-trail, .home.opening .home-wander { opacity: 0; }
-/* The tip under the burst, on the right; the panel leaves room for both. */
-.home-panel { bottom: 150px; }
-.home-play > .home-bubble { left: 50%; right: auto; bottom: 4px; transform: translateX(-50%); width: min(300px, calc(100% - 24px)); }
-@media (max-height: 700px) { .home-panel { bottom: 132px; } }
+/* The tip centred under the burst, covering its bottom spikes. */
+.home-play > .home-bubble { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(320px, calc(100% - 36px)); padding: 5px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .home-draw { animation: none; stroke-dashoffset: 0; } .home-note { animation: none; opacity: 1; }
   .home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }
@@ -1382,7 +1379,6 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 /* The burst hovers up and down and shouts a new phrase each time it rises (owner, 2026-12-01). The panel sits a
    little lower so the tip bubble overlaps the burst's two bottom spikes. */
 .home-play > .home-panel { bottom: 98px; }
-.home-play > .home-bubble { width: min(320px, calc(100% - 36px)); bottom: 16px; padding: 5px 12px; }
 .home-play > .home-bubble .home-tip-line { font-size: 13px; }
 @media (max-height: 700px) { .home-play > .home-panel { bottom: 86px; } }
 @keyframes home-hover { 0%, 100% { translate: 0 0; scale: 1; } 50% { translate: 0 -8px; scale: 1.06; } }
