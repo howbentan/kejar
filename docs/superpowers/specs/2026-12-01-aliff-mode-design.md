@@ -57,7 +57,22 @@ last 15 seconds.
 
 - One word for the whole game, the same for every table, drawn at random when the game starts and shown on the
   reveal.
-- The word is a power-up's name. The pool is the names of 4 to 7 letters: SIKE, TOYOL, DURIAN, GOSTAN, PONTENG.
+- The word is a power-up's name, spaces dropped: every power-up in kejar except Sike, legendaries included (owner,
+  2026-12-01). The pool, with how many cards each order takes:
+
+  | Order | Cards | Order | Cards |
+  |---|---|---|---|
+  | TOYOL | 5 | WOKI TOKI | 8 |
+  | GOSTAN | 6 | ABANG GRAB | 9 |
+  | DURIAN | 6 | CHEESE AIS | 9 |
+  | AH LONG | 6 | MAT REMPIT | 9 |
+  | PONTENG | 7 | PONTIANAK | 9 |
+  | DATO SERI | 8 | SUPER RING | 9 |
+  | PAK GUARD | 8 | TEE AND GEE | 9 |
+  | | | MAK KAU HIJAU | 11 |
+  | | | NASI LEMAK KFC | 12 |
+
+  Every letter in the pool is on the menu, so Q, X and Z only ever appear as wild cards.
 - Each letter is a food card (the menu below). Q, X and Z are wild cards that count as any letter.
 - A word needs as many of a letter as it has: TOYOL needs two O (otak-otak).
 
@@ -159,7 +174,7 @@ Kejar Hand has lowercase letters and digits only, so every letter written in it 
 - ALIFF is its own mode, picked when the game is made.
 - Tables scale with headcount: a mix of two tables head to head and three or four tables against each other.
 - Each player learns their table like Kejar and Dikejar today: loading screen, reveal, guide.
-- Every table chases the same word, and the word is a power-up name.
+- Every table chases the same word, and the word is any power-up name except Sike.
 - Each letter is a mamak or Malaysian food; Q, X and Z are wild cards.
 - Teammates can pass letters, so one person can hold them all while the rest protect them.
 - A stolen card joins the tagger's table.
@@ -169,7 +184,9 @@ Kejar Hand has lowercase letters and digits only, so every letter written in it 
 ## My calls (the owner can change any of these)
 
 - Table counts: 2 tables for 6 to 15 players, 3 for 16 to 23, 4 for 24 to 40.
-- The word pool: SIKE, TOYOL, DURIAN, GOSTAN, PONTENG (4 to 7 letters, so an order is doable in one game).
+- Every name in the pool is equally likely, whatever its length. A 12-card NASI LEMAK KFC takes far longer than a 5-card
+  TOYOL; wild cards and spares soften that, and the organiser sees the word before the reveal.
+- Pontianak and Mak Kau Hijau are in the pool, since they are power-ups too (the legendaries).
 - Stations refill after 3 minutes, and every letter of the word is always at at least one station.
 - Passing: scan, then 5 seconds still together.
 - A tag takes one random card; 60 seconds kenyang after.
