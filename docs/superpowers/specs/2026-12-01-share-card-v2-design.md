@@ -129,13 +129,13 @@ Titles are fixed copy. The detail line can carry the player's number.
 | # | Title | Earned when | Detail line | Logo |
 |---|---|---|---|---|
 | 1 | hang hebat | the endgame was Hang Hebat, you were the wanted runner, and the bounty was never caught | `wanted, never caught` | the Hang Hebat endgame logo |
-| 2 | tak kena langsung | never out (caught or auto-jailed) during the whole chase, and not disqualified | `never caught, whole game` | stopwatch |
-| 3 | orang terakhir | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
-| 4 | hero penjara | you freed at least one Dikejar from Penjara | `broke N out of penjara` | volt key |
-| 5 | lepas lokap | you were caught, freed, and still free at the whistle | `caught, freed, survived` | a volt padlock popped open, with a sparkle |
-| 6a | power kaw kaw | you claimed Dato Seri | `found dato seri` | a flexed arm with the Dato Seri star medal on a red ribbon |
-| 6b | paus juta ringgit | you claimed Super Ring | `found super ring` | a blue whale spouting ringgit notes, the gold ring on its back |
-| 7 | skill issue | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
+| 2 | power kaw kaw | you held Dato Seri and **used Settle** (finding it isn't enough) | `settled with dato seri` | the Settle doodle (`SettleDoodle.tsx`): the blue ID card with the RM100 note under it |
+| 3 | tak kena langsung | never out (caught or auto-jailed) during the whole chase, and not disqualified | `never caught, whole game` | stopwatch |
+| 4 | orang terakhir | the Kejar won, and you were the last Dikejar to go out | `last dikejar standing` | a lone flag on a hill |
+| 5 | hero penjara | you completed a Penjara rescue (the 20 s hold), which frees everyone in Penjara | `freed everyone in penjara · N` | volt key |
+| 6 | lepas lokap | you were caught, freed, and still free at the whistle | `caught, freed, survived` | a volt padlock popped open, with a sparkle |
+| 7 | paus juta ringgit | you claimed Super Ring | `found super ring` | the Super Ring packet sticker with its colours swapped: an orange packet, purple rings |
+| 8 | skill issue | you were the first Dikejar out | `first one caught` | handcuffs with a red "1" |
 
 **Kejar**
 
@@ -143,8 +143,8 @@ Titles are fixed copy. The detail line can carry the player's number.
 |---|---|---|---|---|
 | 1 | pemburu hebat | you caught Hang Hebat's wanted runner (the catch that claimed the bounty) | `caught hang hebat` | the Hang Hebat logo torn in half down a jagged line, the halves pulled apart, so the keris breaks too |
 | 2 | raja kejar | most catches of any Kejar, at least 1 (ties: each tied Kejar gets it) | `most catches · N` | crown |
-| 3a | kepala kelapa | you claimed Bomoh | `found bomoh` | a coconut with a face, a pink straw and a purple wisp |
-| 3b | mak aku hijau | you claimed Mak Kau Hijau | `found mak kau hijau` | a mak cik in full green, skin included: tudung, baju kurung, wagging finger |
+| 3a | kepala kelapa | you claimed Bomoh | `found bomoh` | a bomoh in purple casting a spell, hands up, sparkles, his coconut at his feet |
+| 3b | mak aku hijau | you claimed Mak Kau Hijau | `found mak kau hijau` | a mak cik in full green, skin included: tudung and baju kurung (no raised arm) |
 | 4 | tangkap pertama | the first catch of the game was yours | `first catch of the game` | an armband tag with a QR |
 | 5 | shade sedih | walked the furthest of any Kejar, at least 1 km | `furthest walked · N km` | a blue selipar |
 
@@ -158,8 +158,9 @@ Owner's calls in the mockup:
 - the badge is just the logo (no trophy cup), big on the panel corner
 
 My calls, written here so they can be checked:
-- **Each legendary has its own award** (owner, 2026-12-01): power kaw kaw, paus juta ringgit, kepala kelapa, mak aku hijau.
-- **hero penjara needs only 1 freed, not 2.** Freeing anyone is already rare and earned.
+- **Each legendary has its own award** (owner, 2026-12-01): power kaw kaw (for using Settle), paus juta ringgit,
+  kepala kelapa, mak aku hijau. Power kaw kaw sits second on the Dikejar list, so a Settle shows even when the
+  player was also freed or survived.
 - **shade sedih needs at least 1 km**, so a Kejar who stood still doesn't "win" walking.
 
 ### Data the card needs
@@ -213,7 +214,8 @@ Facts each badge needs, all from existing events:
 - **kaki jalan's cost.** Reading every Kejar's track on each `shareCard` call is fine: there are at most a handful of Kejar,
   and each player asks once. If a call takes longer than about 2 s on a real game, cache the winner's id per game. That's the
   builder's call.
-- **Two legendaries by one player** (possible, e.g. Dato then Ring): the badge shows the **first** one they claimed.
+- **Two legendaries by one player** (possible, e.g. Dato then Ring): the list order decides. Power kaw kaw (a Settle) comes
+  before paus juta ringgit.
 - **Ties for "first".** Order by event time, then by event id. A catch or auto-jail a marshal undid doesn't count, so
   the badge passes to the next real one.
 
