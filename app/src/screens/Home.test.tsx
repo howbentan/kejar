@@ -91,7 +91,8 @@ describe('Home', () => {
     sessionStorage.setItem('kejar.opened', '1')
     render(<Home />)
     expect(screen.getByText('a chase game for the whole park')).toBeInTheDocument()
-    for (const name of ['Durian', 'Toyol', 'Dato Seri']) expect(screen.getByRole('img', { name })).toBeInTheDocument()
+    const panel = screen.getByTestId('hl').closest('.home-panel') as HTMLElement
+    for (const name of ['Durian', 'Toyol', 'Dato Seri']) expect(panel.querySelector(`[aria-label="${name}"]`)).not.toBeNull()
     expect(screen.getByText('kena kejar!')).toBeInTheDocument()
     expect(screen.getByTestId('hl').closest('.home-panel')).not.toBeNull()
     expect(screen.getByText('what is kejar? ↓')).toBeInTheDocument()
@@ -126,6 +127,13 @@ describe('Home', () => {
     expect(toy).not.toContainElement(screen.getByRole('button', { name: 'join' }))
     expect(toy).not.toContainElement(screen.getByRole('link', { name: 'create' }))
     expect(toy).not.toContainElement(screen.getByRole('button', { name: 'if dk how to play click here :)' }))
+  })
+
+  it('the showcase is under the buttons on home, and gone while joining', () => {
+    render(<Home />)
+    expect(screen.getByText('this is your game')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'join' }))
+    expect(screen.queryByText('this is your game')).toBeNull()
   })
 
   it('join game opens the join step and back returns', () => {

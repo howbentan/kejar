@@ -10,6 +10,7 @@ import Scanner from '../game/Scanner'
 import { pickTip, TIPS } from '../game/tips'
 import { ErrorText } from '../game/ui'
 import HomeJoin, { joinCodeFrom } from './HomeJoin'
+import HomeShowcase from './HomeShowcase'
 import ReconnectCard from './ReconnectCard'
 
 const OPENED = 'kejar.opened'
@@ -175,6 +176,8 @@ export default function Home() {
         </div>
       )}
       {!joining && <p className="home-scroll">what is kejar? ↓</p>}
+      {/* Hidden while joining, scanning or reading the guide, which cover the whole screen. */}
+      {!busy && <HomeShowcase onGuide={setStory} />}
       {scanning && (
         <div className="home-scanner" role="dialog" aria-label="Scan the game's QR code">
           <Scanner onResult={onScan} onCancel={() => setScanning(false)} hint="point at the game's qr code" />
