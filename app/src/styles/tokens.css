@@ -21,10 +21,11 @@
   --legendary-3: #F5B800;
   --legendary-ink: #1A1400;
   /* Bomoh's legendary purple: the only other colour besides lime and yellow, never on any other card. */
-  --bomoh-1: #F0E0FF;
-  --bomoh-2: #C9A4FF;
-  --bomoh-3: #9B5DE5;
-  --bomoh-ink: #2B0B45;
+  /* Pontianak (was Bomoh): red, white and black (design 2026-12-01). A deeper crimson than the SOS / Tupperware red. */
+  --ponti-1: #FFE3E6;
+  --ponti-2: #D7192D;
+  --ponti-3: #7A0B16;
+  --ponti-ink: #0A0A0B;
   /* Super Ring's cheese orange: clearly apart from Dato Seri's yellow, never on any other card. */
   --ring-1: #FFE0B8;
   --ring-2: #FFA94D;
@@ -410,7 +411,7 @@ select.input option { background: #141614; color: var(--white); }
 .power-card.legendary { --own: 255, 214, 10; }
 .power-card.legendary.ring { --own: 255, 169, 77; }
 .power-card.legendary.hijau { --own: 63, 168, 107; }
-.power-card.legendary.bomoh { --own: 245, 240, 230; }
+.power-card.legendary.bomoh { --own: 215, 25, 45; }
 .power-card.legendary::before { border-color: var(--leg-soft); }
 .power-card.legendary .pc-eyebrow { color: var(--leg); font-weight: 600; line-height: 1.25; letter-spacing: 0.08em; text-align: center; }
 .power-card.legendary .pc-art { background: radial-gradient(circle, rgba(var(--own), 0.38) 0 58%, rgba(var(--own), 0.14) 59% 100%); }

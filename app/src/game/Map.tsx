@@ -39,11 +39,11 @@ const LOCKED_RED = '#E5484D'
 
 type MapCircle = { lat: number; lng: number; radiusM: number }
 
-/** Bomoh's purple (MapLibre can't read CSS variables), read from tokens.css --bomoh-1/2/3 and --bomoh-ink; the fallbacks (#F0E0FF, #C9A4FF, #9B5DE5, #2B0B45) must change with them. */
-function legendaryPurple() {
+/** Pontianak's red (MapLibre can't read CSS variables), read from tokens.css --ponti-1/2/3 and --ponti-ink; the fallbacks (#FFE3E6, #D7192D, #7A0B16, #0A0A0B) must change with them. */
+function pontianakRed() {
   const css = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement)
   const token = (name: string, fallback: string) => css?.getPropertyValue(name).trim() || fallback
-  return { fill: token('--bomoh-1', '#F0E0FF'), main: token('--bomoh-2', '#C9A4FF'), deep: token('--bomoh-3', '#9B5DE5'), ink: token('--bomoh-ink', '#2B0B45') }
+  return { fill: token('--ponti-1', '#FFE3E6'), main: token('--ponti-2', '#D7192D'), deep: token('--ponti-3', '#7A0B16'), ink: token('--ponti-ink', '#0A0A0B') }
 }
 
 /** Super Ring's cheese orange, read from tokens.css --ring-1/2/3 and --ring-ink; the fallbacks (#FFE0B8, #FFA94D, #E8590C, #3A1A00) must change with them. */
@@ -578,7 +578,7 @@ export default function GameMap({
         paint: {
           'circle-radius': 11,
           'circle-color': 'rgba(0,0,0,0)',
-          'circle-stroke-color': legendaryPurple().main,
+          'circle-stroke-color': pontianakRed().main,
           'circle-stroke-width': 2,
         },
       })

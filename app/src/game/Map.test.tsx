@@ -579,7 +579,7 @@ describe('GameMap', () => {
   describe("Bomoh's and Mak Kau Hijau's reveal rings", () => {
     const layer = (id: string) => created.layers.find((l) => l.id === id) as unknown as { paint: Record<string, unknown>; filter?: unknown }
 
-    it("draws a purple ring only around dots revealed by Bomoh, not Pak Guard's Focus", () => {
+    it("draws a red ring only around dots revealed by Pontianak, not Pak Guard's Focus", () => {
       created.layers = []
       created.data = {}
       const dots = [
@@ -592,7 +592,7 @@ describe('GameMap', () => {
       expect(ids.indexOf('bomoh-reveal-ring')).toBeGreaterThan(ids.indexOf('points'))
       const ring = layer('bomoh-reveal-ring')
       expect(ring.filter).toEqual(['==', ['get', 'revealedBy'], 'bomoh'])
-      expect(ring.paint['circle-stroke-color']).toBe('#C9A4FF')
+      expect(ring.paint['circle-stroke-color']).toBe('#D7192D')
       expect(layer('reveal-ring').filter).toEqual(['==', ['get', 'revealedBy'], 'focus'])
       expect(created.data.points).toMatchObject({ features: [{ properties: { revealedBy: 'bomoh' } }, { properties: { revealedBy: 'focus' } }] })
     })

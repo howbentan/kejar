@@ -209,6 +209,22 @@ export function playKeyUnlock(): void {
   navigator.vibrate?.([40, 50, 120])
 }
 
+/**
+ * Pontianak's giggle (design 2026-12-01): "hi-hi-hi", three squeaky glides each a little higher, every one with a
+ * quieter echo just behind it. About 1.2 s, nothing sounds after 1.3 s. Silent when muted.
+ */
+export function playGiggle(): void {
+  keySound((a) => {
+    ;[0, 0.32, 0.64].forEach((at, i) => {
+      const lift = 1 + i * 0.12
+      ting(a, 900 * lift, 0.18, 'triangle', 0.12, at, 1500 * lift)
+      ting(a, 1800 * lift, 0.12, 'sine', 0.03, at + 0.02, 2600 * lift)
+      // The echo: the same glide, quieter, a beat later.
+      ting(a, 900 * lift, 0.2, 'triangle', 0.03, at + 0.14, 1500 * lift)
+    })
+  })
+}
+
 /** Letting go: the key settling back a hair, a soft dull tick. */
 export function playKeyLetGo(): void {
   keySound((a) => {

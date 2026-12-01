@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const reduce = vi.hoisted(() => ({ on: false }))
 vi.mock('motion/react', async (orig) => ({ ...(await orig<typeof import('motion/react')>()), useReducedMotion: () => reduce.on }))
 
+const giggle = vi.hoisted(() => vi.fn())
+vi.mock('./sounds', async (orig) => ({ ...(await orig<typeof import('./sounds')>()), playGiggle: giggle }))
+
 import { dipFor } from './LuckyDip'
 import TupperwareTakeover, { FLIP_AT_MS, TAKEOVER_MS } from './TupperwareTakeover'
 
@@ -110,5 +113,19 @@ describe('the Tupperware unlock', () => {
     expect(root(container)).toHaveClass('to-end')
     expect(container.querySelector('.face-front .power-card.legendary.bomoh')).not.toBeNull()
     expect(screen.getByRole('button', { name: "It's working!" })).toBeInTheDocument()
+  })
+})
+
+describe("Pontianak's unlock", () => {
+  it('giggles once at the flip for Pontianak, never for another legendary', () => {
+    giggle.mockReset()
+    render(<TupperwareTakeover kind="hijau" onDone={() => {}} />)
+    wait(FLIP_AT_MS + 10)
+    expect(giggle).not.toHaveBeenCalled()
+    cleanup()
+    render(<TupperwareTakeover kind="bomoh" onDone={() => {}} />)
+    wait(FLIP_AT_MS + 10)
+    wait(TAKEOVER_MS)
+    expect(giggle).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { playKeyClick, playKeyLetGo, playKeyUnlock, playRescueReset, setMuted } from './sounds'
+import { playGiggle, playKeyClick, playKeyLetGo, playKeyUnlock, playRescueReset, setMuted } from './sounds'
 
 const made = { oscillators: 0 }
 
@@ -80,5 +80,18 @@ describe('key sounds', () => {
     playRescueReset()
     expect(made.oscillators).toBeGreaterThan(0)
     expect(vibrate).not.toHaveBeenCalled()
+  })
+})
+
+describe("Pontianak's giggle", () => {
+  it('three rising hi-hi-hi glides with an echo, when sound is on', () => {
+    playGiggle()
+    expect(made.oscillators).toBeGreaterThanOrEqual(3)
+  })
+
+  it('nothing at all when muted', () => {
+    setMuted(true)
+    playGiggle()
+    expect(made.oscillators).toBe(0)
   })
 })

@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { playGiggle } from './sounds'
 import type { LegendaryKind } from '../../shared/types.js'
 import Tupper from './doodles/Tupper'
 import PowerCard from './PowerCard'
@@ -77,6 +78,8 @@ export default function TupperwareTakeover({ kind, onDone }: { kind: LegendaryKi
     if (buzzed.current) return
     buzzed.current = true
     navigator.vibrate?.([400, 80, 400])
+    // Pontianak giggles as her card turns over.
+    if (kind === 'bomoh') playGiggle()
   }
 
   function skip() {
