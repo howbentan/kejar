@@ -26,9 +26,47 @@ export function ShareCardButton({ code, view }: { code: string; view: View }) {
   )
 }
 
+/** The share screen's icons, drawn in the doodle line weight. */
+const ICON = {
+  close: <path d="M6 6 L18 18 M18 6 L6 18" />,
+  save: (
+    <>
+      <path d="M12 4 L12 15 M7 10 L12 15 L17 10" />
+      <path d="M5 19 L19 19" />
+    </>
+  ),
+  share: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="5" />
+      <circle cx="12" cy="12" r="3.6" />
+      <circle cx="16.6" cy="7.4" r="0.6" />
+    </>
+  ),
+}
+const Icon = ({ kind }: { kind: keyof typeof ICON }) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {ICON[kind]}
+  </svg>
+)
+
+/** Draws the card to a PNG blob; `footer` adds the park and handle row (only on the copy that leaves the phone). */
+async function drawPng(...[layout, base, arena, footer]: [ReturnType<typeof cardLayout>, Awaited<ReturnType<typeof cardBase>>, ShareCardData['arena'], boolean]): Promise<Blob> {
+  const canvas = document.createElement('canvas')
+  await drawCard(canvas, layout, base, arena, { footer })
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+  if (!blob) throw new Error('This phone could not save the card')
+  return blob
+}
+
+/**
+ * The share screen (share card v2): the card fills the screen, with close, save and share floating over its last row.
+ * The screen copy leaves the footer off; the copy that is shared or saved has it. Both are drawn up front, since
+ * an iPhone drops a share that waits on anything after the tap.
+ */
 function Preview({ code, onClose }: { code: string; onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState<string | null>(null)
+  const [saveUrl, setSaveUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
   const started = useRef(false)
 
@@ -41,28 +79,27 @@ function Preview({ code, onClose }: { code: string; onClose: () => void }) {
         const layout = cardLayout(data)
         const points = [...layout.route.points, ...layout.stickers.map((s) => s.at), data.arena.jail]
         const base = await cardBase(data.arena, points, CARD_W, CARD_H)
-        const canvas = document.createElement('canvas')
-        await drawCard(canvas, layout, base, data.arena, { footer: true })
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
-        if (!blob) throw new Error('This phone could not save the card')
-        // Ready before Share is tapped: iPhone drops a share that waits on anything after the tap.
-        setFile(new File([blob], FILE, { type: 'image/png' }))
-        setUrl(URL.createObjectURL(blob))
+        const screenPng = await drawPng(layout, base, data.arena, false)
+        const sharePng = await drawPng(layout, base, data.arena, true)
+        setFile(new File([sharePng], FILE, { type: 'image/png' }))
+        setSaveUrl(URL.createObjectURL(sharePng))
+        setUrl(URL.createObjectURL(screenPng))
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e))
       }
     })()
   }, [code])
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
+  useEffect(() => () => void (saveUrl && URL.revokeObjectURL(saveUrl)), [saveUrl])
 
   const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
   const share = () => {
     if (file) navigator.share({ files: [file] }).catch(() => {})
   }
   const save = () => {
-    if (!url) return
+    if (!saveUrl) return
     const a = document.createElement('a')
-    a.href = url
+    a.href = saveUrl
     a.download = FILE
     a.click()
   }
@@ -76,20 +113,22 @@ function Preview({ code, onClose }: { code: string; onClose: () => void }) {
       ) : (
         <p className="share-card-wait">Drawing your card…</p>
       )}
-      <div className="share-card-actions">
-        {canShare && (
-          <button type="button" className="btn" onClick={share}>
-            Share
-          </button>
-        )}
-        {url && (
-          <button type="button" className={canShare ? 'btn btn-ghost' : 'btn'} onClick={save}>
-            Save image
-          </button>
-        )}
-        <button type="button" className="btn btn-ghost" onClick={onClose}>
-          Close
+      <div className="share-card-bar">
+        <button type="button" className="share-btn share-close" aria-label="Close" onClick={onClose}>
+          <Icon kind="close" />
         </button>
+        {saveUrl && (
+          <button type="button" className="share-btn" aria-label="Save image" onClick={save}>
+            <Icon kind="save" />
+            <span>save</span>
+          </button>
+        )}
+        {canShare && (
+          <button type="button" className="share-btn share-primary" aria-label="Share" onClick={share}>
+            <Icon kind="share" />
+            <span>share</span>
+          </button>
+        )}
       </div>
     </div>
   )

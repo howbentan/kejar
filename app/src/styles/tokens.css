@@ -1229,11 +1229,16 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 /* The keris stabs down through the top centre of the poster, as if it pinned it to a tree. */
 
 /* The share card's preview (share card design, 2026-11-30): the card big, then Share / Save image / Close. */
-.share-card-sheet { position: fixed; inset: 0; z-index: 56; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); background: #0A0A0B; overflow-y: auto; }
-.share-card-img { display: block; width: auto; max-width: 100%; max-height: calc(100dvh - 190px); aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
-.share-card-wait, .share-card-error { margin: 0; font: 20px var(--font); text-align: center; }
+.share-card-sheet { position: fixed; inset: 0; z-index: 56; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; background: #0A0A0B; overflow-y: auto; padding-top: env(safe-area-inset-top); }
+/* The card fills the screen width from the top (share card v2); the buttons float over its last row. */
+.share-card-img { display: block; width: 100%; max-width: calc(100dvh * 9 / 16); height: auto; aspect-ratio: 9 / 16; }
+.share-card-wait, .share-card-error { margin: auto 16px; font: 20px var(--font); text-align: center; }
 .share-card-error { color: #E5484D; }
-.share-card-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
+.share-card-bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 14px max(16px, env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right)); }
+.share-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 54px; height: 54px; padding: 0 18px; border-radius: 999px; border: 2px solid rgba(245, 245, 243, 0.35); background: rgba(10, 10, 11, 0.85); color: var(--white); font: 20px var(--font); cursor: pointer; }
+.share-btn.share-close { padding: 0; width: 54px; background: #E63946; border-color: #E63946; color: #F5F5F3; box-shadow: 0 5px 0 #8f1d27; }
+.share-btn.share-primary { flex: 1; background: var(--volt); border-color: var(--volt); color: var(--black); box-shadow: 0 5px 0 #6f9a12; }
+.share-btn:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; }
 
 /* Woki Toki (design 2026-12-01): the crew's push-to-talk over the map, above the dock. */
 .woki { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }

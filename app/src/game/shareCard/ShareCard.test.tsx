@@ -6,12 +6,13 @@ import { ShareCardButton } from './ShareCard'
 const call = vi.fn()
 vi.mock('../api', () => ({ call: (...a: unknown[]) => call(...a) }))
 vi.mock('./base', () => ({ cardBase: async () => ({ image: null, project: () => ({ x: 0, y: 0 }) }) }))
-vi.mock('./draw', () => ({ drawCard: async () => {} }))
+const drawCard = vi.fn(async (..._a: unknown[]) => {})
+vi.mock('./draw', () => ({ drawCard: (...a: unknown[]) => drawCard(...a) }))
 
 const DATA = {
   side: 'runner', tag: '#07', name: 'Aina', park: 'Test park', lengthMs: 2_700_000, winner: 'runners', endgame: null,
   caughtAtMs: null, freed: 0, checkins: { made: 9, due: 9 }, catches: 0, walkedM: 0, route: [], powers: [],
-  arena: { boundary: [], jail: { lat: 3, lng: 101 } },
+  arena: { boundary: [], jail: { lat: 3, lng: 101 } }, badge: null, cards: 0, outAtMs: null,
 }
 const runner = () => testView({ me: { ...testView().me, role: 'runner' } } as never)
 
@@ -77,6 +78,30 @@ describe('ShareCardButton', () => {
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
     expect(clicks).toEqual(['kejar-card.png'])
     HTMLAnchorElement.prototype.click = realClick
+  })
+
+  it('the screen copy has no footer; the copy you share or save has it', async () => {
+    drawCard.mockClear()
+    const share = vi.fn(async () => {})
+    Object.assign(navigator, { canShare: () => true, share })
+    render(<ShareCardButton code="ABC234" view={runner()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Share your card' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Share' }))
+    expect(drawCard.mock.calls.map((c) => c[4])).toEqual(expect.arrayContaining([{ footer: false }, { footer: true }]))
+    expect(drawCard).toHaveBeenCalledTimes(2)
+  })
+
+  it('three buttons with icons: a red close, save, and share', async () => {
+    Object.assign(navigator, { canShare: () => true, share: vi.fn(async () => {}) })
+    render(<ShareCardButton code="ABC234" view={runner()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Share your card' }))
+    const shareBtn = await screen.findByRole('button', { name: 'Share' })
+    const close = screen.getByRole('button', { name: 'Close' })
+    const save = screen.getByRole('button', { name: 'Save image' })
+    for (const btn of [close, save, shareBtn]) expect(btn.querySelector('svg')).not.toBeNull()
+    expect(close).toHaveClass('share-close')
+    expect(shareBtn).toHaveTextContent(/^share$/i)
+    expect(screen.queryByText(/share to story/i)).toBeNull()
   })
 
   it('says what went wrong when the card cannot be made, with a way out', async () => {
