@@ -10,6 +10,7 @@ import { pickTip, TIPS } from '../game/tips'
 import { ErrorText } from '../game/ui'
 import HomeJoin, { joinCodeFrom } from './HomeJoin'
 import ReconnectCard from './ReconnectCard'
+import { BURST_MS, BURST_PHRASES } from './homeBurst'
 
 const OPENED = 'kejar.opened'
 
@@ -39,6 +40,12 @@ export default function Home() {
   // run-in: lime, j running in; flip: colours changing over; home: settled.
   const [stage, setStage] = useState<'run-in' | 'flip' | 'home'>(() => (openedThisVisit() ? 'home' : 'run-in'))
   const [tip, setTip] = useState(() => pickTip(Math.random))
+  const [shout, setShout] = useState(0)
+  // The burst shouts the next phrase each time it hovers up.
+  useEffect(() => {
+    const id = window.setInterval(() => setShout((i) => (i + 1) % BURST_PHRASES.length), BURST_MS)
+    return () => window.clearInterval(id)
+  }, [])
   const [status, setStatus] = useState<HomeStatus | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const timers = useRef<number[]>([])
@@ -126,7 +133,9 @@ export default function Home() {
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <polygon points="50,0 58,22 82,8 70,32 100,38 74,52 94,74 66,68 64,96 50,74 36,96 34,68 6,74 26,52 0,38 30,32 18,8 42,22" />
             </svg>
-            <span>kena kejar!</span>
+            <span key={shout} className={BURST_PHRASES[shout].length > 12 ? 'long' : undefined}>
+              {BURST_PHRASES[shout]}
+            </span>
           </div>
         </div>
         {settled && left !== null ? (
@@ -137,6 +146,11 @@ export default function Home() {
         ) : (
           settled && (
             <button type="button" className="home-under home-tip home-bubble" onClick={() => setTip((i) => (i + 1) % TIPS.length)}>
+              {/* The chat box's tail, running up to the panel as if the panel said it. */}
+              <svg className="home-tail" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="2,100 24,0 38,100" />
+                <polyline points="2,100 24,0 38,100" />
+              </svg>
               <span className="eyebrow">TIP</span>
               <span className="home-tip-line">
                 <b>{TIPS[tip].name}</b>

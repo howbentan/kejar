@@ -27,6 +27,7 @@ import { saveLastGame } from '../game/lastGame'
 import { saveOrganiserSession } from '../game/organiserSession'
 import { saveSession } from '../game/session'
 import Home from './Home'
+import { BURST_MS, BURST_PHRASES } from './homeBurst'
 import { joinCodeFrom } from './HomeJoin'
 
 const assign = vi.fn()
@@ -157,6 +158,38 @@ describe('Home', () => {
     // The bubble sits centred under the burst; and nothing moves with reduced motion on.
     expect(css).toMatch(/\.home-play > \.home-bubble \{[^}]*left: 50%[^}]*translateX\(-50%\)/)
     expect(css).toContain('.home-wander, .home-j, .home-stickers > *, .home-pow { animation: none; }')
+  })
+
+  it('the tip is a chat box whose tail runs up to the panel', () => {
+    sessionStorage.setItem('kejar.opened', '1')
+    render(<Home />)
+    const tip = screen.getByRole('button', { name: /^TIP/ })
+    expect(tip.querySelector('svg.home-tail')).not.toBeNull()
+    const fs = require('node:fs') as typeof import('node:fs')
+    const css = fs.readFileSync('src/styles/tokens.css', 'utf8')
+    // The tail tucks under the panel, so it always looks joined to it.
+    expect(css).toMatch(/\.home-tail \{[^}]*bottom: 100%/)
+    expect(css).toMatch(/\.home-play > \.home-panel \{[^}]*z-index: 1/)
+  })
+
+  it('the burst hovers and shouts a different phrase every few seconds', () => {
+    vi.useFakeTimers()
+    try {
+      sessionStorage.setItem('kejar.opened', '1')
+      render(<Home />)
+      const pow = document.querySelector('.home-pow span') as HTMLElement
+      expect(pow).toHaveTextContent('kena kejar!')
+      const seen = new Set<string>()
+      for (let i = 0; i < BURST_PHRASES.length; i++) {
+        act(() => vi.advanceTimersByTime(BURST_MS))
+        seen.add((document.querySelector('.home-pow span') as HTMLElement).textContent!)
+      }
+      for (const p of ['kejar!', 'dikejar!', 'not a scram dupe', 'totally vibe-coded :)']) expect(seen).toContain(p)
+    } finally {
+      vi.useRealTimers()
+    }
+    const fs = require('node:fs') as typeof import('node:fs')
+    expect(fs.readFileSync('src/styles/tokens.css', 'utf8')).toMatch(/@keyframes home-hover \{[^}]*translate/)
   })
 
   it('the kena kejar! burst is drawn bigger', () => {
