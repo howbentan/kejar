@@ -94,7 +94,10 @@ All sizes are the mockup's 360 × 640 card times 3. The mockup source is `app/mo
 4. **The park**, the existing 3D map (real tiles with 3D buildings, or the hand-drawn fallback):
    - It's framed so the play circle spans the card's width between the score and the power-up row.
    - Nothing extruded stands above the circle on the card. Buildings may show beside and below it.
-   - Claimed power-ups stand up on poles at their stations, as today.
+   - Claimed power-ups stand up at their stations as **3D standees**:
+     - the sticker with visible thickness: its edge drawn several times behind the face, darkened, turned about 24° so the depth shows
+     - a shaded metal pole
+     - a stacked puck on the ground in the card's rarity colour, with a soft shadow
    - Routes:
      - Dikejar: thinned volt dots, as today.
      - Kejar: a thick white line with a dark edge.
