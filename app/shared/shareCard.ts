@@ -128,8 +128,9 @@ export function shareCardData(i: {
     .sort((a, b) => a.claimed_at.localeCompare(b.claimed_at))
     .map((u): CardPower => ({ kind: u.kind, tier: tierOf(u.kind), at: u.station !== null ? (stations[u.station - 1] ?? null) : null }))
 
-  const winner = computeResults(game, i.players, events).winner
-  const badge = me.disqualified_at ? null : badgeFor({ game, players: i.players, events, outs, catches, me, side, winner, chaserTracks: i.chaserTracks })
+  const results = computeResults(game, i.players, events)
+  const winner = results.winner
+  const badge = me.disqualified_at ? null : badgeFor({ game, players: i.players, events, outs, catches, me, side, winner, survivors: results.survivors, chaserTracks: i.chaserTracks })
   return {
     badge,
     cards: powers.length,
@@ -169,6 +170,8 @@ function badgeFor(i: {
   me: Player
   side: 'runner' | 'chaser'
   winner: 'runners' | 'chasers'
+  /** Dikejar still free at the whistle (the results'), so a Hang Hebat bounty win alone never makes a "last standing". */
+  survivors: string[]
   chaserTracks: Record<string, Position[]>
 }): ShareCardData['badge'] {
   const { game, events, me } = i
@@ -184,7 +187,7 @@ function badgeFor(i: {
     if (hebat && e!.wanted === me.id && !e!.bountyAt) return { id: 'hebat', detail: 'wanted, never caught' }
     if (events.some((ev) => ev.type === 'settled' && ev.actor_id === me.id)) return { id: 'kawkaw', detail: 'settled with dato seri' }
     if (mine.length === 0) return { id: 'untouchable', detail: 'never caught, whole game' }
-    const allOut = [...runnerIds].every((id) => outs.some((o) => o.target_id === id))
+    const allOut = i.survivors.length === 0
     if (i.winner === 'chasers' && allOut && outs.at(-1)?.target_id === me.id) return { id: 'adnan', detail: 'last dikejar standing' }
     const freed = events.filter((ev) => ev.type === 'jailbreak' && ev.actor_id === me.id).reduce((n, ev) => n + (Number(ev.data.freed) || 0), 0)
     if (freed > 0) return { id: 'hero', detail: `freed everyone in penjara · ${freed}` }

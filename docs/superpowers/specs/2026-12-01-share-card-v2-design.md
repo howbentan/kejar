@@ -165,7 +165,7 @@ My calls, written here so they can be checked:
 ### Data the card needs
 
 `shareCardData` (server, `shared/shareCard.ts`) gains `badge: { id; detail } | null`, worked out from the game, players
-and events it already loads. Badge ids are `hebat | untouchable | last | hero | lokap | kawkaw | paus | first | bounty | raja | hihihi | makaku | opener | kaki`
+and events it already loads. Badge ids are `hebat | kawkaw | untouchable | adnan | hero | lokap | paus | skill | bounty | raja | hihihi | makaku | opener | shade`
 (the four legendary ids name which legendary was found). It also gains `cards: number` (power-ups used, the count `powers` already has).
 
 Facts each badge needs, all from existing events:

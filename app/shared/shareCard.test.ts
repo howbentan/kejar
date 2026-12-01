@@ -242,3 +242,16 @@ describe('the badge (share card v2)', () => {
     expect(card('r1', { powerUps: [up('shield', 1, T0 + 10 * MIN), up('cloak', null, T0 + 20 * MIN)] }).cards).toBe(2)
   })
 })
+
+describe('share card v2 review fixes', () => {
+  it('general adnan is never handed out by a Hang Hebat bounty win while a Dikejar is still free', () => {
+    const hebat = game({ ended_at: iso(T0 + 50 * MIN), endgame: { kind: 'hebat', revealedAt: iso(T0 + 40 * MIN), wanted: 'r2', bountyAt: iso(T0 + 45 * MIN) } as never })
+    const events = [
+      event('caught', T0 + 10 * MIN, { id: 'a', actor_id: 'c1', target_id: 'r1' }),
+      event('caught', T0 + 45 * MIN, { id: 'b', actor_id: 'c1', target_id: 'r2' }),
+    ]
+    // Aina was freed and is free at the whistle; Hafiz, the wanted runner, was caught last for the bounty.
+    const ps = [{ ...aina, freed_once: true, freed_at: iso(T0 + 20 * MIN) }, { ...hafiz, jailed: true }, ben]
+    expect(card('r2', { game: hebat, events, players: ps }).badge?.id).not.toBe('adnan')
+  })
+})

@@ -104,3 +104,33 @@ describe('painting share card v2', () => {
     expect(texts().find((t) => t.text === 'ben')?.fill).toBe('#0A0A0B')
   })
 })
+
+describe('share card v2 layout fixes', () => {
+  /** Where the score's burst is centred (its translate call), or undefined. */
+  const burstAt = () => rec.calls.find((c) => c.op === 'translate' && c.args[0] === 261)?.args[1] as number
+
+  it('the score starts at about the same height with or without a badge, so the park is never buried', async () => {
+    for (const side of ['runner', 'chaser'] as const) {
+      const who = side === 'runner' ? {} : { side, tag: null, name: 'Ben', checkins: null }
+      rec.calls.length = 0
+      await draw({ ...who })
+      const withBadge = burstAt()
+      rec.calls.length = 0
+      await draw({ ...who, badge: null })
+      expect(Math.abs(burstAt() - withBadge)).toBeLessThanOrEqual(30)
+    }
+  })
+
+  it("a long name is squeezed to stop before the badge's label", async () => {
+    await draw({ name: 'Muhammad Hafiz bin Abdullah' })
+    const name = rec.calls.find((c) => c.op === 'fillText' && c.args[0] === 'muhammad hafiz bin abdullah')!
+    expect(typeof name.args[3]).toBe('number')
+    expect((name.args[1] as number) + (name.args[3] as number)).toBeLessThanOrEqual(560)
+  })
+
+  it('the badge is drawn whole, not cut off at the top of the card', async () => {
+    await draw()
+    const centre = rec.calls.filter((c) => c.op === 'translate').find((c) => (c.args[1] as number) < 300 && (c.args[0] as number) > 700)!
+    expect((centre.args[1] as number) - 396 / 2).toBeGreaterThanOrEqual(-12)
+  })
+})

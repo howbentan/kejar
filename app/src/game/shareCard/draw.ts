@@ -256,7 +256,8 @@ function drawWho(ctx: CanvasRenderingContext2D, layout: CardLayout, letters: (Im
   const x = 42
   const y = 90
   const w = CARD_W - 42 - 72
-  const markW = layout.badge ? (runner ? 366 : 450) : runner ? 480 : 600
+  // A little bigger without a badge, but kept close in height, so the score below always starts at about the same place.
+  const markW = layout.badge ? (runner ? 366 : 450) : runner ? 400 : 480
   const markH = markW * (543 / 900)
   const h = 36 + 48 + 18 + markH + 18 + 78 + 36
   ctx.save()
@@ -310,12 +311,14 @@ function drawWho(ctx: CanvasRenderingContext2D, layout: CardLayout, letters: (Im
     nx += tw + 24
   }
   ctx.fillStyle = c.text
-  ctx.fillText(layout.who.name, nx, ny + 4)
+  // A long name is squeezed to stop before the badge's label (or the panel's edge when there's no badge).
+  ctx.fillText(layout.who.name, nx, ny + 4, Math.max(120, (layout.badge ? 520 : w - 42) - nx))
   ctx.restore()
 
   if (layout.badge) {
     const bx = x + w + 90 - 156 * 3 + (156 * 3 - BADGE) / 2
-    const by = y - 144
+    // Its top just inside the card, half off the panel's corner.
+    const by = y - 100
     ctx.save()
     ctx.translate(bx + BADGE / 2, by + BADGE / 2)
     ctx.rotate(rad(7))
