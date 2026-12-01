@@ -27,30 +27,57 @@ const runner = (over: Partial<ShareCardData> = {}) => cardLayout({ ...base, ...o
 const chaser = (over: Partial<ShareCardData> = {}) => cardLayout({ ...base, side: 'chaser', tag: null, name: 'Ben', checkins: null, ...over })
 
 describe('cardLayout', () => {
-  it('a Dikejar never caught survived, on a volt panel, with a dotted route', () => {
-    const l = runner()
-    expect(l).toMatchObject({ big: 'survived', line: '45:00 · never caught', route: { style: 'dots' } })
-    expect(l.panel.fill).toBe('#C6FF3D')
+  it('who you played as: the side, the tag and the name, lowercase', () => {
+    expect(runner().who).toEqual({ side: 'runner', tag: '#07', name: 'aina' })
+    expect(chaser().who).toEqual({ side: 'chaser', tag: null, name: 'ben' })
   })
 
-  it('a Dikejar caught says when, then what they freed and their check-ins', () => {
-    expect(runner({ caughtAtMs: 1_880_000, freed: 2, checkins: { made: 7, due: 9 } })).toMatchObject({ big: 'caught at 31:20', line: 'freed 2 · 7/9 check-ins' })
-    expect(runner({ caughtAtMs: 1_880_000, checkins: { made: 7, due: 9 } }).line).toBe('7/9 check-ins')
+  it('a Dikejar never caught: survived, check-ins, cards; a dotted route', () => {
+    const l = runner({ cards: 3, checkins: { made: 6, due: 6 }, lengthMs: 15 * MIN })
+    expect(l.score).toEqual({ hero: ['15:00', 'survived'], tags: [['6/6', 'check-ins'], ['3', 'cards']] })
+    expect(l.route.style).toBe('dots')
   })
 
-  it('a Kejar shows catches and km on a white panel, with a solid route', () => {
-    const l = chaser({ catches: 4, walkedM: 3240 })
-    expect(l).toMatchObject({ big: 'caught 4', line: '3.2 km', route: { style: 'solid' } })
-    expect(l.panel.fill).toBe('#F5F5F3')
-    expect(chaser({ catches: 1 }).big).toBe('caught 1')
-    expect(chaser({ catches: 0 }).big).toBe('no catches')
-    expect(chaser({ walkedM: 800 }).line).toBe('0.8 km')
+  it('a Dikejar caught: caught at, freed, check-ins', () => {
+    expect(runner({ caughtAtMs: 6 * MIN + 36_000, freed: 2, checkins: { made: 3, due: 3 } }).score).toEqual({
+      hero: ['6:36', 'caught at'],
+      tags: [['2', 'freed'], ['3/3', 'check-ins']],
+    })
   })
 
-  it('the caption names the side, the tag when there is one, and the name', () => {
-    expect(runner().caption).toBe('dikejar #07 · aina')
-    expect(runner({ tag: null }).caption).toBe('dikejar · aina')
-    expect(chaser().caption).toBe('kejar · ben')
+  it('a disqualified Dikejar: out at, freed, check-ins', () => {
+    expect(runner({ outAtMs: 9 * MIN + 12_000, checkins: { made: 4, due: 4 } }).score.hero).toEqual(['9:12', 'out at'])
+  })
+
+  it('a Kejar: catches, km walked, cards; a solid route', () => {
+    const l = chaser({ catches: 4, walkedM: 3240, cards: 4 })
+    expect(l.score).toEqual({ hero: ['4', 'catches'], tags: [['3.2 km', 'walked'], ['4', 'cards']] })
+    expect(l.route.style).toBe('solid')
+  })
+
+  it('the badge gets its title, or there is none', () => {
+    expect(runner({ badge: { id: 'kawkaw', detail: 'settled with dato seri' } }).badge).toEqual({ id: 'kawkaw', title: 'power kaw kaw', detail: 'settled with dato seri' })
+    expect(chaser({ badge: { id: 'hihihi', detail: 'found pontianak' } }).badge?.title).toBe('hihihi')
+    expect(runner().badge).toBeNull()
+  })
+
+  it('every badge has its exact title', () => {
+    const titles: Record<string, string> = {
+      hebat: 'hang hebat', kawkaw: 'power kaw kaw', untouchable: 'tak kena langsung', adnan: 'general adnan', hero: 'hero penjara',
+      lokap: 'lepas lokap', paus: 'paus juta ringgit', skill: 'skill issue', bounty: 'pemburu hebat', raja: 'raja kejar',
+      hihihi: 'hihihi', makaku: 'mak aku hijau', opener: 'tangkap pertama', shade: 'shade sedih',
+    }
+    for (const [id, title] of Object.entries(titles)) expect(runner({ badge: { id: id as never, detail: 'x' } }).badge?.title).toBe(title)
+  })
+
+  it('the footer: the park, and the handle as @play. then kejar', () => {
+    expect(runner().footer).toEqual({ park: 'test park', handle: { lead: '@play.', brand: 'kejar' } })
+  })
+
+  it('every word on the card is lowercase', () => {
+    const l = runner({ name: 'AINA', badge: { id: 'hebat', detail: 'wanted, never caught' }, endgame: 'banjir' })
+    const words = JSON.stringify([l.who, l.badge, l.score, l.footer, l.endgame.text])
+    expect(words).toBe(words.toLowerCase())
   })
 
   it('the endgame line names the endgame and the winner, or just the winner', () => {
@@ -76,13 +103,9 @@ describe('cardLayout', () => {
     expect(TIER_COLOUR).toEqual({ common: '#F5F5F3', rare: '#3D9BFF', epic: '#B47CFF', legendary: '#FFD60A' })
   })
 
-  it('always carries the handle', () => expect(runner().handle).toBe('@play.kejar'))
 })
 
 describe('review fixes', () => {
-  it('no "0/0 check-ins" for a Dikejar caught before the first ping', () => {
-    expect(runner({ caughtAtMs: 2 * MIN, checkins: { made: 0, due: 0 } }).line).toBe('')
-  })
   it("thins a Dikejar's dots to at most 40, keeping the first and last", () => {
     const points = Array.from({ length: 300 }, (_, i) => ({ lat: i, lng: i }))
     const l = runner({ route: points })
