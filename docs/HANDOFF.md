@@ -246,6 +246,25 @@ Then playtest with friends, then a run club. Note catches per game, jailbreaks, 
 
 Designed 2026-10-30 (motion design §6.5–§8.5, power-ups §5c): the marshal SOS screen, a two-person crew, card art (doodle stickers), the ripple ping, the English feed, the results victory lap and the marker scribble. **Organiser setup designed 2026-10-30:** `docs/superpowers/specs/2026-10-30-kejar-organiser-setup-design.md` covers five steps, the kit checklist, walking the park and lobby checks. **Polished station claim, Dato Seri's yellow marker and foil, lobby and share tickets, role scramble, hold to confirm, and the logo loader designed 2026-10-30** (motion §7, §8.9). **Dato Seri's Settle now frees the holder plus up to 2** (rules doc §9c). **Auto-jailed screen and marshal undo designed 2026-10-30** (motion §5a–§5b). **All screens are now designed; next is build plans** (rules doc §12). **How-to-play story designed 2026-10-30** (motion §8.8). **Physical kit** in rules doc §5a: velcro strap tag, yellow chaser vests, orange marshal vests, MR.DIY list. **Chase screen designed 2026-10-30** (motion design §8.6–§8.7): one screen with no scrolling, plus a lock-screen notification with clock times (a live countdown needs a native app). Suggested next: the per-mode how-to-play card and the auto-jailed runner (rules doc §10), then plans and build (rules doc §12), then the endgame ideas above (the shrinking zone can reuse the Plan 4b play-area code); the owner hasn't chosen.
 
+## Woki Toki setup (voice, 2026-12-01)
+
+Woki Toki (the epic Dikejar push-to-talk card) runs on Cloudflare Realtime. Until these are done it is simply never
+dealt, and everything else plays as before.
+
+1. **Cloudflare dashboard → Realtime → SFU:** create an application. Note its **App ID** and **App Secret**.
+2. **Cloudflare dashboard → Realtime → TURN:** create a TURN key. Note its **Key ID** and **API token**.
+3. **Vercel → the kejar project → Settings → Environment Variables** (Production and Preview), add:
+   `CF_REALTIME_APP_ID`, `CF_REALTIME_APP_SECRET`, `CF_TURN_KEY_ID`, `CF_TURN_KEY_TOKEN`. Then redeploy.
+4. **Supabase → SQL editor:** run `supabase/migrations/0029_woki.sql` (the `woki` column and the `woki_member`
+   function).
+5. Only games created **after** this get Woki Toki in the Dikejar deck (Full mode).
+
+Cost: Cloudflare's free tier is 1,000 GB a month; a 3-minute push-to-talk burst for ~10 phones is a few MB.
+
+First real test (two phones on mobile data): start a Full game, give a Dikejar a Woki Toki, use it, join from both
+phones, hold to talk both ways, check the "who's talking" panel, catch one runner and confirm they drop off within a
+few seconds, then pause, resume and rejoin.
+
 ## Setting up a new machine
 1. Install Node 20+ and Git, then clone: `git clone https://github.com/howbentan/kejar.git`
 2. `cd kejar/app && npm install`
