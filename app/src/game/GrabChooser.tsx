@@ -23,9 +23,9 @@ const PICK_REJECTIONS: Record<string, string> = {
 }
 
 /**
- * Abang Grab's chooser (power-ups §6.3, motion design §7b): the top 3 cards of my side's deck, face up. Tapping
- * one keeps it (`grabPick` with its index); the other two go to the bottom of the deck. Closing it keeps the
- * Grab and its offer in the slot, so tapping the slot (or reopening the app) brings the same 3 back.
+ * Abang Grab's chooser (power-ups §6.3, design 2026-12-01): the 3 offered cards, big and fanned in the middle of
+ * the screen. A tap brings one to the front; Keep picks it (`grabPick` with its index), and the other two go to the
+ * bottom of the deck. Closing it keeps the Grab and its offer in the slot, so the same 3 come back.
  */
 export default function GrabChooser({
   code,
@@ -41,6 +41,8 @@ export default function GrabChooser({
   const [busy, setBusy] = useState(false)
   // The card that was tapped, while its pick is on the way: only it runs the small j.
   const [picked, setPicked] = useState<number | null>(null)
+  // The card brought to the front by a tap; Keep picks it. A tap alone never picks (big cards are tapped to read).
+  const [chosen, setChosen] = useState<number | null>(null)
   const [brought, setBrought] = useState<PowerUpKind | null>(null)
   const [doubled, setDoubled] = useState(false)
   const [refusal, setRefusal] = useState('')
@@ -104,15 +106,16 @@ export default function GrabChooser({
                 key={i}
                 type="button"
                 className="grab-card"
-                aria-label={`Keep ${INFO[kind].name}`}
+                aria-label={`Choose ${INFO[kind].name}`}
+                aria-pressed={chosen === i}
                 disabled={busy}
                 aria-busy={picked === i || undefined}
-                initial={{ y: 24, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ delay: i * 0.06, duration: 0.3 }}
-                onClick={() => pick(i)}
+                onClick={() => setChosen(i)}
               >
-                <PowerCard kind={kind} />
+                <PowerCard kind={kind} big />
                 {picked === i && (
                   <span className="grab-busy">
                     <MiniRunner height={22} />
@@ -122,6 +125,9 @@ export default function GrabChooser({
             ))}
           </div>
           <ErrorText>{error}</ErrorText>
+          <button type="button" className="btn grab-keep" disabled={chosen === null || busy} onClick={() => chosen !== null && void pick(chosen)}>
+            Keep
+          </button>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Not now
           </button>

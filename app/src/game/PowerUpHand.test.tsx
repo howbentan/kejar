@@ -234,6 +234,34 @@ describe('PowerUpHand', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Use' }))
       return screen.findByRole('dialog', { name: 'What should Abang Grab bring?' })
     }
+    /** Tap a card to bring it to the front, then Keep it. */
+    const keep = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: `Choose ${name}` }))
+      fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    }
+
+    it('a tap only brings a card to the front; Keep picks it, and does nothing until a card is chosen', async () => {
+      call.mockImplementation(async (action: string) =>
+        action === 'usePowerup' ? { ok: true, kind: 'grab', offer: ['shield', 'cloak', 'decoy'] } : { ok: true, kind: 'decoy', powerupId: 'u5' },
+      )
+      render(<PowerUpHand code="ABC234" view={testView({ hand: [grab] })} />)
+      await openGrab()
+      expect(screen.getByRole('button', { name: 'Keep' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Choose Gostan' }))
+      expect(screen.getByRole('button', { name: 'Choose Gostan' })).toHaveAttribute('aria-pressed', 'true')
+      expect(call).not.toHaveBeenCalledWith('grabPick', expect.anything())
+      fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+      await waitFor(() => expect(call).toHaveBeenCalledWith('grabPick', { code: 'ABC234', token: 't1', powerupId: 'g1', choice: 2 }))
+    })
+
+    it('Not now closes without picking', async () => {
+      call.mockImplementation(async () => ({ ok: true, kind: 'grab', offer: ['shield', 'cloak', 'decoy'] }))
+      render(<PowerUpHand code="ABC234" view={testView({ hand: [grab] })} />)
+      await openGrab()
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+      expect(screen.queryByRole('dialog', { name: 'What should Abang Grab bring?' })).toBeNull()
+      expect(call).not.toHaveBeenCalledWith('grabPick', expect.anything())
+    })
 
     it('Use opens the chooser with the 3 offered cards face up; a pick delivers one', async () => {
       call.mockImplementation(async (action: string) =>
@@ -245,12 +273,12 @@ describe('PowerUpHand', () => {
       expect(dialog).toHaveTextContent('Keep one. The other two go to the bottom of the deck.')
       expect(dialog).toHaveAttribute('aria-modal', 'true')
       expect(dialog).toHaveClass('grab')
-      for (const n of ['Durian', 'Ponteng', 'Gostan']) expect(screen.getByRole('button', { name: `Keep ${n}` })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep Ponteng' }))
+      for (const n of ['Durian', 'Ponteng', 'Gostan']) expect(screen.getByRole('button', { name: `Choose ${n}` })).toBeInTheDocument()
+      keep('Ponteng')
       await waitFor(() => expect(call).toHaveBeenCalledWith('grabPick', { code: 'ABC234', token: 't1', powerupId: 'g1', choice: 1 }))
       expect(await screen.findByText('Abang Grab brought Ponteng!')).toBeInTheDocument()
       expect(screen.getByText('The other two went to the bottom of the deck.')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Keep Durian' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Choose Durian' })).toBeNull()
     })
 
     it('a pick that arrives doubled says so', async () => {
@@ -259,14 +287,14 @@ describe('PowerUpHand', () => {
       )
       render(<PowerUpHand code="ABC234" view={testView({ hand: [grab] })} />)
       await openGrab()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep Ponteng' }))
+      keep('Ponteng')
       expect(await screen.findByText('Abang Grab brought Ponteng! Combo x2.')).toBeInTheDocument()
     })
 
     it('reopens by itself when the app comes back with an open offer', () => {
       render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...grab, offer: ['focus', 'flare', 'shield'] }] })} />)
       expect(screen.getByRole('dialog', { name: 'What should Abang Grab bring?' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Keep Pak Guard' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Choose Pak Guard' })).toBeInTheDocument()
     })
 
     it.each([
@@ -279,7 +307,7 @@ describe('PowerUpHand', () => {
       )
       render(<PowerUpHand code="ABC234" view={testView({ hand: [grab] })} />)
       await openGrab()
-      fireEvent.click(screen.getByRole('button', { name: 'Keep Durian' }))
+      keep('Durian')
       expect(await screen.findByText(text)).toBeInTheDocument()
     })
   })
