@@ -9,6 +9,8 @@ import { clockOffset, type ClockSample } from './time'
 export type LocationMode = 'always' | 'when-open' | 'never'
 
 const POLL_MS = 3_000
+/** A poll that hasn't answered in this long is given up, so the next one can go. */
+const POLL_TIMEOUT_MS = 10_000
 const ALWAYS_EVERY_MS = 5_000
 const WHEN_OPEN_EVERY_MS = 15_000
 /** A check-in only re-sends the last fix if it is at most this old; otherwise the phone asks for a fresh one. */
@@ -31,14 +33,20 @@ export function useGameState(
   const fetchingFresh = useRef(false)
   const modeRef = useRef<LocationMode>('never')
   const samples = useRef<ClockSample[]>([])
+  // A poll still waiting for its answer: the next one is skipped, so a slow answer can't land after a newer one.
+  const polling = useRef(false)
+  // The server said this phone is out of the game for good (a dead token, a game gone): no more polls, since each one
+  // would count against the network's wrong-guess limit.
+  const stopped = useRef(false)
   const session = loadSession(localStorage, code)
   const auth = credentials(code)
 
   const refresh = useCallback(async () => {
-    if (document.visibilityState !== 'visible') return
+    if (document.visibilityState !== 'visible' || polling.current || stopped.current) return
+    polling.current = true
     try {
       const sentAt = Date.now()
-      const v = await call<View>('state', { code, ...auth })
+      const v = await call<View>('state', { code, ...auth }, POLL_TIMEOUT_MS)
       const receivedAt = Date.now()
       samples.current = [...samples.current, { serverNow: v.now, sentAt, receivedAt }].slice(-10)
       // Re-express "now" on this phone's clock, corrected for network delay, so every device's timers agree.
@@ -79,8 +87,12 @@ export function useGameState(
       resend(v.wetUntil, sentForWet)
     } catch (e) {
       // Limited for a moment: say nothing and let the next poll try again.
-      if ((e as { status?: number }).status === 429) return
+      const status = (e as { status?: number }).status
+      if (status === 429) return
+      if (status === 401 || status === 403 || status === 404 || status === 410) stopped.current = true
       setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      polling.current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, auth.token, auth.organiserToken])

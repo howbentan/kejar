@@ -6,14 +6,20 @@ export class ApiError extends Error {
   }
 }
 
+/** Longer than the server's slowest action (a park lookup waits up to 60 s), so only a stuck request is cut off. */
+const REQUEST_TIMEOUT_MS = 75_000
+
 /** POST /api/game { action, ...body }. Throws ApiError with the server's message on failure. */
-export async function call<T>(action: string, body: object): Promise<T> {
+export async function call<T>(action: string, body: object, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   let res: Response
   try {
     res = await fetch('/api/game', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, ...body }),
+      // A weak signal can leave a request hanging for minutes; give up and let the caller try again.
+      // Older phones (iOS before 16) have no AbortSignal.timeout: they just wait, as before.
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined,
     })
   } catch {
     throw new ApiError(0, 'No connection. Check your signal.')

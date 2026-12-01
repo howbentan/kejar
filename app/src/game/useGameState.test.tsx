@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const call = vi.hoisted(() => vi.fn())
@@ -18,6 +18,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  cleanup()
   vi.useRealTimers()
   localStorage.clear()
 })
@@ -30,6 +31,8 @@ describe('useGameState', () => {
     await act(async () => {})
     expect(stateCalls()).toHaveLength(1)
     expect(stateCalls()[0][1]).toEqual({ code: 'ABC234', token: 't1' })
+    // Polls give up sooner than other requests, so a stuck one can't hold the screen for long.
+    expect(stateCalls()[0][2]).toBe(10_000)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6_000)
     })
@@ -145,6 +148,41 @@ describe('useGameState', () => {
     const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
     await act(async () => {})
     expect(result.current.error).toBe('Something went wrong')
+  })
+
+  it('stops polling for good when the server says this phone is no longer in the game (401)', async () => {
+    // A phone whose game moved to another phone: its token is dead, and every poll would count as a wrong guess.
+    call.mockRejectedValue(Object.assign(new Error('Not in this game'), { status: 401 }))
+    const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
+    await act(async () => {})
+    expect(result.current.error).toBe('Not in this game')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_000)
+    })
+    visibility = 'hidden'
+    visibility = 'visible'
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(stateCalls()).toHaveLength(1)
+  })
+
+  it('skips a poll while the last one is still waiting for an answer', async () => {
+    let answer: (v: unknown) => void = () => {}
+    call.mockImplementationOnce(() => new Promise((ok) => (answer = ok)))
+    renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
+    await act(async () => {})
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_000)
+    })
+    expect(stateCalls()).toHaveLength(1)
+    await act(async () => {
+      answer({ phase: 'lobby' })
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3_000)
+    })
+    expect(stateCalls()).toHaveLength(2)
   })
 
   describe('check-in re-send', () => {

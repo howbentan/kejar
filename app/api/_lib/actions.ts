@@ -1685,8 +1685,8 @@ const pullReel: Action = async (ctx, body) => {
 }
 
 /**
- * Settle (jail design §4b, §4d): the jailed Dato Seri holder scans the Penjara code and picks up to 2 jailed
- * friends. Frees whoever is eligible exactly as a jailbreak does. The card is spent first, atomically, so a
+ * Settle (jail design §4b, §4d; owner, 2026-12-01): the jailed Dato Seri holder scans the Penjara code and frees
+ * everyone in Penjara, themselves included, with no one-escape rule. The card is spent first, atomically, so a
  * double tap settles once, and given back if the freeing fails. Visible to everyone, without naming the card.
  */
 const settle: Action = async (ctx, body) => {
