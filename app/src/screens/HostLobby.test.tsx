@@ -206,7 +206,7 @@ describe('HostLobby', () => {
   it('shows the team count and a suggested number of Kejar', async () => {
     render(<HostLobby code="ABC234" />)
     expect(await screen.findByText('2 Dikejar · 0 Kejar · 1 to pick')).toBeInTheDocument()
-    expect(screen.getByText('About 1 Kejar for every 4 players: 1 for 3 players.')).toBeInTheDocument()
+    expect(screen.getByText('1 Kejar per 4 players: 1 for 3.')).toBeInTheDocument()
   })
 
   it('the organiser sees the setup map', async () => {

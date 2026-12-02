@@ -38,6 +38,8 @@ export function testView(over: Partial<View> = {}): View {
     nextRevealAt: null,
     nextAlertAt: null,
     lastRevealAt: null,
+    pingShowedMe: false,
+    finalWhistleAt: null,
     chaserNearby: false,
     sideQuest: false,
     caughtBy: null,

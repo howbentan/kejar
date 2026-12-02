@@ -289,7 +289,7 @@ export default function HostLobby({ code }: { code: string }) {
             <Pills<RolesMode> label="How sides are picked" value={rolesMode} disabled={busy} options={MODES} onChange={setRolesMode} />
           </div>
           <p className="mono">{`${runners} Dikejar · ${chasers} Kejar · ${unpicked} to pick`}</p>
-          <p className="muted">{`About 1 Kejar for every 4 players: ${suggested} for ${players.length} players.`}</p>
+          <p className="muted">{`1 Kejar per 4 players: ${suggested} for ${players.length}.`}</p>
           {rolesMode === 'random' ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {unpicked > 0 && runners + chasers > 0 && (
@@ -310,7 +310,7 @@ export default function HostLobby({ code }: { code: string }) {
               </button>
             </div>
           ) : (
-            <p className="muted">Pick each player&apos;s side below.</p>
+            <p className="muted">Pick each side below.</p>
           )}
         </div>
       )}

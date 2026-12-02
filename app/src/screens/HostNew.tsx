@@ -157,7 +157,7 @@ export default function HostNew() {
     setCreatingGame(true)
     setError('')
     try {
-      if (!chosen && !oneOff) throw new Error('Pick a park or set up a new play area first.')
+      if (!chosen && !oneOff) throw new Error('Pick a park first.')
       // Only what was moved for this game; the server fills in the rest from the saved park.
       const overrides: Record<string, unknown> = {}
       if (chosen) {
@@ -209,7 +209,7 @@ export default function HostNew() {
     return (
       <Screen eyebrow="kejar. · organise">
         <p className="muted">
-          You need an invite link from another organiser to create games on this phone.
+          You need an organiser invite link to make games here.
         </p>
       </Screen>
     )
@@ -265,7 +265,7 @@ export default function HostNew() {
             <div className="card">
               <p style={{ fontWeight: 600 }}>Tip: create the game on your phone</p>
               <p className="muted" style={{ marginTop: 4 }}>
-                Laptops guess their location from Wi-Fi, so the map may start in the wrong place. Phones use GPS.
+                Laptop maps can start in the wrong place. Phones use GPS.
               </p>
             </div>
           )}
@@ -328,8 +328,8 @@ export default function HostNew() {
               {oneOff && <p className="muted">{`This game only: ${oneOff.name}`}</p>}
               {chosen && (
                 <>
-                  {!chosen.waterChecked && <p role="status">Lakes weren&apos;t checked for this park. Look at the map before playing.</p>}
-                  <p className="muted">Move things for this game only (the saved park stays as it is):</p>
+                  {!chosen.waterChecked && <p role="status">Lakes not checked. Look at the map first.</p>}
+                  <p className="muted">Move things for this game only:</p>
                   <Pills<'stations' | 'jail' | 'start'>
                     label="Place"
                     value={mode}
@@ -403,8 +403,8 @@ export default function HostNew() {
           <div role="radiogroup" aria-label="Game" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {(
               [
-                { value: 'core', title: 'Core', tag: 'BEST FOR FIRST-TIMERS', text: 'The chase, check-ins and Penjara, plus 4 simple power-ups. Learnable in 5 minutes.', stickers: CORE_STICKERS },
-                { value: 'full', title: 'Full', tag: 'FOR REGULARS', text: 'Everything in Core, plus 7 more power-ups and a secret legendary for each side.', stickers: FULL_STICKERS },
+                { value: 'core', title: 'Core', tag: 'BEST FOR FIRST-TIMERS', text: 'The chase, check-ins, Penjara and 4 easy power-ups.', stickers: CORE_STICKERS },
+                { value: 'full', title: 'Full', tag: 'FOR REGULARS', text: 'Core, plus 7 more power-ups and secret legendaries.', stickers: FULL_STICKERS },
               ] as const
             ).map((m) => {
               const picked = settings.mode === m.value

@@ -11,10 +11,10 @@ function chipText(view: View, now: number): string {
   const e = view.endgame!
   if (e.kind === 'banjir') {
     const next = e.flood?.next
-    return next ? `Water rises in ${clock(Math.max(0, next.at - now))}` : 'Dry land: last bit'
+    return next ? `Water up in ${clock(Math.max(0, next.at - now))}` : 'Last dry land'
   }
   if (e.kind === 'bomba') return 'Last call at 1:00'
-  if (e.kind === 'pkp') return 'Penjara closed · stations give ×2'
+  if (e.kind === 'pkp') return 'No jailbreaks · 2 cards'
   if (e.kind === 'hebat' && e.wanted) return `Wanted: ${isWanted(view) ? 'You' : wantedLabel(e.wanted)}`
   return ''
 }

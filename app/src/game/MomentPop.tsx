@@ -5,10 +5,13 @@ import { shouldPlay } from './moments'
 /**
  * The one-off moments (design 2026-11-24 §4): a pop in Kejar Hand inside a doodled burst sized to its words, which
  * holds and then flies off toward the top left. Someone caught (not my own catch, which has its stamp), a jailbreak,
- * 5 minutes left and the final whistle. Each plays once, and only while fresh.
+ * 5 minutes left, the final whistle and each ping. Each plays once, and only while fresh.
+ *
+ * The whistle blows the moment nobody is left free (the `final-whistle` event), before the 60 s hold for undos; it
+ * only blows at the end when time ran out with no hold. Pings pop for a free Dikejar (you were seen) and for Kejar.
  */
-type Moment = { key: string; kind: 'caught' | 'jailbreak' | 'five' | 'whistle'; who?: string | null }
-const LENGTH_MS: Record<Moment['kind'], number> = { caught: 2300, jailbreak: 2500, five: 2100, whistle: 2600 }
+type Moment = { key: string; kind: 'caught' | 'jailbreak' | 'five' | 'whistle' | 'ping'; who?: string | null; side?: 'runner' | 'chaser' }
+const LENGTH_MS: Record<Moment['kind'], number> = { caught: 2300, jailbreak: 2500, five: 2100, whistle: 2600, ping: 1900 }
 
 /** What should pop for this view, oldest first (keys are unique per event). */
 export function momentsIn(view: View): { key: string; at: string; m: Moment }[] {
@@ -17,8 +20,16 @@ export function momentsIn(view: View): { key: string; at: string; m: Moment }[] 
     if (f.kind === 'caught' && !f.mine) out.push({ key: 'pop-caught', at: f.at, m: { key: `caught-${f.at}`, kind: 'caught', who: f.who } })
     if (f.kind === 'jailbreak') out.push({ key: 'pop-jailbreak', at: f.at, m: { key: `jailbreak-${f.at}`, kind: 'jailbreak' } })
     if (f.kind === 'five-left') out.push({ key: 'pop-five', at: f.at, m: { key: `five-${f.at}`, kind: 'five' } })
+    // The hold's whistle, only while that hold still stands: a marshal undoing the last catch calls it off.
+    if (f.kind === 'final-whistle' && view.finalWhistleAt !== null) out.push({ key: 'pop-whistle', at: f.at, m: { key: `whistle-${f.at}`, kind: 'whistle' } })
   }
-  if (view.phase === 'ended' && view.endsAt) {
+  const role = view.me.role
+  if (view.phase === 'chasing' && view.lastRevealAt !== null && (role === 'chaser' || (role === 'runner' && view.pingShowedMe))) {
+    const at = new Date(view.lastRevealAt).toISOString()
+    out.push({ key: 'pop-ping', at, m: { key: `ping-${at}`, kind: 'ping', side: role } })
+  }
+  // Time ran out: the whistle blows at the end. After a hold it already blew when the last Dikejar went out.
+  if (view.phase === 'ended' && view.endsAt && view.finalWhistleAt === null) {
     const at = new Date(Math.min(view.endsAt, view.now)).toISOString()
     out.push({ key: 'pop-whistle', at, m: { key: `whistle-${at}`, kind: 'whistle' } })
   }
@@ -38,7 +49,7 @@ export default function Moments({ view }: { view: View }) {
   const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
     if (!now) return
-    if (now.kind === 'whistle' || now.kind === 'caught') navigator.vibrate?.([120, 60, 120])
+    if (now.kind === 'whistle' || now.kind === 'caught' || now.kind === 'ping') navigator.vibrate?.([120, 60, 120])
     const t = window.setTimeout(() => setQueue((q) => q.slice(1)), reduce ? 1400 : LENGTH_MS[now.kind])
     return () => window.clearTimeout(t)
   }, [now, reduce])
@@ -51,6 +62,20 @@ export default function Moments({ view }: { view: View }) {
 }
 
 function MomentArt({ m }: { m: Moment }) {
+  if (m.kind === 'ping')
+    return m.side === 'runner' ? (
+      <Pop kind="ping" fill="#C6FF3D" dark>
+        <Radar ink="#0A0A0B" />
+        <span className="mo-word">kena ping!</span>
+        <span className="mo-sub mo-sub-big">lari!</span>
+      </Pop>
+    ) : (
+      <Pop kind="ping" fill="#0A0A0B">
+        <Radar ink="#C6FF3D" />
+        <span className="mo-word">ping!</span>
+        <span className="mo-sub mo-sub-big">check the map</span>
+      </Pop>
+    )
   if (m.kind === 'caught')
     return (
       <Pop kind="caught" fill="#0A0A0B">
@@ -98,7 +123,7 @@ function Pop({ kind, fill, dark, children }: { kind: string; fill: string; dark?
 }
 
 /** The doodled burst: uneven points, a wobbly outline drawn twice and a hand-drawn shadow, roughed up like the stickers. */
-function Burst({ fill }: { fill: string }) {
+export function Burst({ fill }: { fill: string }) {
   const [id] = useState(() => `bw${Math.random().toString(36).slice(2, 8)}`)
   const paths = useMemo(() => {
     const n = 15 + Math.floor(Math.random() * 4)
@@ -126,6 +151,21 @@ function Burst({ fill }: { fill: string }) {
         <path d={paths[2]} fill="none" stroke="#F5F5F3" strokeWidth="1.6" vectorEffect="non-scaling-stroke" opacity=".85" />
         <path d={paths[3]} fill="none" stroke="#0A0A0B" strokeWidth="1" vectorEffect="non-scaling-stroke" opacity=".5" />
       </g>
+    </svg>
+  )
+}
+
+/** A doodled radar: a dot with rings rippling out from it, in the pop's ink. */
+function Radar({ ink }: { ink: string }) {
+  return (
+    <svg className="mo-radar" viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="none" stroke={ink} strokeLinecap="round">
+        <path className="mo-ring mo-ring-3" d="M50 8 C74 9 92 27 91 51 C90 75 72 92 49 91 C25 90 8 72 9 49 C10 27 27 10 52 9" strokeWidth="4" />
+        <path className="mo-ring mo-ring-2" d="M50 22 C66 22 78 35 78 51 C77 66 65 78 49 77 C34 77 22 65 23 49 C23 35 35 23 52 22" strokeWidth="5" />
+        <path className="mo-ring mo-ring-1" d="M50 36 C58 36 64 42 64 50 C64 58 58 64 50 64 C42 64 36 58 36 50 C36 43 42 36 51 36" strokeWidth="5.5" />
+      </g>
+      <circle cx="50" cy="50" r="7" fill={ink} />
+      <path d="M50 50 L82 26" stroke={ink} strokeWidth="5" strokeLinecap="round" className="mo-sweep" />
     </svg>
   )
 }

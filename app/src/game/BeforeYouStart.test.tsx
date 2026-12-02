@@ -49,7 +49,7 @@ describe('BeforeYouStart', () => {
   it('shows the heading, the warning line and the links', () => {
     render(<BeforeYouStart code="ABC234" view={make()} refresh={refresh} />)
     expect(screen.getByText('BEFORE YOU START')).toBeInTheDocument()
-    expect(screen.getByText('Unticked items warn you, but never block Start.')).toBeInTheDocument()
+    expect(screen.getByText("Unticked items won't block Start.")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Kit list' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Walk the park' })).toHaveAttribute('href', '/host/ABC234/walk')
   })
@@ -94,7 +94,7 @@ describe('BeforeYouStart', () => {
 
   it('Brief the players is a button that says it opens how to play on every phone', async () => {
     render(<BeforeYouStart code="ABC234" view={make()} refresh={refresh} />)
-    expect(screen.getByText('Opens how to play on every phone')).toBeInTheDocument()
+    expect(screen.getByText('Shows how to play on every phone')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Brief the players/ }))
     await waitFor(() => expect(call).toHaveBeenCalledWith('startBriefing', { code: 'ABC234', organiserToken: 'h1' }))
     expect(call).not.toHaveBeenCalledWith('setKit', expect.anything())
@@ -104,7 +104,7 @@ describe('BeforeYouStart', () => {
   it('once started it shows who is ready and counts as done', () => {
     render(<BeforeYouStart code="ABC234" view={make({ briefing: { started: true, ready: 1, total: 3 } })} refresh={refresh} />)
     expect(screen.getByText('1 of 3 ready')).toBeInTheDocument()
-    expect(screen.queryByText('Opens how to play on every phone')).not.toBeInTheDocument()
+    expect(screen.queryByText('Shows how to play on every phone')).not.toBeInTheDocument()
     expect(screen.getByText('Brief the players').closest('[data-done]')).not.toBeNull()
   })
 

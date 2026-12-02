@@ -134,7 +134,7 @@ export default function HijauTakeover({ view, onTap }: { view: View; onTap: () =
           </span>
         </div>
         <Segments left={left} />
-        <p>Miss it and you go to Penjara. Tap and the Kejar see where you are.</p>
+        <p>Miss it: Penjara. Tap it: Kejar see you.</p>
       </div>
       <button ref={button} type="button" className="hijau-pill" disabled={sending || answeredRun === run.claimedAt || left === 0} onClick={send}>
         Tap the green

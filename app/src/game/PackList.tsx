@@ -130,7 +130,7 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
     <>
       {!compact && <SetupSteps step={5} />}
       {!compact && <h1>Pack.</h1>}
-      {!compact && <p className="muted">From your printed kit. Nothing to print today.</p>}
+      {!compact && <p className="muted">From your printed kit.</p>}
       {group('pack', 'PACK')}
       {group('day', 'ON THE DAY')}
       {ready && <Ready />}

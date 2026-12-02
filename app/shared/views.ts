@@ -127,6 +127,13 @@ export interface View {
   nextAlertAt: number | null
   /** When the most recent ping revealed runners to chasers (drives the "you've been pinged" moment). */
   lastRevealAt: number | null
+  /**
+   * A free runner only: whether that last ping put me on the Kejar's map (fuzzy, decoyed or exact). False when it
+   * hid me (Ponteng's cloak, house arrest, no check-in), so the "kena ping!" moment only plays when it's true.
+   */
+  pingShowedMe: boolean
+  /** When the final whistle blew and the 60 s hold began; null if it never did, or was called off (someone freed). */
+  finalWhistleAt: number | null
   chaserNearby: boolean
   /**
    * The organiser's own view of the Tupperwares, present in every phase (also once the game has ended); null outside
@@ -1084,11 +1091,11 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
       // The runner's name only, never the tag number (fair-play §1.4).
       return `A marshal undid a kejar. ${target?.name ?? 'A Dikejar'} is back in.`
     case 'final-whistle':
-      if (e.data.cause === 'bounty') return 'Hang Hebat caught! Final whistle in 60 s.'
+      if (e.data.cause === 'bounty') return 'Hang Hebat caught! Results in 60 s.'
       // A removal or Luar Garisan put the last runner out without a catch; older events carry no cause (a catch).
       return e.data.cause === 'removed' || e.data.cause === 'luar-garisan' || e.data.cause === 'hijau' || e.data.cause === 'banjir'
-        ? 'No Dikejar left free! Final whistle in 60 s.'
-        : 'Last Dikejar caught! Final whistle in 60 s.'
+        ? 'No Dikejar left free! Results in 60 s.'
+        : 'Last Dikejar caught! Results in 60 s.'
     case 'arrested':
       return 'Something legendary saved a Dikejar.'
     case 'auto-jailed':
@@ -1251,6 +1258,9 @@ function fullView(input: ViewInput): View {
     nextRevealAt: upcoming?.revealAt ?? null,
     nextAlertAt: upcoming?.alertAt ?? null,
     lastRevealAt: lastReveal ? Date.parse(lastReveal.reveal_at) : null,
+    pingShowedMe:
+      phase === 'chasing' && role === 'runner' && !i.me.jailed && !isOut(i.me) && !!lastReveal && chaserDots(i).dots.some((d) => d.id === i.me.id),
+    finalWhistleAt: i.game.final_whistle_at ? Date.parse(i.game.final_whistle_at) : null,
     chaserNearby,
     sideQuest: sideQuestOn(i, phase),
     caughtBy: i.me.jailed && i.me.caught_by ? (byId.get(i.me.caught_by)?.name ?? null) : null,

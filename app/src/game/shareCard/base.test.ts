@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardBase, cardLayers, fallbackBase, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { cardBase, cardLayers, fallbackBase, fallbackBuildings, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
+import { pointInPolygon } from '../../../shared/geo.js'
 
 const arena = {
   boundary: [
@@ -126,22 +128,50 @@ describe('the real map on the card', () => {
     expect(vis).toEqual(expect.arrayContaining(['buildings-3d:visible', 'buildings:none', 'buildings-line:none']))
   })
 
-  it('keeps 3D buildings off the far side of the park, so nothing stands above the circle', () => {
+  it('stands up every building round the park, none inside it, with the wall texture', () => {
     const filters: [string, unknown][] = []
+    const paint: [string, string, unknown][] = []
     const m = {
       getLayer: (id: string) => ({ id }),
       setLayoutProperty: () => {},
       setFilter: (id: string, f: unknown) => void filters.push([id, f]),
+      setPaintProperty: (id: string, k: string, v: unknown) => void paint.push([id, k, v]),
       addSource: () => {},
       addLayer: () => {},
       addImage: () => {},
-      hasImage: () => false,
+      hasImage: () => true,
     }
-    cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
-    const [id, f] = filters.find(([k]) => k === 'buildings-3d')!
-    expect(id).toBe('buildings-3d')
-    const [op, poly] = f as ['within', { type: string; coordinates: number[][][] }]
-    expect(op).toBe('within')
-    expect(Math.max(...poly.coordinates[0].map(([, lat]) => lat))).toBeCloseTo(3.01, 6)
+    cardLayers(m as never, arena)
+    const [, f] = filters.find(([k]) => k === 'buildings-3d')!
+    // Judged by MapLibre's own filter engine on building footprints in a z14 tile: `within` can't judge polygons.
+    const keep = featureFilter(f as never)
+    const z = 14
+    const tx = (lng: number) => ((lng + 180) / 360) * 2 ** z
+    const ty = (lat: number) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z
+    const canonical = { z, x: Math.floor(tx(101.005)), y: Math.floor(ty(3.005)) }
+    const pt = (lat: number, lng: number) => ({ x: Math.round((tx(lng) - canonical.x) * 8192), y: Math.round((ty(lat) - canonical.y) * 8192) })
+    const building = (lat: number, lng: number, d = 0.0002) => {
+      const rings = [[pt(lat, lng), pt(lat, lng + d), pt(lat + d, lng + d), pt(lat + d, lng), pt(lat, lng)]]
+      return { type: 3, properties: {}, id: 1, geometry: rings, loadGeometry: () => rings } as never
+    }
+    expect(keep.filter({ zoom: z }, building(3.005, 101.005), canonical as never)).toBe(false)
+    expect(keep.filter({ zoom: z }, building(3.0099, 101.005), canonical as never)).toBe(false)
+    expect(keep.filter({ zoom: z }, building(3.012, 101.005), canonical as never)).toBe(true)
+    expect(paint).toContainEqual(['buildings-3d', 'fill-extrusion-pattern', 'card-wall'])
+  })
+})
+
+describe('fallbackBuildings', () => {
+  it('stands blocks up round the park, none inside the play area', () => {
+    const blocks = fallbackBuildings(arena)
+    expect(blocks.length).toBeGreaterThan(20)
+    for (const b of blocks) {
+      expect(b.heightM).toBeGreaterThan(10)
+      for (const p of b.ring) expect(pointInPolygon(p, arena.boundary)).toBe(false)
+    }
+  })
+
+  it('gives the same skyline for the same park', () => {
+    expect(fallbackBuildings(arena)).toEqual(fallbackBuildings(arena))
   })
 })

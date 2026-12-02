@@ -19,7 +19,7 @@ const BLACK = '#0A0A0B'
 export function wokiPanel(woki: View['woki'], now: number): ReactNode {
   if (!woki) return null
   const left = clock(Math.max(0, woki.endsAt - now))
-  return <ComicPanel key="woki" colour="#B47CFF" ink={BLACK} caption="woki toki" icon={<Sticker kind="woki" size={36} />} title="On the radio" line={`${left} left · hold to talk`} tag={left} label="Woki Toki is on" />
+  return <ComicPanel key="woki" colour="#B47CFF" ink={BLACK} caption="woki toki" icon={<Sticker kind="woki" size={36} />} title="On the radio" line={`${left} · hold to talk`} tag={left} label="Woki Toki is on" />
 }
 
 export function nearPanel(on: boolean): ReactNode {
@@ -35,7 +35,7 @@ export function checkinPanel(alertAt: number | null, now: number): ReactNode {
 export function outPanel(on: boolean): ReactNode {
   if (!on) return null
   return (
-    <ComicPanel key="out" colour="#FFD43B" ink={BLACK} caption="luar garisan" icon={<BackIcon />} title="Balik!" line="Back inside within 30 s or you're out" fx="speed" label="Outside the play area" alert />
+    <ComicPanel key="out" colour="#FFD43B" ink={BLACK} caption="luar garisan" icon={<BackIcon />} title="Balik!" line="30 s to get back in" fx="speed" label="Outside the play area" alert />
   )
 }
 
@@ -79,7 +79,7 @@ export function rescuePanel(view: View, now: number): ReactNode {
   if (!rescue) return null
   const name = rescue.byName ?? 'A Dikejar'
   const held = heldAt(rescue, now)
-  const line = rescue.holdSince === null && held > 0 ? `${name} let go · resets in ${resetsIn(rescue.resetAt, now)} s` : `${name} is breaking them out · ${secondsToHold(held)} s`
+  const line = rescue.holdSince === null && held > 0 ? `${name} let go · ${resetsIn(rescue.resetAt, now)} s` : `${name} · ${secondsToHold(held)} s`
   return <ComicPanel key="rescue" colour="#C6FF3D" ink={BLACK} caption="jailbreak" icon={<KeyIcon />} title="Breaking out" line={line} tag={`${secondsToHold(held)} s`} fx="speed" label="Rescue" />
 }
 

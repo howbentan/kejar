@@ -30,7 +30,7 @@ describe('HijauTakeover (new power-ups §6.3, tap screen A)', () => {
     expect(screen.getByRole('heading', { name: 'mak kau hijau!' })).toBeInTheDocument()
     expect(screen.getByText('TAP IN')).toBeInTheDocument()
     expect(screen.getByText('0:10')).toBeInTheDocument()
-    expect(screen.getByText('Miss it and you go to Penjara. Tap and the Kejar see where you are.')).toBeInTheDocument()
+    expect(screen.getByText('Miss it: Penjara. Tap it: Kejar see you.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tap the green' })).toBeEnabled()
     // Ten segments, half lit with 10 of the 20 s left.
     expect(container.querySelectorAll('.hijau-seg')).toHaveLength(10)

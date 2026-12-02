@@ -38,7 +38,7 @@ export default function CancelGame({ code, onCancelled }: { code: string; onCanc
       <div>
         <p style={{ margin: 0, fontWeight: 700 }}>{`Cancel game ${code.toUpperCase()} for everyone?`}</p>
         <p className="muted" style={{ margin: '4px 0 0' }}>
-          Nobody gets results, and it can&apos;t be undone.
+          No results. Can&apos;t be undone.
         </p>
       </div>
       <ErrorText>{error}</ErrorText>

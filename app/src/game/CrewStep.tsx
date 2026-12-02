@@ -111,7 +111,7 @@ export default function CrewStep({ code, view, organiserToken }: { code: string;
 
   /** Copies links where there is no share sheet; only a copy that worked counts as sent. */
   function copy(links: Row[]) {
-    const failed = () => setError("Couldn't copy here. Open this step on your phone to share the links.")
+    const failed = () => setError("Couldn't copy. Open this on your phone.")
     const write = navigator.clipboard?.writeText(links.map((r) => r.link).join('\n'))
     if (!write) return failed()
     write.then(() => {

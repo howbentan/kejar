@@ -265,6 +265,19 @@ First real test (two phones on mobile data): start a Full game, give a Dikejar a
 phones, hold to talk both ways, check the "who's talking" panel, catch one runner and confirm they drop off within a
 few seconds, then pause, resume and rejoin.
 
+## Server tick setup (2026-12-02)
+
+The game used to move on only when a phone polled. `api/tick.ts` now advances every live game, called every 10 s by
+Supabase pg_cron (migration `0030_tick.sql`) while a game is in play. Until set up, games run exactly as before.
+
+1. Make a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+2. **Vercel → Settings → Environment Variables** (Production): add `TICK_SECRET` = that value. Redeploy.
+3. **Supabase → SQL editor:** run
+   `select vault.create_secret('https://<site>/api/tick', 'kejar_tick_url');` and
+   `select vault.create_secret('<the secret>', 'kejar_tick_secret');`
+4. **Supabase → SQL editor:** run `supabase/migrations/0030_tick.sql`.
+5. Check: during a game, `select status_code from net._http_response order by created desc limit 5;` shows `200`s.
+
 ## Setting up a new machine
 1. Install Node 20+ and Git, then clone: `git clone https://github.com/howbentan/kejar.git`
 2. `cd kejar/app && npm install`

@@ -3,7 +3,7 @@ import type { LatLng } from '../../../shared/types.js'
 import EndgameLogo from '../EndgameLogo'
 import Sticker from '../Sticker'
 import { badgeSvg } from './badgeArt'
-import type { CardArena, CardBase } from './base'
+import { fallbackBuildings, type CardArena, type CardBase, type CardBuilding } from './base'
 import { CARD_H, CARD_W, TIER_COLOUR, type CardLayout } from './layout'
 import { loadImage, loadSvgImage, svgMarkup } from './stickerImage'
 
@@ -111,6 +111,67 @@ function drawBoard(ctx: CanvasRenderingContext2D, base: CardBase, arena: CardAre
     ctx.strokeStyle = '#9CC8FF'
     ctx.stroke()
   }
+  drawBuildings(ctx, base, fallbackBuildings(arena))
+}
+
+/** A comic wall for the hand-drawn blocks: grey concrete, dark windows, now and then a lit one. */
+function wallPattern(ctx: CanvasRenderingContext2D): CanvasPattern | string {
+  const c = document.createElement('canvas')
+  c.width = c.height = 36
+  const t = c.getContext('2d')
+  if (!t) return '#3A3A40'
+  t.fillStyle = '#3E3E45'
+  t.fillRect(0, 0, 36, 36)
+  t.fillStyle = '#16161A'
+  for (const x of [5, 21]) for (const y of [6, 22]) t.fillRect(x, y, 10, 9)
+  t.fillStyle = 'rgba(198,255,61,0.6)'
+  t.fillRect(21, 6, 10, 9)
+  return ctx.createPattern(c, 'repeat') ?? '#3A3A40'
+}
+
+/**
+ * The hand-drawn park's buildings, stood up: each footprint projected onto the tilted park, raised by its height in
+ * screen pixels (from how many pixels a metre is just there), walls textured, roofs lighter, all inked in black.
+ * Far blocks are drawn first so near ones cover them.
+ */
+function drawBuildings(ctx: CanvasRenderingContext2D, base: CardBase, blocks: CardBuilding[]) {
+  const wall = wallPattern(ctx)
+  const shapes = blocks.map((b) => {
+    const foot = b.ring.map((p) => base.project(p))
+    const a = foot[0]
+    const c = foot[1]
+    const mWide = Math.abs(b.ring[1].lng - b.ring[0].lng) * 111_320 * Math.cos((b.ring[0].lat * Math.PI) / 180)
+    const pxPerM = Math.hypot(c.x - a.x, c.y - a.y) / Math.max(1, mWide)
+    const lift = b.heightM * pxPerM * 0.85
+    return { foot, roof: foot.map((p) => ({ x: p.x, y: p.y - lift })), depth: Math.max(...foot.map((p) => p.y)) }
+  })
+  shapes.sort((p, q) => p.depth - q.depth)
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 3
+  ctx.strokeStyle = BLACK
+  const poly = (pts: { x: number; y: number }[]) => {
+    ctx.beginPath()
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+    ctx.closePath()
+  }
+  for (const s of shapes) {
+    // Walls: back ones first, so the front ones cover them.
+    const sides = s.foot.map((p, i) => {
+      const q = s.foot[(i + 1) % 4]
+      return { quad: [p, q, s.roof[(i + 1) % 4], s.roof[i]], y: (p.y + q.y) / 2 }
+    })
+    sides.sort((p, q) => p.y - q.y)
+    for (const side of sides) {
+      poly(side.quad)
+      ctx.fillStyle = wall
+      ctx.fill()
+      ctx.stroke()
+    }
+    poly(s.roof)
+    ctx.fillStyle = '#6A6A74'
+    ctx.fill()
+    ctx.stroke()
+  }
 }
 
 function drawJail(ctx: CanvasRenderingContext2D, base: CardBase, jail: LatLng) {
@@ -124,7 +185,7 @@ function drawJail(ctx: CanvasRenderingContext2D, base: CardBase, jail: LatLng) {
   ctx.stroke()
 }
 
-/** A Kejar's route as a thick volt line with a dark edge; a Dikejar's as volt dots joined by a dotted line. */
+/** A Kejar's route as a thick volt line with a dark edge; a Dikejar's as straight volt lines between check-ins, a dot at each. */
 function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLayout['route']) {
   const pts = route.points.map(base.project)
   if (!pts.length) return
@@ -134,29 +195,22 @@ function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLay
     ctx.beginPath()
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
   }
-  if (route.style === 'solid') {
-    line()
-    ctx.lineWidth = 27
-    ctx.strokeStyle = BLACK
-    ctx.stroke()
-    line()
-    ctx.lineWidth = 13.5
-    ctx.strokeStyle = VOLT
-    ctx.stroke()
-    return
-  }
+  const solid = route.style === 'solid'
   line()
-  ctx.setLineDash([6, 21])
-  ctx.lineWidth = 7.5
-  ctx.strokeStyle = WHITE
+  ctx.lineWidth = solid ? 27 : 20
+  ctx.strokeStyle = BLACK
   ctx.stroke()
-  ctx.setLineDash([])
+  line()
+  ctx.lineWidth = solid ? 13.5 : 9
+  ctx.strokeStyle = VOLT
+  ctx.stroke()
+  if (solid) return
   for (const p of pts) {
     ctx.beginPath()
-    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2)
+    ctx.arc(p.x, p.y, 9, 0, Math.PI * 2)
     ctx.fillStyle = VOLT
     ctx.fill()
-    ctx.lineWidth = 6
+    ctx.lineWidth = 5
     ctx.strokeStyle = BLACK
     ctx.stroke()
   }

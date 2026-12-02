@@ -146,7 +146,7 @@ describe('HostNew step 1, the park', () => {
     arenas = [klcc({ waterChecked: false })]
     render(<HostNew />)
     await pickPark()
-    expect(screen.getByText("Lakes weren't checked for this park. Look at the map before playing.")).toBeInTheDocument()
+    expect(screen.getByText("Lakes not checked. Look at the map first.")).toBeInTheDocument()
   })
 
   it('delete asks first and says existing games keep their map', async () => {
@@ -192,7 +192,7 @@ describe('HostNew step 1, the park', () => {
   it('asks for an invite link when this phone has no organiser session', () => {
     localStorage.clear()
     render(<HostNew />)
-    expect(screen.getByText(/need an invite link/i)).toBeInTheDocument()
+    expect(screen.getByText(/need an organiser invite link/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
   })
 })
@@ -207,7 +207,7 @@ describe('HostNew step 2, which game', () => {
     const core = screen.getByRole('radio', { name: 'Game: Core' })
     expect(core).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('BEST FOR FIRST-TIMERS')).toBeInTheDocument()
-    expect(screen.getByText('The chase, check-ins and Penjara, plus 4 simple power-ups. Learnable in 5 minutes.')).toBeInTheDocument()
+    expect(screen.getByText('The chase, check-ins, Penjara and 4 easy power-ups.')).toBeInTheDocument()
     expect(within(core).getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['Durian', 'Ponteng', 'Mat Rempit', 'Pak Guard'])
   })
 
@@ -215,7 +215,7 @@ describe('HostNew step 2, which game', () => {
     render(<HostNew />)
     await toStep2()
     expect(screen.getByText('FOR REGULARS')).toBeInTheDocument()
-    expect(screen.getByText('Everything in Core, plus 7 more power-ups and a secret legendary for each side.')).toBeInTheDocument()
+    expect(screen.getByText('Core, plus 7 more power-ups and secret legendaries.')).toBeInTheDocument()
     const names = within(screen.getByRole('radio', { name: 'Game: Full' }))
       .getAllByRole('img')
       .map((i) => i.getAttribute('aria-label'))
@@ -346,11 +346,11 @@ describe('HostNew step 3, how long', () => {
     expect(screen.getByText('ENDGAME · SECRET FROM PLAYERS')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Bomba: On' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByRole('radio', { name: /Hang Hebat|PKP|Banjir Kilat/ })).toBeNull()
-    expect(screen.getByText(/Bomba speeds up the pings/)).toBeInTheDocument()
+    expect(screen.getByText(/pings speed up/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Bomba: Off' }))
     // The note follows the switch: with Bomba off, Core has no endgame.
-    expect(screen.queryByText(/Bomba speeds up the pings/)).toBeNull()
-    expect(screen.getByText("Bomba's off, so there's no endgame this game. It plays out as usual.")).toBeInTheDocument()
+    expect(screen.queryByText(/pings speed up/)).toBeNull()
+    expect(screen.getByText("No endgame this game.")).toBeInTheDocument()
     createGame()
     await waitFor(() =>
       createdWith({ settings: expect.objectContaining({ mode: 'core', endgames: { bomba: 'off', hebat: 'on', pkp: 'on', banjir: 'on' } }) }),

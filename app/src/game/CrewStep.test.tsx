@@ -157,7 +157,7 @@ describe('CrewStep', () => {
     render(<CrewStep code="ABC234" view={view()} organiserToken="h1" />)
     await screen.findByText('INVITE')
     fireEvent.click(screen.getByRole('button', { name: 'Send 1 invite' }))
-    expect(await screen.findByText(/Couldn't copy here/)).toBeInTheDocument()
+    expect(await screen.findByText(/Couldn't copy/)).toBeInTheDocument()
     expect(screen.queryByText('Links copied.')).toBeNull()
     expect(screen.getByText('INVITE')).toBeInTheDocument()
   })

@@ -12,7 +12,7 @@ function EndgameLine({ view }: { view: View }) {
   const e = view.endgame
   if (!e) return null
   const copy = ENDGAME_COPY[e.kind]
-  const text = e.kind === 'hebat' ? `Endgame: Hang Hebat. The bounty ${e.bountyCaught ? 'was caught' : 'got away'}.` : `Endgame: ${copy.name}.`
+  const text = e.kind === 'hebat' ? `Hang Hebat ${e.bountyCaught ? 'was caught' : 'got away'}.` : `Endgame: ${copy.name}.`
   return <p style={{ color: copy.colour, fontWeight: 700 }}>{text}</p>
 }
 
@@ -56,7 +56,7 @@ export function ResultsSummary({ view }: { view: View }) {
       </h1>
       {r && r.winner === 'runners' && (
         <p className="muted">
-          {r.survivors.length} Dikejar still free at the whistle.
+          {r.survivors.length} still free.
         </p>
       )}
       <EndgameLine view={view} />

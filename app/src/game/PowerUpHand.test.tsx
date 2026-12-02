@@ -101,7 +101,7 @@ describe('PowerUpHand', () => {
     fireEvent.click(screen.getByRole('button', { name: /gostan/i }))
     const pop = screen.getByRole('dialog', { name: 'Gostan' })
     expect(within(pop).getByRole('heading', { name: 'Gostan' })).toBeInTheDocument()
-    expect(within(pop).getByText('Your next ping shows you somewhere else')).toBeInTheDocument() // on the card face
+    expect(within(pop).getByText('Next ping shows you elsewhere')).toBeInTheDocument() // on the card face
     expect(within(pop).getByText('Works on your next ping.')).toBeInTheDocument()
     fireEvent.click(within(pop).getByRole('button', { name: 'Use' }))
     await waitFor(() => expect(call).toHaveBeenCalledWith('usePowerup', { code: 'ABC234', token: 't1', powerupId: decoy.id }))
@@ -217,7 +217,7 @@ describe('PowerUpHand', () => {
       render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'toll' }] })} />)
       fireEvent.click(screen.getByRole('button', { name: /tee and gee/i }))
       fireEvent.click(screen.getByRole('button', { name: 'Use' }))
-      expect(await screen.findByText('Tee And Gee! Toll gate up. Runners checking in near it get charged.')).toBeInTheDocument()
+      expect(await screen.findByText('Toll gate up!')).toBeInTheDocument()
     })
 
     it('claim messages: a doubled claim, and a frozen chaser at a station', () => {

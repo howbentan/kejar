@@ -189,7 +189,7 @@ describe('ChaserChase Luar Garisan', () => {
 
   it('a warned chaser sees the warning banner', () => {
     render(<ChaserChase code="ABC234" view={{ ...chaser(), outWarned: true }} refresh={() => {}} />)
-    expect(screen.getByRole('alert', { name: 'Outside the play area' })).toHaveTextContent("Balik!Back inside within 30 s or you're out")
+    expect(screen.getByRole('alert', { name: 'Outside the play area' })).toHaveTextContent('Balik!30 s to get back in')
   })
 
   it('a free chaser sees no banner', () => {

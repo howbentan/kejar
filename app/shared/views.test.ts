@@ -207,6 +207,27 @@ describe('ping moment', () => {
   it('is null before the first ping', () => {
     expect(view(aina, { pings: [] }).lastRevealAt).toBeNull()
   })
+  it('tells a free Dikejar whether the last ping put them on the map', () => {
+    expect(view(aina).pingShowedMe).toBe(true)
+    // Wei never checked in, so the ping showed nobody there.
+    expect(view(wei).pingShowedMe).toBe(false)
+    // Ponteng's cloak, used before the ping, hides Aina from it.
+    const cloak: PowerUp = {
+      id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'cloak', station: 1,
+      claimed_at: new Date(T0 + 13 * MIN).toISOString(), used_at: new Date(T0 + 14 * MIN).toISOString(),
+      consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null,
+    }
+    expect(view(aina, { powerUps: [cloak] }).pingShowedMe).toBe(false)
+    expect(view(chaser).pingShowedMe).toBe(false)
+  })
+})
+
+describe('final whistle', () => {
+  it('carries when the hold began, or null when there was none', () => {
+    expect(view(aina).finalWhistleAt).toBeNull()
+    const at = T0 + 15.5 * MIN
+    expect(view(aina, { game: { ...g, final_whistle_at: iso(at) } }).finalWhistleAt).toBe(at)
+  })
 })
 
 describe('two-part feed', () => {
@@ -494,12 +515,12 @@ describe('feed wording', () => {
     expect(feedOf([event('auto-jail-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['#03 is back in the game (marshal)'])
   })
   it('announces the final whistle and an undone kejar (runner name only, never the tag)', () => {
-    expect(feedOf([event('final-whistle', T0 + 16 * MIN)])).toEqual(['Last Dikejar caught! Final whistle in 60 s.'])
+    expect(feedOf([event('final-whistle', T0 + 16 * MIN)])).toEqual(['Last Dikejar caught! Results in 60 s.'])
     for (const cause of ['catch', 'auto-jail']) {
-      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['Last Dikejar caught! Final whistle in 60 s.'])
+      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['Last Dikejar caught! Results in 60 s.'])
     }
     for (const cause of ['removed', 'luar-garisan']) {
-      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['No Dikejar left free! Final whistle in 60 s.'])
+      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['No Dikejar left free! Results in 60 s.'])
     }
     expect(feedOf([event('kejar-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['A marshal undid a kejar. Hafiz is back in.'])
   })
@@ -1487,7 +1508,7 @@ describe('what views carry once an endgame is revealed (Plan E3)', () => {
       for (const me of [aina, chaser]) expect(lines(me, [e], { now: T0 + 49.5 * MIN })).toContain('Last call!')
     })
     it('words a Hang Hebat bounty whistle its own way', () => {
-      expect(lines(chaser, [event('final-whistle', T0 + 44 * MIN, { data: { cause: 'bounty' } })])).toContain('Hang Hebat caught! Final whistle in 60 s.')
+      expect(lines(chaser, [event('final-whistle', T0 + 44 * MIN, { data: { cause: 'bounty' } })])).toContain('Hang Hebat caught! Results in 60 s.')
     })
     it('drops the separate 5-left line in a revealed PKP game, but not otherwise', () => {
       const five = event('five-left', T0 + 45 * MIN)

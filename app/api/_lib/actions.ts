@@ -3000,6 +3000,33 @@ const cancelGame: Action = async (ctx, body) => {
   return { ok: true }
 }
 
+/** How far back the tick looks for games still in play: longer than any game runs, hide phase and pauses included. */
+export const TICK_LOOKBACK_MS = 12 * 60 * 60_000
+/** Games one tick advances at most, so a tick stays short however many games run at once. */
+export const TICK_BATCH = 50
+
+/**
+ * The server tick (owner, 2026-12-02): brings every game in play up to date, exactly as a phone's poll would, so
+ * pings, check-in judging, auto-jail, the endgame and the final whistle happen on time with every phone asleep.
+ * Called by /api/tick on a schedule, never by players (it isn't in `actions`). One game failing doesn't stop the rest.
+ */
+export async function tick(ctx: Ctx): Promise<{ games: number; failed: number }> {
+  const codes = await ctx.store.liveGameCodes(iso(ctx.now - TICK_LOOKBACK_MS), TICK_BATCH)
+  let failed = 0
+  for (const code of codes) {
+    try {
+      const game = await ctx.store.gameByCode(code)
+      if (!game || game.ended_at || game.cancelled_at || game.wiped_at) continue
+      await advance(ctx, game)
+    } catch (e) {
+      failed++
+      console.error('[tick]', code, e)
+    }
+  }
+  await wipeExpired(ctx)
+  return { games: codes.length, failed }
+}
+
 export const actions = {
   wokiIce,
   wokiJoin,

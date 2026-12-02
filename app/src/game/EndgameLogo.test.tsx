@@ -29,7 +29,7 @@ describe('EndgameLogo (endgame design §6.4)', () => {
     expect(ENDGAME_COPY.hebat.title).toBe('hang hebat!')
     expect(ENDGAME_COPY.pkp.title).toBe('pkp!')
     expect(ENDGAME_COPY.pkp.when).toBe('5 MINUTES LEFT · ENDGAME')
-    expect(ENDGAME_COPY.bomba.rule).toBe('Pings every 2 minutes now, then every minute from 5 minutes left.')
+    expect(ENDGAME_COPY.bomba.rule).toBe('Pings every 2 min, then every 1 min.')
     expect(ENDGAME_COPY.pkp.colour).toBe('var(--pkp)')
     expect(JSON.stringify(ENDGAME_COPY)).not.toMatch(/—/)
   })

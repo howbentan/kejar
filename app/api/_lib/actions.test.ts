@@ -12,7 +12,7 @@ import type { PowerUpKind, RescueRecord, Role } from '../../shared/types.js'
 import type { View } from '../../shared/views.js'
 import { PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { HEAD_START_MS, legacyRescue, RESCUE_HOLD_MS, RESCUE_RESET_MS, rescueProgress } from '../../shared/penjara.js'
-import { ActionError, actions, MAX_PLAYERS_PER_GAME, STASH_MISS_LIMIT, WIPE_AFTER_MS, type ActionName } from './actions.js'
+import { ActionError, actions, MAX_PLAYERS_PER_GAME, STASH_MISS_LIMIT, tick, TICK_LOOKBACK_MS, WIPE_AFTER_MS, type ActionName } from './actions.js'
 import { hashToken } from './secrets.js'
 import { secretSeed } from '../../shared/seed.js'
 import { computeResults } from '../../shared/results.js'
@@ -3384,7 +3384,7 @@ describe('removing a player', () => {
     expect(events.filter((e) => e.type === 'final-whistle')).toHaveLength(1)
     expect(events.find((e) => e.type === 'final-whistle')!.data).toEqual({ cause: 'removed' })
     const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
-    expect(v.feed.map((f) => f.text)).toContain('No Dikejar left free! Final whistle in 60 s.')
+    expect(v.feed.map((f) => f.text)).toContain('No Dikejar left free! Results in 60 s.')
     expect(v.phase).toBe('chasing')
     expect(v.results).toBeFalsy()
   })
@@ -4798,7 +4798,7 @@ describe('Undo kejar and the final whistle (fair-play §1.4)', () => {
     expect((await store.events(g.gameId)).find((e) => e.type === 'final-whistle')!.data).toEqual({ cause: 'catch' })
     const held = await poll(g, T0 + 8 * MIN + 59 * S)
     expect(held.phase).toBe('chasing')
-    expect(held.feed.map((f) => f.text)).toContain('Last Dikejar caught! Final whistle in 60 s.')
+    expect(held.feed.map((f) => f.text)).toContain('Last Dikejar caught! Results in 60 s.')
     expect((await gameRow(g)).ended_at).toBeNull()
     const over = await poll(g, T0 + 8 * MIN + 61 * S)
     expect(over.phase).toBe('ended')
@@ -6411,7 +6411,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
     expect((await row(g, g.aina.playerId)).jailed).toBe(true)
     expect((await row(g, g.hafiz.playerId)).jailed).toBe(true)
     expect((await evs(g, 'final-whistle')).map((e) => e.data)).toEqual([{ cause: 'hijau' }])
-    expect(texts(await poll(g, t + 21 * S, g.ben.token))).toContain('No Dikejar left free! Final whistle in 60 s.')
+    expect(texts(await poll(g, t + 21 * S, g.ben.token))).toContain('No Dikejar left free! Results in 60 s.')
     const hafizJail = (await evs(g, 'auto-jailed')).find((e) => e.target_id === g.hafiz.playerId)!
     // Penjara is locked, but the marshal's undo is a safety tool and still works.
     now = t + 45 * S
@@ -8128,5 +8128,55 @@ describe('two power-up slots in Full mode', () => {
     await store.updatePowerUp(dato.id, { taken_at: new Date(now).toISOString() })
     await hold(g, 'ring')
     expect(await scan(g)).toMatchObject({ ok: true })
+  })
+})
+
+describe('the server tick', () => {
+  const tickNow = (atMs: number) => {
+    now = atMs
+    return tick({ store, now, rng: rngOf(), push: async (sub, payload) => void pushes.push({ endpoint: sub.endpoint!, payload: JSON.parse(payload) }) })
+  }
+  const started = async () => {
+    const g = await readyGame()
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    return { ...g, gameId: (await store.gameByCode(g.code))!.id }
+  }
+
+  it('moves a game on with nobody polling: the chase starts and due pings reveal', async () => {
+    const g = await started()
+    expect(await tickNow(T0 + 16 * MIN)).toEqual({ games: 1, failed: 0 })
+    expect((await store.events(g.gameId)).some((e) => e.type === 'chase')).toBe(true)
+    expect((await store.pings(g.gameId)).filter((p) => p.revealed && p.seq > 0).length).toBeGreaterThan(0)
+  })
+
+  it('ends a game whose time ran out, then leaves it alone', async () => {
+    const g = await started()
+    await tickNow(T0 + 120 * MIN)
+    expect((await store.gameByCode(g.code))!.ended_at).not.toBeNull()
+    expect(await tickNow(T0 + 121 * MIN)).toEqual({ games: 0, failed: 0 })
+  })
+
+  it('skips lobbies, cancelled games and games started longer ago than any game runs', async () => {
+    const lobby = await readyGame()
+    const cancelled = await started()
+    await run('cancelGame', { code: cancelled.code, organiserToken: cancelled.organiserToken })
+    expect(await tickNow(T0 + 1 * MIN)).toEqual({ games: 0, failed: 0 })
+    expect((await store.gameByCode(lobby.code))!.started_at).toBeNull()
+    const old = await started()
+    expect(await tickNow(Date.parse((await store.gameByCode(old.code))!.started_at!) + TICK_LOOKBACK_MS + 1)).toEqual({ games: 0, failed: 0 })
+  })
+
+  it('one game failing does not stop the others', async () => {
+    const a = await started()
+    const b = await started()
+    const real = store.gameByCode.bind(store)
+    store.gameByCode = async (code: string) => {
+      if (code === a.code) throw new Error('db hiccup')
+      return real(code)
+    }
+    const r = await tickNow(T0 + 16 * MIN)
+    store.gameByCode = real
+    expect(r).toEqual({ games: 2, failed: 1 })
+    expect((await store.events(b.gameId)).some((e) => e.type === 'chase')).toBe(true)
   })
 })

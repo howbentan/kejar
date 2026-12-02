@@ -204,7 +204,7 @@ export default function GameSettings({ settings, onChange }: { settings: Setting
             />
           ))}
           <p className="muted" style={{ fontSize: 12 }}>
-            Each one that&apos;s on gets its own Tupperware to hide. Players never see which are in the game.
+            Each one on gets a Tupperware to hide. Players never know which.
           </p>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span>Dikejar can see Kejar at check-in</span>
@@ -237,10 +237,10 @@ export default function GameSettings({ settings, onChange }: { settings: Setting
       })}
       <p className="muted" style={{ fontSize: 12 }}>
         {full
-          ? "The app secretly picks one that's on. Even you find out when it happens."
+          ? "The app picks one in secret. You'll find out with everyone."
           : endgames.bomba === 'on'
-            ? 'At 10 minutes left, Bomba speeds up the pings. Players find out when it happens.'
-            : "Bomba's off, so there's no endgame this game. It plays out as usual."}
+            ? 'At 10 min left, pings speed up.'
+            : 'No endgame this game.'}
       </p>
     </>
   )

@@ -44,7 +44,7 @@ describe('PackList', () => {
     render(<PackList code="ABC234" view={view()} refresh={refresh} />)
     expect(screen.getByRole('heading', { name: 'Pack.' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Step 5 of 5' })).toBeInTheDocument()
-    expect(screen.getByText('From your printed kit. Nothing to print today.')).toBeInTheDocument()
+    expect(screen.getByText('From your printed kit.')).toBeInTheDocument()
     expect(screen.getByText('PACK')).toBeInTheDocument()
     expect(screen.getByText('ON THE DAY')).toBeInTheDocument()
     expect(screen.getByText('Armbands #01–#40')).toBeInTheDocument()
