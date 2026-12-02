@@ -32,8 +32,8 @@ describe('EndgameTakeover (endgame design §6.4)', () => {
     expect(screen.getByText('5 MINUTES LEFT · ENDGAME')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'PKP' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'pkp!' })).toBeInTheDocument()
-    expect(screen.getByText('Penjara is closed for good. No more jailbreaks.')).toBeInTheDocument()
-    expect(screen.getByText('Every station now gives two goes of its card. Use them or lose them.')).toBeInTheDocument()
+    expect(screen.getByText('Penjara closed. No jailbreaks.')).toBeInTheDocument()
+    expect(screen.getByText('Stations give 2 cards.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Got it' })).toBeInTheDocument()
   })
 
@@ -76,7 +76,7 @@ describe('EndgameTakeover (endgame design §6.4)', () => {
     render(<EndgameTakeover code="ABC234" view={hebat('r3')} />)
     expect(screen.getByRole('heading', { name: 'hang hebat!' })).toBeInTheDocument()
     expect(screen.getByText('10 MINUTES LEFT · ENDGAME')).toBeInTheDocument()
-    expect(screen.getByText(/#07 Aina survived the longest/)).toBeInTheDocument()
+    expect(screen.getByText('#07 Aina is wanted.')).toBeInTheDocument()
     expect(screen.queryByText("You're wanted.")).toBeNull()
   })
 

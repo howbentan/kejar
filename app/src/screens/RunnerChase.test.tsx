@@ -111,7 +111,7 @@ describe('RunnerChase', () => {
 
   it('shows the Luar Garisan warning banner while warned, and not otherwise', () => {
     render(<RunnerChase code="ABC234" view={testView({ outWarned: true })} />)
-    expect(screen.getByRole('alert', { name: 'Outside the play area' })).toHaveTextContent("Balik!Back inside within 30 s or you're out")
+    expect(screen.getByRole('alert', { name: 'Outside the play area' })).toHaveTextContent('Balik!30 s to get back in')
     cleanup()
     render(<RunnerChase code="ABC234" view={testView()} />)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -119,8 +119,8 @@ describe('RunnerChase', () => {
 
   it('shows the banner instead of the chip once the window opens', () => {
     render(<RunnerChase code="ABC234" view={testView({ checkin: { state: 'open', alertAt: 100_000, revealAt: 120_000, missedInRow: 0 } })} />)
-    expect(screen.getByText('Check in now')).toBeInTheDocument()
-    expect(screen.getByText('Kejar see you in 0:20')).toBeInTheDocument()
+    expect(screen.getByText('Check in now!')).toBeInTheDocument()
+    expect(screen.getByText('ping in 0:20')).toBeInTheDocument()
     expect(screen.queryByText(/^Check in in/)).toBeNull()
   })
 
@@ -242,7 +242,7 @@ describe('RunnerChase', () => {
   it('shows the early banner when the check-in push opened the page, then tidies the URL', () => {
     window.history.replaceState(null, '', '/g/ABC234?checkin=1')
     render(<RunnerChase code="ABC234" view={testView({ checkin: { state: 'early', alertAt: 130_000, revealAt: 175_000, missedInRow: 0 } })} />)
-    expect(screen.getByText('Check-in opens in 0:30')).toBeInTheDocument()
+    expect(screen.getByText('Opens in 0:30')).toBeInTheDocument()
     expect(window.location.search).toBe('')
   })
 

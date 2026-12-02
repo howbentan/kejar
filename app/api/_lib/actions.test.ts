@@ -3384,7 +3384,7 @@ describe('removing a player', () => {
     expect(events.filter((e) => e.type === 'final-whistle')).toHaveLength(1)
     expect(events.find((e) => e.type === 'final-whistle')!.data).toEqual({ cause: 'removed' })
     const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
-    expect(v.feed.map((f) => f.text)).toContain('No Dikejar left free! Final whistle in 60 s.')
+    expect(v.feed.map((f) => f.text)).toContain('No Dikejar left free! Results in 60 s.')
     expect(v.phase).toBe('chasing')
     expect(v.results).toBeFalsy()
   })
@@ -4798,7 +4798,7 @@ describe('Undo kejar and the final whistle (fair-play §1.4)', () => {
     expect((await store.events(g.gameId)).find((e) => e.type === 'final-whistle')!.data).toEqual({ cause: 'catch' })
     const held = await poll(g, T0 + 8 * MIN + 59 * S)
     expect(held.phase).toBe('chasing')
-    expect(held.feed.map((f) => f.text)).toContain('Last Dikejar caught! Final whistle in 60 s.')
+    expect(held.feed.map((f) => f.text)).toContain('Last Dikejar caught! Results in 60 s.')
     expect((await gameRow(g)).ended_at).toBeNull()
     const over = await poll(g, T0 + 8 * MIN + 61 * S)
     expect(over.phase).toBe('ended')
@@ -6411,7 +6411,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
     expect((await row(g, g.aina.playerId)).jailed).toBe(true)
     expect((await row(g, g.hafiz.playerId)).jailed).toBe(true)
     expect((await evs(g, 'final-whistle')).map((e) => e.data)).toEqual([{ cause: 'hijau' }])
-    expect(texts(await poll(g, t + 21 * S, g.ben.token))).toContain('No Dikejar left free! Final whistle in 60 s.')
+    expect(texts(await poll(g, t + 21 * S, g.ben.token))).toContain('No Dikejar left free! Results in 60 s.')
     const hafizJail = (await evs(g, 'auto-jailed')).find((e) => e.target_id === g.hafiz.playerId)!
     // Penjara is locked, but the marshal's undo is a safety tool and still works.
     now = t + 45 * S

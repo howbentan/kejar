@@ -117,7 +117,7 @@ describe('ArenaSetup', () => {
     fireEvent.change(screen.getByLabelText('Park name'), { target: { value: 'KLCC Park' } })
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
     fireEvent.click(await screen.findByRole('button', { name: /^KLCC Park/ }))
-    expect(await screen.findByText("Couldn't check for lakes. Look at the map before saving.")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't check lakes. Look at the map.")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save park' }))
     await waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ arenaId: 'ar1' })))
     expect(call.mock.calls.find((c) => c[0] === 'saveArena')![1].draft.waterChecked).toBe(false)
@@ -173,7 +173,7 @@ describe('ArenaSetup', () => {
     })
     render(<ArenaSetup onDone={vi.fn()} />)
     await pickKlcc()
-    expect(screen.getByText('Only the largest part of the park is used')).toBeInTheDocument()
+    expect(screen.getByText('Using the biggest part of the park')).toBeInTheDocument()
   })
 
   it('Use once is offered for a circle and does not save', async () => {
@@ -366,7 +366,7 @@ describe('ArenaSetup', () => {
     it('says so when there is nothing at all', async () => {
       render(<ArenaSetup onDone={vi.fn()} />)
       await search(found())
-      expect(await screen.findByText("No parks found. Use a circle and drag it where you'll play.")).toBeInTheDocument()
+      expect(await screen.findByText("No parks found. Drag a circle instead.")).toBeInTheDocument()
     })
 
     it('dragging the handle moves the circle centre and the sizes stay put', async () => {

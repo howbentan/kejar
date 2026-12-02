@@ -124,7 +124,7 @@ function drawJail(ctx: CanvasRenderingContext2D, base: CardBase, jail: LatLng) {
   ctx.stroke()
 }
 
-/** A Kejar's route as a thick volt line with a dark edge; a Dikejar's as volt dots joined by a dotted line. */
+/** A Kejar's route as a thick volt line with a dark edge; a Dikejar's as straight volt lines between check-ins, a dot at each. */
 function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLayout['route']) {
   const pts = route.points.map(base.project)
   if (!pts.length) return
@@ -134,29 +134,22 @@ function drawRoute(ctx: CanvasRenderingContext2D, base: CardBase, route: CardLay
     ctx.beginPath()
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
   }
-  if (route.style === 'solid') {
-    line()
-    ctx.lineWidth = 27
-    ctx.strokeStyle = BLACK
-    ctx.stroke()
-    line()
-    ctx.lineWidth = 13.5
-    ctx.strokeStyle = VOLT
-    ctx.stroke()
-    return
-  }
+  const solid = route.style === 'solid'
   line()
-  ctx.setLineDash([6, 21])
-  ctx.lineWidth = 7.5
-  ctx.strokeStyle = WHITE
+  ctx.lineWidth = solid ? 27 : 20
+  ctx.strokeStyle = BLACK
   ctx.stroke()
-  ctx.setLineDash([])
+  line()
+  ctx.lineWidth = solid ? 13.5 : 9
+  ctx.strokeStyle = VOLT
+  ctx.stroke()
+  if (solid) return
   for (const p of pts) {
     ctx.beginPath()
-    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2)
+    ctx.arc(p.x, p.y, 9, 0, Math.PI * 2)
     ctx.fillStyle = VOLT
     ctx.fill()
-    ctx.lineWidth = 6
+    ctx.lineWidth = 5
     ctx.strokeStyle = BLACK
     ctx.stroke()
   }

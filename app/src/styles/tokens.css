@@ -285,23 +285,15 @@ select.input option { background: #141614; color: var(--white); }
 .paused-photo img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 .paused-clock { margin: 0; font-size: 48px; font-weight: 500; letter-spacing: -0.06em; color: var(--volt); }
 .marker { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
-.checkin-banner { position: relative; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.checkin-banner.ok { background: var(--volt); color: var(--black); }
-.checkin-banner.wait { background: rgba(10, 10, 11, 0.94); border: 1.5px solid var(--volt); color: var(--white); }
 .doodle-tick { position: absolute; right: 14px; top: 50%; width: 70px; height: 56px; margin-top: -30px; pointer-events: none; overflow: visible; }
-.doodle-tick path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.doodle-tick .dt-shadow { stroke: rgba(10, 10, 11, 0.22); stroke-width: 12; }
-.doodle-tick .dt-ink { stroke: var(--black); stroke-width: 10; stroke-dasharray: 110; stroke-dashoffset: 110; animation: dt-ink 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) 0.25s forwards; }
+.doodle-tick path, .tick-icon path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tick-icon { overflow: visible; }
+.doodle-tick .dt-shadow, .tick-icon .dt-shadow { stroke: rgba(10, 10, 11, 0.22); stroke-width: 12; }
+.doodle-tick .dt-ink, .tick-icon .dt-ink { stroke: var(--black); stroke-width: 10; stroke-dasharray: 110; stroke-dashoffset: 110; animation: dt-ink 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) 0.25s forwards; }
 .doodle-tick .dt-dash { stroke: var(--black); stroke-width: 3.5; opacity: 0; animation: dt-pop 0.2s ease-out 0.75s forwards; }
 @keyframes dt-ink { to { stroke-dashoffset: 0; } }
 @keyframes dt-pop { to { opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .doodle-tick .dt-ink { animation: none; stroke-dashoffset: 0; } .doodle-tick .dt-dash { animation: none; opacity: 0.8; } }
-.banner-row { display: flex; align-items: center; gap: 10px; }
-.banner-row b { display: block; font-size: 15px; letter-spacing: -0.02em; }
-.banner-row span { font-size: 11px; font-weight: 600; }
-.banner-mark { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--black); color: var(--volt); font-size: 14px !important; }
-.checkin-banner.wait .banner-mark { background: var(--volt); color: var(--black); }
-.banner-foot { margin: 0; font-size: 12px; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .doodle-tick .dt-ink, .tick-icon .dt-ink { animation: none; stroke-dashoffset: 0; } .doodle-tick .dt-dash { animation: none; opacity: 0.8; } }
 
 /* The dock: the slot and one Scan button (the feed moved to the bell at the top right). */
 .dock {
@@ -1215,6 +1207,12 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .mo-puffs i:nth-child(2) { top: 45%; width: 90%; }
 .mo-puffs i:nth-child(3) { top: 80%; width: 70%; rotate: 24deg; }
 @keyframes mo-puff { 0% { scale: 0 1; opacity: 0 } 50% { opacity: 1 } 100% { scale: 1 1; opacity: 0 } }
+.mo-radar { width: 104px; margin-bottom: 4px; overflow: visible; rotate: -6deg; filter: drop-shadow(3px 4px 0 var(--black)); }
+.mo-ring { transform-origin: 50px 50px; animation: mo-ring 0.9s ease-out both; }
+.mo-ring-1 { animation-delay: 0.15s; } .mo-ring-2 { animation-delay: 0.3s; } .mo-ring-3 { animation-delay: 0.45s; }
+.mo-sweep { transform-origin: 50px 50px; animation: mo-sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s both; }
+@keyframes mo-ring { 0% { scale: 0.2; opacity: 0 } 50% { opacity: 1 } 100% { scale: 1; opacity: 1 } }
+@keyframes mo-sweep { from { rotate: -300deg } to { rotate: 0deg } }
 @media (prefers-reduced-motion: reduce) { .mo, .mo *, .mo-gate { animation: none !important; } }
 
 /* Pause over the game (design 2026-11-24 §4): the game screen heavily shaded behind today's pause screen. */
@@ -1386,3 +1384,26 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .home-pow span.long { font-size: 17px; width: 100px; }
 @keyframes home-shout { from { scale: 0.4; opacity: 0; } 70% { scale: 1.12; opacity: 1; } to { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .home-pow span { animation: none; } }
+
+/* The game-start pop (owner, 2026-12-02): a burst per side that flies up into the hide countdown, which then lands. */
+.gs { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 10, 11, 0.7); animation: gs-shade 2.6s ease-in both; }
+.gs-pop { cursor: pointer; animation: mo-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, gs-fly 0.45s cubic-bezier(0.6, 0, 0.8, 0.4) calc(var(--ms, 2600ms) - 450ms) both; }
+.gs-mula { font: 20px/1 var(--font); background: var(--black); color: var(--white); padding: 4px 10px 3px; rotate: 4deg; margin-bottom: 6px; animation: gs-stamp 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) 0.35s both; }
+.gs-art { width: 96px; margin-bottom: 2px; overflow: visible; }
+.gs-leg-a, .gs-leg-b { transform-origin: 52px 10px; animation: gs-kick 0.28s ease-in-out infinite alternate; }
+.gs-leg-b { animation-direction: alternate-reverse; }
+.gs-speed { animation: gs-dash 0.4s linear infinite; }
+.gs-zz { animation: gs-float 1.2s ease-in-out infinite alternate; }
+@keyframes gs-shade { 85% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes gs-fly { to { scale: 0.18; translate: 0 -38vh; opacity: 0.2 } }
+@keyframes gs-stamp { from { scale: 2.4; opacity: 0 } }
+@keyframes gs-kick { from { rotate: -14deg } to { rotate: 14deg } }
+@keyframes gs-dash { from { translate: 6px 0; opacity: 0.3 } to { translate: -6px 0; opacity: 1 } }
+@keyframes gs-float { to { translate: 3px -4px } }
+.gs-count { position: relative; display: inline-grid; place-items: center; padding: 16px 26px 8px; border: 3px solid var(--black); outline: 2.5px solid var(--white); background: var(--c); color: var(--black); rotate: -2deg; box-shadow: 5px 6px 0 var(--black); }
+.gs-count::before { content: ''; position: absolute; inset: 0; background: radial-gradient(rgba(0,0,0,.22) 1.1px, transparent 1.3px) 0 0 / 7px 7px; mix-blend-mode: multiply; pointer-events: none; }
+.gs-clock { position: relative; font: 72px/1 var(--font); font-variant-numeric: tabular-nums; }
+.gs-count-wait { opacity: 0; }
+.gs-count-land { animation: gs-land 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes gs-land { 0% { scale: 1.5; opacity: 0 } 60% { opacity: 1 } 100% { scale: 1 } }
+@media (prefers-reduced-motion: reduce) { .gs, .gs *, .gs-count-land { animation: none !important; } }

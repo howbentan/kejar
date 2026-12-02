@@ -13,9 +13,9 @@ import { useLoaderGate } from '../game/useLoaderGate'
 
 const SIZES = ['150', '200', '300', '500'] as const
 type Size = (typeof SIZES)[number]
-const NO_LAKE_CHECK = "Couldn't check for lakes. Look at the map before saving."
-const LARGEST_ONLY = 'Only the largest part of the park is used'
-const NO_PARKS = "No parks found. Use a circle and drag it where you'll play."
+const NO_LAKE_CHECK = "Couldn't check lakes. Look at the map."
+const LARGEST_ONLY = 'Using the biggest part of the park'
+const NO_PARKS = 'No parks found. Drag a circle instead.'
 
 export interface SavedArenaForEdit {
   id: string
@@ -334,7 +334,7 @@ export default function ArenaSetup({
             onStationRemove={(k) => setStations(stations.filter((_, i) => i !== k))}
           />
           <p className="muted" style={{ fontSize: 12 }}>
-            {mode === 'circle' ? 'Tap where the circle should be centred.' : 'Tap to place · tap a station to remove it.'}
+            {mode === 'circle' ? 'Tap to place the circle.' : 'Tap to place · tap a station to remove it.'}
           </p>
           {preview?.area && (
             <p className="muted">

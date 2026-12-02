@@ -41,6 +41,24 @@ describe('one-off moments (design 2026-11-24 §4)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('final whistle, bossku')
   })
 
+  it('blows the whistle the moment the last Dikejar goes out, before the 60 s hold, and not again at the end', () => {
+    const held = testView({ now: NOW, feed: [item('final-whistle')] })
+    expect(momentsIn(held).map((c) => c.m.kind)).toEqual(['whistle'])
+    const ended = testView({ now: NOW + 61_000, phase: 'ended', endsAt: NOW + 59_000, feed: [item('final-whistle')] })
+    expect(momentsIn(ended).filter((c) => c.m.kind === 'whistle')).toHaveLength(1)
+    expect(momentsIn(ended)[0].at).toBe(item('final-whistle').at)
+  })
+
+  it('pops a ping for a free Dikejar and for Kejar, never for a jailed Dikejar', () => {
+    const at = NOW - 500
+    const runner = testView({ now: NOW, phase: 'chasing', lastRevealAt: at })
+    expect(momentsIn({ ...runner, me: { ...runner.me, role: 'runner', jailed: false } }).map((c) => [c.m.kind, c.m.side])).toEqual([['ping', 'runner']])
+    expect(momentsIn({ ...runner, me: { ...runner.me, role: 'chaser' } }).map((c) => [c.m.kind, c.m.side])).toEqual([['ping', 'chaser']])
+    expect(momentsIn({ ...runner, me: { ...runner.me, role: 'runner', jailed: true } })).toEqual([])
+    render(<Moments view={{ ...runner, me: { ...runner.me, role: 'runner', jailed: false } }} />)
+    expect(screen.getByRole('status')).toHaveTextContent('kena ping!')
+  })
+
   it('plays each only once, and never an old one', () => {
     const v = testView({ now: NOW, feed: [item('jailbreak')] })
     const { unmount } = render(<Moments view={v} />)

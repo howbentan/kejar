@@ -126,22 +126,24 @@ describe('the real map on the card', () => {
     expect(vis).toEqual(expect.arrayContaining(['buildings-3d:visible', 'buildings:none', 'buildings-line:none']))
   })
 
-  it('keeps 3D buildings off the far side of the park, so nothing stands above the circle', () => {
+  it('stands up every building round the park, none inside it, with the wall texture', () => {
     const filters: [string, unknown][] = []
+    const paint: [string, string, unknown][] = []
     const m = {
       getLayer: (id: string) => ({ id }),
       setLayoutProperty: () => {},
       setFilter: (id: string, f: unknown) => void filters.push([id, f]),
+      setPaintProperty: (id: string, k: string, v: unknown) => void paint.push([id, k, v]),
       addSource: () => {},
       addLayer: () => {},
       addImage: () => {},
-      hasImage: () => false,
+      hasImage: () => true,
     }
     cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
-    const [id, f] = filters.find(([k]) => k === 'buildings-3d')!
-    expect(id).toBe('buildings-3d')
-    const [op, poly] = f as ['within', { type: string; coordinates: number[][][] }]
-    expect(op).toBe('within')
-    expect(Math.max(...poly.coordinates[0].map(([, lat]) => lat))).toBeCloseTo(3.01, 6)
+    const [, f] = filters.find(([k]) => k === 'buildings-3d')!
+    const [not, [op, poly]] = f as ['!', ['within', { coordinates: number[][][] }]]
+    expect([not, op]).toEqual(['!', 'within'])
+    expect(poly.coordinates[0]).toHaveLength(4)
+    expect(paint).toContainEqual(['buildings-3d', 'fill-extrusion-pattern', 'card-wall'])
   })
 })

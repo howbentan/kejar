@@ -66,3 +66,11 @@ export const KeyIcon = () => (
     </g>
   </svg>
 )
+
+/** Checked in: a fat doodled tick, inked on with a hand-drawn shadow line. */
+export const TickIcon = () => (
+  <svg className="tick-icon" viewBox="0 0 80 64" aria-hidden="true">
+    <path className="dt-shadow" d="M10 36 Q19 44 27 54 Q41 26 70 9" />
+    <path className="dt-ink" d="M8 32 Q17 41 25 50 Q39 22 68 6" />
+  </svg>
+)

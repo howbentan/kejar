@@ -130,12 +130,12 @@ export default function BeforeYouStart({ code, view, refresh }: { code: string; 
           <span style={{ width: 19, height: 19, borderRadius: 5, border: '1.5px solid #555', flex: 'none', marginTop: 1 }} />
           <span>
             <span>Brief the players</span>
-            <small style={{ display: 'block', opacity: 0.6, fontSize: 10.5 }}>Opens how to play on every phone</small>
+            <small style={{ display: 'block', opacity: 0.6, fontSize: 10.5 }}>Shows how to play on every phone</small>
           </span>
         </button>
       )}
       <ErrorText>{error}</ErrorText>
-      <p className="muted" style={{ marginTop: 8 }}>Unticked items warn you, but never block Start.</p>
+      <p className="muted" style={{ marginTop: 8 }}>Unticked items won't block Start.</p>
       <p style={{ fontSize: 12, marginTop: 4 }}>
         <button type="button" onClick={() => setShowKit((s) => !s)} style={{ all: 'unset', cursor: 'pointer', textDecoration: 'underline' }}>
           Kit list

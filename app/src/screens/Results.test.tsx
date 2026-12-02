@@ -71,10 +71,10 @@ describe('Results: the endgame (endgame design §6.4)', () => {
   it('Hang Hebat says whether the bounty was caught', () => {
     const wanted = { id: 'r1', label: '#07', name: 'Aina' }
     const { unmount } = render(<Results code="ABC234" view={ended({ kind: 'hebat', revealedAt: 1, wanted, bountyCaught: true }, 'chasers')} isHost={false} />)
-    expect(screen.getByText('Endgame: Hang Hebat. The bounty was caught.')).toBeInTheDocument()
+    expect(screen.getByText('Hang Hebat was caught.')).toBeInTheDocument()
     unmount()
     render(<Results code="ABC234" view={ended({ kind: 'hebat', revealedAt: 1, wanted, bountyCaught: false }, 'runners')} isHost={false} />)
-    expect(screen.getByText('Endgame: Hang Hebat. The bounty got away.')).toBeInTheDocument()
+    expect(screen.getByText('Hang Hebat got away.')).toBeInTheDocument()
   })
 
   it('no line for a game with no endgame', () => {

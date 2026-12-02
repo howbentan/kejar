@@ -54,8 +54,8 @@ export const ENDGAME_COPY: Record<EndgameKind, { name: string; title: string; co
     colour: 'var(--banjir)',
     ink: 'var(--black)',
     when: '10 MINUTES LEFT · ENDGAME',
-    rule: 'The water rises at 8, 6, 4 and 2 minutes left. Watch the dry land shrink on your map.',
-    line: "Caught in the water? Get to dry land in 30 s or it's Penjara.",
+    rule: 'The water rises every 2 min.',
+    line: 'In the water? 30 s to get out.',
   },
   bomba: {
     name: 'Bomba',
@@ -63,8 +63,8 @@ export const ENDGAME_COPY: Record<EndgameKind, { name: string; title: string; co
     colour: 'var(--bomba)',
     ink: 'var(--black)',
     when: '10 MINUTES LEFT · ENDGAME',
-    rule: 'Pings every 2 minutes now, then every minute from 5 minutes left.',
-    line: 'At 1 minute left: every Dikejar shows exactly. No fuzz, no Ponteng.',
+    rule: 'Pings every 2 min, then every 1 min.',
+    line: 'Last minute: everyone shows.',
   },
   hebat: {
     name: 'Hang Hebat',
@@ -72,10 +72,9 @@ export const ENDGAME_COPY: Record<EndgameKind, { name: string; title: string; co
     colour: 'var(--hebat)',
     ink: 'var(--hebat-ink)',
     when: '10 MINUTES LEFT · ENDGAME',
-    // The spec's "#07 Aina survived the longest, so she's now wanted." with the real runner. Nothing records anyone's
-    // pronouns, so "they're", and the line uses the name.
-    rule: "{who} survived the longest, so they're now wanted.",
-    line: 'Kejar catch {name}: Kejar win. {name} reaches the whistle: Dikejar win.',
+    // Short on purpose (owner, 2026-12-02): who's wanted, then what each side needs.
+    rule: '{who} is wanted.',
+    line: 'Caught: Kejar win. Free at the end: Dikejar win.',
   },
   pkp: {
     name: 'PKP',
@@ -83,8 +82,8 @@ export const ENDGAME_COPY: Record<EndgameKind, { name: string; title: string; co
     colour: 'var(--pkp)',
     ink: 'var(--black)',
     when: '5 MINUTES LEFT · ENDGAME',
-    rule: 'Penjara is closed for good. No more jailbreaks.',
-    line: 'Every station now gives two goes of its card. Use them or lose them.',
+    rule: 'Penjara closed. No jailbreaks.',
+    line: 'Stations give 2 cards.',
   },
 }
 
@@ -102,9 +101,9 @@ export function endgameText(view: View): { rule: string; line: string } {
   if (!e) return { rule: '', line: '' }
   const copy = ENDGAME_COPY[e.kind]
   if (e.kind !== 'hebat' || !e.wanted) return { rule: copy.rule, line: copy.line }
-  if (isWanted(view)) return { rule: "You're wanted.", line: 'Kejar catch you: Kejar win. You reach the whistle: Dikejar win.' }
+  if (isWanted(view)) return { rule: "You're wanted.", line: 'Stay free till the end.' }
   const w = e.wanted
-  return { rule: copy.rule.replace('{who}', wantedLabel(w)), line: copy.line.replaceAll('{name}', w.name) }
+  return { rule: copy.rule.replace('{who}', wantedLabel(w)), line: copy.line }
 }
 
 /** An endgame's sticker logo. Each one defines its own filters, so several on one screen never share ids. */

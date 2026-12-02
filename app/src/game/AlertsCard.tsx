@@ -24,7 +24,7 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
     } catch (e) {
       setMessage(
         e instanceof NotificationsDeniedError
-          ? 'Notifications are blocked. Allow them in your phone settings, then reload.'
+          ? 'Alerts blocked. Allow them in settings, then reload.'
           : `Couldn't turn on alerts: ${e instanceof Error ? e.message : String(e)}`,
       )
     }

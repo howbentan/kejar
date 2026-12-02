@@ -1,27 +1,38 @@
 import type { View } from '../../shared/views.js'
 import AlertsCard from '../game/AlertsCard'
+import GameStart, { useGameStart } from '../game/GameStart'
 import GameMap from '../game/Map'
 import HowToPlayLink from '../game/HowToPlayLink'
 import { clock, useServerNow } from '../game/time'
 import { Screen } from '../game/ui'
 import { useWakeLock } from '../game/useWakeLock'
 
+/**
+ * The hide phase. It opens with the game-start pop (GameStart), which flies up into the countdown: a comic panel
+ * with the time till Kejar are released.
+ */
 export default function Hide({ code, view }: { code: string; view: View }) {
   const now = useServerNow(view.now)
   const left = clock((view.endsAt ?? now) - now)
-  useWakeLock(view.me.role === 'chaser' && view.phase === 'hiding')
+  const chaser = view.me.role === 'chaser'
+  useWakeLock(chaser && view.phase === 'hiding')
+  const start = useGameStart(code)
 
-  if (view.me.role === 'chaser') {
+  const countdown = (
+    <div className={`gs-count${start.playing ? ' gs-count-wait' : ' gs-count-land'}`} style={{ ['--c' as string]: chaser ? '#F5F5F3' : '#C6FF3D' }}>
+      <span className="comic-cap">{chaser ? 'you go in' : 'kejar come in'}</span>
+      <span className="gs-clock">{left}</span>
+    </div>
+  )
+  const pop = start.playing && <GameStart side={chaser ? 'chaser' : 'runner'} onSkip={start.skip} />
+
+  if (chaser) {
     return (
-      <Screen eyebrow="Hide phase · chaser">
-        <div style={{ textAlign: 'center', marginTop: 48 }}>
+      <Screen eyebrow="Hide phase · Kejar">
+        {pop}
+        <div style={{ textAlign: 'center', marginTop: 40, display: 'grid', justifyItems: 'center', gap: 18 }}>
           <h1 style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.04em' }}>Stay put. Eyes closed.</h1>
-          <p className="muted" style={{ marginTop: 8 }}>
-            Dikejar are hiding. You&apos;re released in
-          </p>
-          <p className="mono" style={{ fontSize: 72, fontWeight: 500, letterSpacing: '-0.06em', color: 'var(--volt)' }}>
-            {left}
-          </p>
+          {countdown}
           <HowToPlayLink code={code} view={view} />
         </div>
       </Screen>
@@ -30,15 +41,11 @@ export default function Hide({ code, view }: { code: string; view: View }) {
 
   return (
     <Screen eyebrow="Hide phase">
-      <p className="eyebrow" style={{ textAlign: 'center' }}>
-        Kejar are released in
-      </p>
-      <p className="mono" style={{ fontSize: 72, fontWeight: 500, letterSpacing: '-0.06em', textAlign: 'center' }}>
-        {left}
-      </p>
+      {pop}
+      <div style={{ display: 'grid', justifyItems: 'center', margin: '18px 0 8px' }}>{countdown}</div>
       <GameMap arena={view.arena} dots={view.dots} stations={view.stations} serverNow={view.now} height={260} />
       <AlertsCard code={code} view={view} />
-      <p className="muted">Put your phone on silent. A buzz can give you away. Pocket it once you&apos;re hidden.</p>
+      <p className="muted">Phone on silent. Pocket it once hidden.</p>
       <HowToPlayLink code={code} view={view} />
     </Screen>
   )

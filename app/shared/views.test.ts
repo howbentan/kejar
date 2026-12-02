@@ -494,12 +494,12 @@ describe('feed wording', () => {
     expect(feedOf([event('auto-jail-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['#03 is back in the game (marshal)'])
   })
   it('announces the final whistle and an undone kejar (runner name only, never the tag)', () => {
-    expect(feedOf([event('final-whistle', T0 + 16 * MIN)])).toEqual(['Last Dikejar caught! Final whistle in 60 s.'])
+    expect(feedOf([event('final-whistle', T0 + 16 * MIN)])).toEqual(['Last Dikejar caught! Results in 60 s.'])
     for (const cause of ['catch', 'auto-jail']) {
-      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['Last Dikejar caught! Final whistle in 60 s.'])
+      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['Last Dikejar caught! Results in 60 s.'])
     }
     for (const cause of ['removed', 'luar-garisan']) {
-      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['No Dikejar left free! Final whistle in 60 s.'])
+      expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['No Dikejar left free! Results in 60 s.'])
     }
     expect(feedOf([event('kejar-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['A marshal undid a kejar. Hafiz is back in.'])
   })
@@ -1487,7 +1487,7 @@ describe('what views carry once an endgame is revealed (Plan E3)', () => {
       for (const me of [aina, chaser]) expect(lines(me, [e], { now: T0 + 49.5 * MIN })).toContain('Last call!')
     })
     it('words a Hang Hebat bounty whistle its own way', () => {
-      expect(lines(chaser, [event('final-whistle', T0 + 44 * MIN, { data: { cause: 'bounty' } })])).toContain('Hang Hebat caught! Final whistle in 60 s.')
+      expect(lines(chaser, [event('final-whistle', T0 + 44 * MIN, { data: { cause: 'bounty' } })])).toContain('Hang Hebat caught! Results in 60 s.')
     })
     it('drops the separate 5-left line in a revealed PKP game, but not otherwise', () => {
       const five = event('five-left', T0 + 45 * MIN)

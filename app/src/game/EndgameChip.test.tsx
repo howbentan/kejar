@@ -45,7 +45,7 @@ describe('EndgameStatus: the chip and what it opens', () => {
     render(<EndgameStatus view={bomba()} />)
     fireEvent.click(screen.getByRole('button', { name: /Bomba/ }))
     const card = screen.getByRole('dialog', { name: 'bomba!' })
-    expect(card).toHaveTextContent('Pings every 2 minutes now, then every minute from 5 minutes left.')
+    expect(card).toHaveTextContent('Pings every 2 min, then every 1 min.')
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })

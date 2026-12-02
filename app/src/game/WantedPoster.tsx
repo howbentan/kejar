@@ -17,7 +17,7 @@ export default function WantedPoster({ view }: { view: View }) {
         <EndgameLogo kind="hebat" size={110} tilt={0} />
       </div>
       <p className="wanted-name">{wantedLabel(w)}</p>
-      <p className="wanted-line">{isWanted(view) ? "That's you. Stay free till the whistle." : 'Catch them before the whistle.'}</p>
+      <p className="wanted-line">{isWanted(view) ? "That's you. Stay free!" : 'Catch them!'}</p>
       <p className="wanted-reward">REWARD: THE WIN</p>
       {view.endgame!.bountyCaught && (
         <div className="wanted-caught">
