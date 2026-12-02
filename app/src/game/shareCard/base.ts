@@ -1,5 +1,6 @@
 import maplibregl from 'maplibre-gl'
 import type { ShareCardData } from '../../../shared/shareCard.js'
+import { pointInPolygon } from '../../../shared/geo.js'
 import type { LatLng } from '../../../shared/types.js'
 import { addBoardDoodles } from '../boardDoodles'
 import { boardFeatures } from '../boardMap'
@@ -74,6 +75,59 @@ export function fallbackBase(arena: CardArena, route: LatLng[], w: number, h: nu
   }
 }
 
+/** A block the hand-drawn park stands up around the play area: its footprint (4 corners) and height in metres. */
+export interface CardBuilding {
+  ring: LatLng[]
+  heightM: number
+}
+
+/**
+ * Blocks for the hand-drawn park (owner, 2026-12-02: buildings stand up on every card, not only when the real map
+ * loads). A street grid of blocks in a band round the park, none inside the play area, sized and heighted from a
+ * seed taken from the park, so the same game always gets the same skyline.
+ */
+export function fallbackBuildings(arena: CardArena, max = 90): CardBuilding[] {
+  const b = arena.boundary
+  if (b.length < 3) return []
+  const lats = b.map((p) => p.lat)
+  const lngs = b.map((p) => p.lng)
+  const [s, n, w, e] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)]
+  const lat0 = (s + n) / 2
+  const mLat = 1 / 111_320
+  const mLng = 1 / (111_320 * Math.cos((lat0 * Math.PI) / 180))
+  const span = Math.max((n - s) / mLat, (e - w) / mLng)
+  const band = Math.max(60, span * 0.45)
+  const step = Math.max(28, span / 9)
+  let seed = Math.abs(Math.round((b[0].lat * 1e5 + b[0].lng * 1e5) % 2147483647)) || 7
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  const out: CardBuilding[] = []
+  for (let y = -band; y <= (n - s) / mLat + band; y += step) {
+    for (let x = -band; x <= (e - w) / mLng + band; x += step) {
+      const fw = step * (0.45 + rnd() * 0.3)
+      const fd = step * (0.45 + rnd() * 0.3)
+      const heightM = 12 + rnd() * rnd() * 70
+      const skip = rnd() < 0.18
+      const cx = w + (x + step / 2) * mLng
+      const cy = s + (y + step / 2) * mLat
+      const ring = [
+        { lat: cy - (fd / 2) * mLat, lng: cx - (fw / 2) * mLng },
+        { lat: cy - (fd / 2) * mLat, lng: cx + (fw / 2) * mLng },
+        { lat: cy + (fd / 2) * mLat, lng: cx + (fw / 2) * mLng },
+        { lat: cy + (fd / 2) * mLat, lng: cx - (fw / 2) * mLng },
+      ]
+      if (skip || ring.some((p) => pointInPolygon(p, b)) || pointInPolygon({ lat: cy, lng: cx }, b)) continue
+      out.push({ ring, heightM })
+    }
+  }
+  // Keep the nearest blocks when a huge park would make too many.
+  const mid = { lat: lat0, lng: (w + e) / 2 }
+  const d = (q: CardBuilding) => (q.ring[0].lat - mid.lat) ** 2 + ((q.ring[0].lng - mid.lng) * (mLat / mLng)) ** 2
+  return out.sort((a, c) => d(a) - d(c)).slice(0, max)
+}
+
 const key = (p: LatLng) => `${p.lat},${p.lng}`
 
 /** The real map, made offscreen at card size; any failure (no WebGL, tiles erroring) gives null. */
@@ -138,6 +192,8 @@ export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
   for (const id of FLAT_BUILDING_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none')
   if (m.getLayer(BUILDINGS_3D)) {
     m.setLayoutProperty(BUILDINGS_3D, 'visibility', 'visible')
+    // A big park fits the card below zoom 14, where the game's map hides buildings; the card always shows them.
+    m.setLayerZoomRange?.(BUILDINGS_3D, 13, 24)
     // Every building around the park stands up; none inside the play area, so the route stays clear.
     const ring = [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat])
     m.setFilter(BUILDINGS_3D, ['!', ['within', { type: 'Polygon', coordinates: [ring] }]])

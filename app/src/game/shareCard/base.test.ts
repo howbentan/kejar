@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardBase, cardLayers, fallbackBase, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { cardBase, cardLayers, fallbackBase, fallbackBuildings, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { pointInPolygon } from '../../../shared/geo.js'
 
 const arena = {
   boundary: [
@@ -145,5 +146,20 @@ describe('the real map on the card', () => {
     expect([not, op]).toEqual(['!', 'within'])
     expect(poly.coordinates[0]).toHaveLength(4)
     expect(paint).toContainEqual(['buildings-3d', 'fill-extrusion-pattern', 'card-wall'])
+  })
+})
+
+describe('fallbackBuildings', () => {
+  it('stands blocks up round the park, none inside the play area', () => {
+    const blocks = fallbackBuildings(arena)
+    expect(blocks.length).toBeGreaterThan(20)
+    for (const b of blocks) {
+      expect(b.heightM).toBeGreaterThan(10)
+      for (const p of b.ring) expect(pointInPolygon(p, arena.boundary)).toBe(false)
+    }
+  })
+
+  it('gives the same skyline for the same park', () => {
+    expect(fallbackBuildings(arena)).toEqual(fallbackBuildings(arena))
   })
 })
