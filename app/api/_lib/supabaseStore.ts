@@ -487,6 +487,19 @@ export class SupabaseStore implements GameStore {
     ) as { id: string }[] | null
     return (rows ?? []).map((r) => r.id)
   }
+  async liveGameCodes(startedAfterIso: string, limit: number) {
+    const rows = check(
+      await this.db
+        .from('games')
+        .select('code')
+        .gt('started_at', startedAfterIso)
+        .is('ended_at', null)
+        .is('wiped_at', null)
+        .order('started_at')
+        .limit(limit),
+    ) as { code: string }[] | null
+    return (rows ?? []).map((r) => r.code)
+  }
   async createOrganisation(o: Omit<Organisation, 'id'>): Promise<Organisation> {
     return check(await this.db.from('organisations').insert(o).select('*').single()) as Organisation
   }

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../../shared/views.js'
-import { isOut } from '../../shared/players.js'
 import { shouldPlay } from './moments'
 
 /**
@@ -21,15 +20,16 @@ export function momentsIn(view: View): { key: string; at: string; m: Moment }[] 
     if (f.kind === 'caught' && !f.mine) out.push({ key: 'pop-caught', at: f.at, m: { key: `caught-${f.at}`, kind: 'caught', who: f.who } })
     if (f.kind === 'jailbreak') out.push({ key: 'pop-jailbreak', at: f.at, m: { key: `jailbreak-${f.at}`, kind: 'jailbreak' } })
     if (f.kind === 'five-left') out.push({ key: 'pop-five', at: f.at, m: { key: `five-${f.at}`, kind: 'five' } })
-    if (f.kind === 'final-whistle') out.push({ key: 'pop-whistle', at: f.at, m: { key: `whistle-${f.at}`, kind: 'whistle' } })
+    // The hold's whistle, only while that hold still stands: a marshal undoing the last catch calls it off.
+    if (f.kind === 'final-whistle' && view.finalWhistleAt !== null) out.push({ key: 'pop-whistle', at: f.at, m: { key: `whistle-${f.at}`, kind: 'whistle' } })
   }
   const role = view.me.role
-  if (view.phase === 'chasing' && view.lastRevealAt !== null && (role === 'chaser' || (role === 'runner' && !isOut(view.me)))) {
+  if (view.phase === 'chasing' && view.lastRevealAt !== null && (role === 'chaser' || (role === 'runner' && view.pingShowedMe))) {
     const at = new Date(view.lastRevealAt).toISOString()
     out.push({ key: 'pop-ping', at, m: { key: `ping-${at}`, kind: 'ping', side: role } })
   }
   // Time ran out: the whistle blows at the end. After a hold it already blew when the last Dikejar went out.
-  if (view.phase === 'ended' && view.endsAt && !view.feed.some((f) => f.kind === 'final-whistle')) {
+  if (view.phase === 'ended' && view.endsAt && view.finalWhistleAt === null) {
     const at = new Date(Math.min(view.endsAt, view.now)).toISOString()
     out.push({ key: 'pop-whistle', at, m: { key: `whistle-${at}`, kind: 'whistle' } })
   }

@@ -312,6 +312,11 @@ export interface GameStore {
    * A game with no created_at (older test data) is never swept by the second rule.
    */
   gamesToWipe(endedBeforeIso: string, createdBeforeIso: string, limit: number): Promise<string[]>
+  /**
+   * Codes of up to `limit` games in play, for the server tick: started after `startedAfterIso`, not ended (a cancel
+   * sets ended_at too) and not wiped. Oldest start first.
+   */
+  liveGameCodes(startedAfterIso: string, limit: number): Promise<string[]>
   createOrganisation(o: Omit<Organisation, 'id'>): Promise<Organisation>
   createOrganiser(o: Omit<OrganiserRow, 'id'>): Promise<OrganiserRow>
   organiserBySessionTokenHash(hash: string): Promise<OrganiserRow | null>
@@ -477,6 +482,14 @@ export class MemoryStore implements GameStore {
       .sort((a, b) => since(a) - since(b))
       .slice(0, limit)
       .map((g) => g.id)
+  }
+  async liveGameCodes(startedAfterIso: string, limit: number) {
+    const cut = Date.parse(startedAfterIso)
+    return this.games
+      .filter((g) => !!g.started_at && Date.parse(g.started_at) > cut && !g.ended_at && !g.wiped_at)
+      .sort((a, b) => Date.parse(a.started_at!) - Date.parse(b.started_at!))
+      .slice(0, limit)
+      .map((g) => g.code)
   }
   async createGame(g: Omit<GameRow, 'id'>) {
     // created_at = the store clock, like the column's default.

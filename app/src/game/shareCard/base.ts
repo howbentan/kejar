@@ -194,9 +194,11 @@ export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
     m.setLayoutProperty(BUILDINGS_3D, 'visibility', 'visible')
     // A big park fits the card below zoom 14, where the game's map hides buildings; the card always shows them.
     m.setLayerZoomRange?.(BUILDINGS_3D, 13, 24)
-    // Every building around the park stands up; none inside the play area, so the route stays clear.
+    // Every building around the park stands up; none inside or across the play area, so the route stays clear.
+    // `distance` (metres, 0 inside or touching) because `within` only judges points and lines: for a building's
+    // polygon it is always false, so a `within` filter shows none of them, or all of them when negated.
     const ring = [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat])
-    m.setFilter(BUILDINGS_3D, ['!', ['within', { type: 'Polygon', coordinates: [ring] }]])
+    m.setFilter(BUILDINGS_3D, ['>', ['distance', { type: 'Polygon', coordinates: [ring] }], 0])
     const wall = m.hasImage?.(WALL) ? null : wallTexture()
     if (wall) m.addImage(WALL, wall)
     if (wall || m.hasImage?.(WALL)) m.setPaintProperty?.(BUILDINGS_3D, 'fill-extrusion-pattern', WALL)

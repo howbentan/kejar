@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cardBase, cardLayers, fallbackBase, fallbackBuildings, mapBase, MAP_WAIT_MS, type MapLike } from './base'
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec'
 import { pointInPolygon } from '../../../shared/geo.js'
 
 const arena = {
@@ -140,11 +141,22 @@ describe('the real map on the card', () => {
       addImage: () => {},
       hasImage: () => true,
     }
-    cardLayers(m as never, { boundary: [{ lat: 3, lng: 101 }, { lat: 3.01, lng: 101 }, { lat: 3.01, lng: 101.01 }], jail: { lat: 3.005, lng: 101.005 } })
+    cardLayers(m as never, arena)
     const [, f] = filters.find(([k]) => k === 'buildings-3d')!
-    const [not, [op, poly]] = f as ['!', ['within', { coordinates: number[][][] }]]
-    expect([not, op]).toEqual(['!', 'within'])
-    expect(poly.coordinates[0]).toHaveLength(4)
+    // Judged by MapLibre's own filter engine on building footprints in a z14 tile: `within` can't judge polygons.
+    const keep = featureFilter(f as never)
+    const z = 14
+    const tx = (lng: number) => ((lng + 180) / 360) * 2 ** z
+    const ty = (lat: number) => ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z
+    const canonical = { z, x: Math.floor(tx(101.005)), y: Math.floor(ty(3.005)) }
+    const pt = (lat: number, lng: number) => ({ x: Math.round((tx(lng) - canonical.x) * 8192), y: Math.round((ty(lat) - canonical.y) * 8192) })
+    const building = (lat: number, lng: number, d = 0.0002) => {
+      const rings = [[pt(lat, lng), pt(lat, lng + d), pt(lat + d, lng + d), pt(lat + d, lng), pt(lat, lng)]]
+      return { type: 3, properties: {}, id: 1, geometry: rings, loadGeometry: () => rings } as never
+    }
+    expect(keep.filter({ zoom: z }, building(3.005, 101.005), canonical as never)).toBe(false)
+    expect(keep.filter({ zoom: z }, building(3.0099, 101.005), canonical as never)).toBe(false)
+    expect(keep.filter({ zoom: z }, building(3.012, 101.005), canonical as never)).toBe(true)
     expect(paint).toContainEqual(['buildings-3d', 'fill-extrusion-pattern', 'card-wall'])
   })
 })

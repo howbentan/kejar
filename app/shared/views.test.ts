@@ -207,6 +207,27 @@ describe('ping moment', () => {
   it('is null before the first ping', () => {
     expect(view(aina, { pings: [] }).lastRevealAt).toBeNull()
   })
+  it('tells a free Dikejar whether the last ping put them on the map', () => {
+    expect(view(aina).pingShowedMe).toBe(true)
+    // Wei never checked in, so the ping showed nobody there.
+    expect(view(wei).pingShowedMe).toBe(false)
+    // Ponteng's cloak, used before the ping, hides Aina from it.
+    const cloak: PowerUp = {
+      id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'cloak', station: 1,
+      claimed_at: new Date(T0 + 13 * MIN).toISOString(), used_at: new Date(T0 + 14 * MIN).toISOString(),
+      consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null,
+    }
+    expect(view(aina, { powerUps: [cloak] }).pingShowedMe).toBe(false)
+    expect(view(chaser).pingShowedMe).toBe(false)
+  })
+})
+
+describe('final whistle', () => {
+  it('carries when the hold began, or null when there was none', () => {
+    expect(view(aina).finalWhistleAt).toBeNull()
+    const at = T0 + 15.5 * MIN
+    expect(view(aina, { game: { ...g, final_whistle_at: iso(at) } }).finalWhistleAt).toBe(at)
+  })
 })
 
 describe('two-part feed', () => {

@@ -42,20 +42,38 @@ describe('one-off moments (design 2026-11-24 §4)', () => {
   })
 
   it('blows the whistle the moment the last Dikejar goes out, before the 60 s hold, and not again at the end', () => {
-    const held = testView({ now: NOW, feed: [item('final-whistle')] })
+    const fw = Date.parse(item('final-whistle').at)
+    const held = testView({ now: NOW, feed: [item('final-whistle')], finalWhistleAt: fw })
     expect(momentsIn(held).map((c) => c.m.kind)).toEqual(['whistle'])
-    const ended = testView({ now: NOW + 61_000, phase: 'ended', endsAt: NOW + 59_000, feed: [item('final-whistle')] })
+    const ended = testView({ now: NOW + 61_000, phase: 'ended', endsAt: NOW + 59_000, feed: [item('final-whistle')], finalWhistleAt: fw })
     expect(momentsIn(ended).filter((c) => c.m.kind === 'whistle')).toHaveLength(1)
     expect(momentsIn(ended)[0].at).toBe(item('final-whistle').at)
   })
 
-  it('pops a ping for a free Dikejar and for Kejar, never for a jailed Dikejar', () => {
+  it('after a hold, the end blows nothing new, even once the hold line has scrolled out of the feed', () => {
+    const ended = testView({ now: NOW + 61_000, phase: 'ended', endsAt: NOW + 59_000, feed: [], finalWhistleAt: NOW - 1000 })
+    // The hold's whistle already played; nothing new at the end.
+    expect(momentsIn(ended).filter((c) => c.m.kind === 'whistle')).toHaveLength(0)
+  })
+
+  it('a hold called off (a marshal undid the catch) blows no hold whistle, and the real end still blows', () => {
+    const calledOff = testView({ now: NOW, feed: [item('final-whistle')], finalWhistleAt: null })
+    expect(momentsIn(calledOff).filter((c) => c.m.kind === 'whistle')).toHaveLength(0)
+    const ended = testView({ now: NOW + 1000, phase: 'ended', endsAt: NOW + 500, feed: [item('final-whistle')], finalWhistleAt: null })
+    const whistles = momentsIn(ended).filter((c) => c.m.kind === 'whistle')
+    expect(whistles).toHaveLength(1)
+    expect(whistles[0].at).toBe(new Date(NOW + 500).toISOString())
+  })
+
+  it('pops a ping for Kejar, and for a Dikejar only when the ping showed them', () => {
     const at = NOW - 500
     const runner = testView({ now: NOW, phase: 'chasing', lastRevealAt: at })
-    expect(momentsIn({ ...runner, me: { ...runner.me, role: 'runner', jailed: false } }).map((c) => [c.m.kind, c.m.side])).toEqual([['ping', 'runner']])
+    const free = { ...runner.me, role: 'runner' as const, jailed: false }
+    expect(momentsIn({ ...runner, me: free, pingShowedMe: true }).map((c) => [c.m.kind, c.m.side])).toEqual([['ping', 'runner']])
     expect(momentsIn({ ...runner, me: { ...runner.me, role: 'chaser' } }).map((c) => [c.m.kind, c.m.side])).toEqual([['ping', 'chaser']])
-    expect(momentsIn({ ...runner, me: { ...runner.me, role: 'runner', jailed: true } })).toEqual([])
-    render(<Moments view={{ ...runner, me: { ...runner.me, role: 'runner', jailed: false } }} />)
+    // Hidden from it (Ponteng, house arrest, jailed, no check-in): no "kena ping!".
+    expect(momentsIn({ ...runner, me: free, pingShowedMe: false })).toEqual([])
+    render(<Moments view={{ ...runner, me: free, pingShowedMe: true }} />)
     expect(screen.getByRole('status')).toHaveTextContent('kena ping!')
   })
 
