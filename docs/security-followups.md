@@ -33,7 +33,20 @@ Fixed on 2026-12-07:
 3. **Woki Toki rejoin:** joining again closes the earlier Cloudflare session (mic and pulled tracks), and a channel
    that runs out closes every member's session.
 
-Still open from run 2 (full traces in the audit's NEEDS-VALIDATION.md): client-reported GPS and static QR codes,
-boundary-flip and post-game rating event growth, the report/SOS burst race, 410s skipping the wrong-guess limit, and
-the Tupperware slot race. Owner checks: migration 0028 applied, `wrangler deploy` run for the map Worker, no
-`spike_*` tables.
+Also fixed on 2026-12-07 (needs `supabase/migrations/0031_cooldowns_and_stash_lock.sql`; until it runs, 5, 7 and 9 work
+as before):
+
+4. **Made-up locations (light anti-cheat, owner's choice):** a fix farther from the phone's last stored fix than
+   15 m/s plus slack (each fix's accuracy up to 50 m, plus 30 m) is ignored: not stored, not judged. A rescue press
+   with the thumb going down must carry a believable fix, or it is refused (`no-location`); the phone sends the press
+   again with the next fix it gets. Static QR codes are unchanged: a scripted client walking its fake fix slowly still
+   gets through.
+5. **Boundary flipping:** one "left the play area" marshal alert per player per 2 minutes. The player's own Luar
+   Garisan warnings are unchanged.
+6. **Ratings:** one per player per game; a new rating replaces the earlier one, and marshals see each player's latest.
+7. **Report/SOS bursts:** the 30-second gaps are now also one atomic cooldown, so reports or SOS taps landing at the
+   same moment raise one alert.
+8. **410s:** a made-up token at a cancelled or cleared game counts as a wrong guess.
+9. **Tupperware slot race:** Dato Seri and Super Ring slip claims take the same per-player hand lock as station claims.
+
+Owner checks still open: migration 0028 applied, `wrangler deploy` run for the map Worker, no `spike_*` tables.

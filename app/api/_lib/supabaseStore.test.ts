@@ -481,3 +481,70 @@ describe('SupabaseStore.updatePlayers', () => {
     await done
   })
 })
+
+describe('SupabaseStore: security follow-ups, run 2', () => {
+  const fake = (replies: { data: unknown; error: { message: string; code?: string } | null }[]) => {
+    const rpcs: { fn: string; args: Record<string, unknown> }[] = []
+    const db = { rpc: async (fn: string, args: Record<string, unknown>) => (rpcs.push({ fn, args }), replies.shift()) } as unknown as SupabaseClient
+    return { db, rpcs }
+  }
+  const missing = { data: null, error: { message: 'Could not find the function', code: 'PGRST202' } }
+  const at = '2026-12-07T10:00:00.000Z'
+
+  it.each([
+    ['claimDato', 'claim_dato'],
+    ['claimRing', 'claim_ring'],
+  ] as const)('lead 9: %s passes the hand count it was judged with', async (method, fn) => {
+    const { db, rpcs } = fake([{ data: [{ id: 'u1' }], error: null }])
+    expect(await new SupabaseStore(db, () => Date.parse(at))[method]('g1', 'p1', 2)).toEqual({ id: 'u1' })
+    expect(rpcs).toEqual([{ fn, args: { p_game: 'g1', p_player: 'p1', p_at: at, p_known: 2 } }])
+  })
+
+  it.each([
+    ['claimDato', 'claim_dato'],
+    ['claimRing', 'claim_ring'],
+  ] as const)('lead 9: %s claims as before while migration 0031 is not applied', async (method, fn) => {
+    const { db, rpcs } = fake([missing, { data: [{ id: 'u1' }], error: null }])
+    expect(await new SupabaseStore(db, () => Date.parse(at))[method]('g1', 'p1', 2)).toEqual({ id: 'u1' })
+    expect(rpcs).toEqual([
+      { fn, args: { p_game: 'g1', p_player: 'p1', p_at: at, p_known: 2 } },
+      { fn, args: { p_game: 'g1', p_player: 'p1', p_at: at } },
+    ])
+  })
+
+  it('takeCooldown asks take_cooldown with the game clock, and says free while migration 0031 is not applied', async () => {
+    const { db, rpcs } = fake([{ data: false, error: null }, missing])
+    const store = new SupabaseStore(db, () => Date.parse(at))
+    expect(await store.takeCooldown('report:p1', 30_000)).toBe(false)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await store.takeCooldown('report:p1', 30_000)).toBe(true)
+    expect(rpcs[0]).toEqual({ fn: 'take_cooldown', args: { p_key: 'report:p1', p_at: at, p_ms: 30_000 } })
+    warn.mockRestore()
+  })
+
+  it('lead 4: lastPosition reads one row, the newest, for that player', async () => {
+    const { db, queries } = chainDb(() => [{ lat: 3, lng: 101, accuracy_m: 8, at }])
+    expect(await new SupabaseStore(db, () => 0).lastPosition('g1', 'p1')).toEqual({ lat: 3, lng: 101, accuracy_m: 8, at })
+    expect(queries[0]).toEqual([
+      ['from', ['locations']],
+      ['select', ['lat, lng, accuracy_m, at']],
+      ['eq', ['game_id', 'g1']],
+      ['eq', ['player_id', 'p1']],
+      ['order', ['at', { ascending: false }]],
+      ['limit', [1]],
+    ])
+  })
+
+  it('dropOlderEvents deletes that player\'s events of that type from before the given time', async () => {
+    const { db, queries } = chainDb(() => null)
+    await new SupabaseStore(db, () => 0).dropOlderEvents('g1', 'rated', 'p1', at)
+    expect(queries[0]).toEqual([
+      ['from', ['events']],
+      ['delete', []],
+      ['eq', ['game_id', 'g1']],
+      ['eq', ['type', 'rated']],
+      ['eq', ['actor_id', 'p1']],
+      ['lt', ['at', at]],
+    ])
+  })
+})

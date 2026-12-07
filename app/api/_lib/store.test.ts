@@ -1228,3 +1228,42 @@ describe('claimStation and the hand (security follow-up 2026-11-30)', () => {
   })
 })
 
+describe('security follow-ups, run 2', () => {
+  it.each(['dato', 'ring'] as const)('lead 9, %s: a claim judged with a hand that has changed since takes nothing and leaves the box', async (kind) => {
+    const g = await startedGame()
+    const p = await newPlayer(g.id, 'Aina')
+    const field = kind === 'dato' ? 'dato_stash' : 'ring_stash'
+    await store.updateGame(g.id, { [field]: { lat: 3, lng: 101, claimedBy: null, claimedAt: null } })
+    await store.addPowerUp({ game_id: g.id, player_id: p.id, kind: 'shield', station: 1 })
+    const claim = (known?: number) => (kind === 'dato' ? store.claimDato(g.id, p.id, known) : store.claimRing(g.id, p.id, known))
+    expect(await claim(0)).toBeNull()
+    expect((await store.gameByCode('ABC234'))![field]?.claimedBy).toBeNull()
+    expect(await claim(1)).toMatchObject({ kind, player_id: p.id })
+  })
+
+  it('takeCooldown: free once, then taken until the time is up, per key', async () => {
+    expect(await store.takeCooldown('outside:p1', 120_000)).toBe(true)
+    expect(await store.takeCooldown('outside:p1', 120_000)).toBe(false)
+    expect(await store.takeCooldown('outside:p2', 120_000)).toBe(true)
+    now += 119_999
+    expect(await store.takeCooldown('outside:p1', 120_000)).toBe(false)
+    now += 1
+    expect(await store.takeCooldown('outside:p1', 120_000)).toBe(true)
+  })
+
+  it('dropOlderEvents removes only that player\'s earlier events of that type', async () => {
+    const g = await startedGame()
+    const add = (type: 'rated' | 'report', actor: string) => store.addEvent({ game_id: g.id, type, actor_id: actor, target_id: null, data: {} })
+    await add('rated', 'p1')
+    await add('rated', 'p2')
+    await add('report', 'p1')
+    now += 1_000
+    const keep = await add('rated', 'p1')
+    await store.dropOlderEvents(g.id, 'rated', 'p1', keep.at)
+    expect((await store.events(g.id)).map((e) => [e.type, e.actor_id])).toEqual([
+      ['rated', 'p2'],
+      ['report', 'p1'],
+      ['rated', 'p1'],
+    ])
+  })
+})

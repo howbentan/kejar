@@ -437,30 +437,44 @@ describe('RunnerChase: hold the key (rules §9a)', () => {
     expect(locationCalls()[0][1]).toEqual({ code: 'ABC234', token: 't1', lat: 3.3, lng: 101.3, accuracy_m: 6, holding: true })
   })
 
-  it('with no coordinates at all, the key itself beats: rescueHold down: true every 1 s while held, none once let go', async () => {
+  it('with no fix at all, the press is refused and nothing beats on the key (security follow-up run 2, lead 4)', async () => {
     vi.useFakeTimers()
     here.pending = new Promise(() => {})
+    call.mockImplementation(async (action: string) => (action === 'rescueHold' ? { ok: false, reason: 'no-location' } : { ok: true }))
     render(<RunnerChase code="ABC234" view={rescue()} />)
     const btn = screen.getByRole('button', { name: 'HOLD' })
     await act(async () => fireEvent.pointerDown(btn, { pointerId: 1 }))
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_299)
+      await vi.advanceTimersByTimeAsync(3_000)
     })
     expect(holdCalls().map((b) => b.down)).toEqual([true])
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1)
-    })
-    expect(holdCalls().map((b) => b.down)).toEqual([true, true])
+    expect(locationCalls()).toHaveLength(0)
+  })
+
+  it('a press refused for having no fix goes again, with the fix, at the next beat that has one', async () => {
+    vi.useFakeTimers()
+    here.coords = {}
+    let refuse = true
+    call.mockImplementation(async (action: string) =>
+      action === 'rescueHold' ? (refuse ? { ok: false, reason: 'no-location' } : { ok: true, heldMs: 0, holding: true }) : { ok: true },
+    )
+    render(<RunnerChase code="ABC234" view={rescue()} />)
+    await act(async () => fireEvent.pointerDown(screen.getByRole('button', { name: 'HOLD' }), { pointerId: 1 }))
+    refuse = false
+    here.last = { lat: 3.1, lng: 101.1, accuracy_m: 5 }
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000)
     })
-    expect(holdCalls().map((b) => b.down)).toEqual([true, true, true])
+    expect(holdCalls().map((b) => [b.down, b.lat])).toEqual([
+      [true, undefined],
+      [true, 3.1],
+    ])
     expect(locationCalls()).toHaveLength(0)
-    await act(async () => fireEvent.pointerUp(btn, { pointerId: 1 }))
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3_000)
+      await vi.advanceTimersByTimeAsync(1_000)
     })
-    expect(holdCalls().map((b) => b.down)).toEqual([true, true, true, false])
+    expect(holdCalls()).toHaveLength(2)
+    expect(locationCalls()).toHaveLength(1)
   })
 
   it('a thumb held through a pause beats the moment the game resumes, and every 1 s from then', async () => {

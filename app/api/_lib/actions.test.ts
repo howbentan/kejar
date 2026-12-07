@@ -170,10 +170,10 @@ async function breakOut(code: string, token: string, extra: object = {}) {
 /** Holds the rescue key from `now` for `ms`, pressing again every 1.5 s as the heartbeat; `now` is left at the end. */
 async function holdKey(code: string, token: string, ms: number) {
   const end = now + ms
-  await run('rescueHold', { code, token, down: true })
+  await run('rescueHold', { code, token, down: true, ...at(0) })
   while (now < end) {
     now = Math.min(end, now + 1_500)
-    await run('rescueHold', { code, token, down: true })
+    await run('rescueHold', { code, token, down: true, ...at(0) })
   }
 }
 
@@ -623,7 +623,7 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
   type G = Awaited<ReturnType<typeof inPenjara>>
   const stamp = (ms: number) => new Date(ms).toISOString()
   const scan = (g: G, token: string) => run('jailbreak', { code: g.code, token, qr: JAIL_QR, ...at(10) })
-  const press = (g: G, down: boolean, token = g.wei.token) => run('rescueHold', { code: g.code, token, down })
+  const press = (g: G, down: boolean, token = g.wei.token) => run('rescueHold', { code: g.code, token, down, ...at(10) })
   /** The rescuer's 1.5 s fix during the hold, saying the thumb is still down. */
   const beat = (g: G, extra: object = {}) => run('location', { code: g.code, token: g.wei.token, ...at(10), holding: true, ...extra })
   /** Thumb down now, a beat every 1.5 s, and a last beat at `now + ms` (where `now` is left, the thumb still down). */
@@ -891,17 +891,37 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     expect(await events(g, 'rescue-started')).toHaveLength(1)
   })
 
-  it('a press that carries a good fix 45 m out ends the rescue (reason left); a press with no location still counts', async () => {
+  it('a press that carries a good fix 45 m out ends the rescue (reason left)', async () => {
     const g = await inPenjara()
     await scan(g, g.wei.token)
     await holdFor(g, 3_000)
-    now += 1_000
-    expect(await run('rescueHold', { code: g.code, token: g.wei.token, down: true })).toMatchObject({ ok: true, holding: true })
     now += 1_000
     await run('rescueHold', { code: g.code, token: g.wei.token, down: true, ...at(45), accuracy_m: 5 })
     expect(await live(g)).toBeNull()
     expect(await events(g, 'rescue-failed')).toMatchObject([{ data: { reason: 'left' } }])
     expect(await jailedIds(g)).toEqual(BOTH(g))
+  })
+
+  it('a press with no location is refused and starts no hold (security follow-up run 2, lead 4)', async () => {
+    const g = await inPenjara()
+    await scan(g, g.wei.token)
+    expect(await run('rescueHold', { code: g.code, token: g.wei.token, down: true })).toEqual({ ok: false, reason: 'no-location' })
+    for (let t = 0; t < 22; t++) {
+      now += 1_000
+      await beat(g)
+    }
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    expect(await jailedIds(g)).toEqual(BOTH(g))
+  })
+
+  it('a Penjara scan whose fix jumps 600 m in 5 s is judged at the last real fix; a minute later it is fine (run 2, lead 4)', async () => {
+    const g = await inPenjara()
+    await run('location', { code: g.code, token: g.wei.token, ...at(600) })
+    now += 5_000
+    expect(await scan(g, g.wei.token)).toMatchObject({ ok: false })
+    expect(await live(g)).toBeNull()
+    now += 60_000
+    expect(await scan(g, g.wei.token)).toMatchObject({ ok: true })
   })
 
   it('a good fix 45 m out while let go fails it: reason left', async () => {
@@ -970,7 +990,7 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     const t = now
     await scan(g, g.wei.token)
     await holdFor(g, 4_500)
-    expect((await store.positions(g.gameId, stamp(t)))[g.wei.playerId]).toHaveLength(4) // the scan's own fix, then every 1.5 s
+    expect((await store.positions(g.gameId, stamp(t)))[g.wei.playerId]).toHaveLength(5) // the scan's fix, the press's, then every 1.5 s
     now = t + 6_000
     await beat(g, { ...at(60), accuracy_m: 50 })
     expect(await live(g)).not.toBeNull()
@@ -2185,6 +2205,7 @@ describe('Nasi Lemak KFC', () => {
     expect(v.comboReady).toBe(true)
     // The slot is free again: a later station claim succeeds, and arrives doubled by the one mark.
     const kind = await forceDraw(g, 'runner', (k) => !EXCLUDED.includes(k))
+    now += 30_000 // time to walk there: a fix can't jump between stations
     expect(await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(2), ...atS2 })).toEqual({ ok: true, kind, double: true })
   })
 
@@ -2196,6 +2217,7 @@ describe('Nasi Lemak KFC', () => {
     const second = (await view(g, g.aina.token)).hand[0]
     expect(await use(g, g.aina.token, second.id)).toMatchObject({ wasted: true })
     const kind = await forceDraw(g, 'runner', (k) => !EXCLUDED.includes(k))
+    now += 30_000 // time to walk there: a fix can't jump between stations
     expect(await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(2), ...atS2 })).toEqual({ ok: true, kind, double: true })
     for (const u of (await view(g, g.aina.token)).hand) {
       // Clear the slot whatever the (random) card is: a used cloak, decoy or flare stays "running" until a reveal,
@@ -2203,6 +2225,7 @@ describe('Nasi Lemak KFC', () => {
       await store.updatePowerUp(u.id, { taken_at: new Date(now).toISOString() })
     }
     const next = await forceDraw(g, 'runner', (k) => !EXCLUDED.includes(k))
+    now += 30_000 // time to walk there: a fix can't jump between stations
     expect(await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(3), ...atS3 })).toEqual({ ok: true, kind: next })
     const v = await view(g, g.aina.token)
     expect(v.hand.map((u) => u.kind)).toEqual([next])
@@ -2327,6 +2350,7 @@ describe('Nasi Lemak KFC', () => {
     expect((await view(g, g.aina.token)).shieldActive).toBe(true)
     expect(await scan(g, g.kim, 7, g.aina)).toEqual({ ok: false, reason: 'shielded', name: 'Aina' })
     expect((await view(g, g.aina.token)).activePowerUp).toBeNull()
+    now += 30_000 // time to walk there: a fix can't jump between stations
     expect(await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(1), ...atS1 })).toMatchObject({ ok: true })
   })
 
@@ -2339,6 +2363,7 @@ describe('Nasi Lemak KFC', () => {
     expect((await view(g, g.aina.token)).shieldActive).toBe(true)
     expect(await scan(g, g.kim, 7, g.aina)).toEqual({ ok: false, reason: 'shielded', name: 'Aina' })
     expect((await view(g, g.aina.token)).activePowerUp).toBeNull()
+    now += 30_000 // time to walk there: a fix can't jump between stations
     expect(await claimPick({ code: g.code, token: g.aina.token, qr: stationQr(1), ...atS1 })).toMatchObject({ ok: true })
   })
 })
@@ -3777,7 +3802,11 @@ describe('automatic alerts', () => {
       'Aina #07 left the play area',
     ])
     await go(150) // back inside
-    await go(240) // out again
+    await go(240) // out again within 2 minutes: no second alert (security follow-up run 2, lead 5)
+    expect(await kinds(g.code, g.organiserToken)).toEqual(['outside'])
+    now += 2 * MIN
+    await go(150)
+    await go(240) // out again later: a second alert
     expect(await kinds(g.code, g.organiserToken)).toEqual(['outside', 'outside'])
   })
 
@@ -3787,6 +3816,7 @@ describe('automatic alerts', () => {
     now = T0 + 1 * MIN
     await run('location', { code: g.code, token: g.ben.token, ...at(30) })
     expect(await kinds(g.code, g.organiserToken)).toEqual([])
+    now += 10_000
     await run('location', { code: g.code, token: g.ben.token, ...at(100) })
     await run('location', { code: g.code, token: g.ben.token, ...at(120) })
     const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
@@ -4297,7 +4327,9 @@ describe('saved arenas', () => {
     expect(await kinds()).toEqual([])
     await run('location', { code: g.code, token: g.aina.token, ...pt(0, 20), accuracy_m: 5 }) // 30 m in
     expect(await kinds()).toEqual(['outside'])
+    now += MIN
     await run('location', { code: g.code, token: g.aina.token, ...pt(0, 100), accuracy_m: 5 }) // back on land
+    now += MIN // a second alert only 2 minutes after the first (security follow-up run 2, lead 5)
     await run('location', { code: g.code, token: g.aina.token, ...pt(0, 15), accuracy_m: 5 }) // in again
     expect(await kinds()).toEqual(['outside', 'outside'])
   })
@@ -5214,9 +5246,11 @@ describe('the Penjara reel', () => {
 
   it('a pull away from Penjara is refused and does not spend the pull', async () => {
     const g = await jailedAina()
+    now += MIN // time to get 500 m out: a fix can't jump there
     expect(await pull(g, g.aina.token, FREE, at(500))).toEqual({ ok: false, reason: 'too-far-from-jail' })
     expect(await pull(g, g.aina.token, FREE, {})).toEqual({ ok: false, reason: 'too-far-from-jail' })
     expect((await aina(g)).reel_pulled_at).toBeNull()
+    now += MIN // and back
     expect(await pull(g, g.aina.token, BLACK)).toEqual({ ok: true, result: 'black' })
   })
 
@@ -7432,9 +7466,11 @@ describe("slip claims: scanning the slip in your side's Tupperware (Tupperware t
 
   it('too far: the slip is bound to this game but not used, and the try is kept', async () => {
     const g = await chasing()
+    now += MIN // time to walk off: a fix can't jump
     expect(await scan(g, g.aina.token, g.dikejar[0], far)).toEqual({ ok: false, reason: 'too-far' })
     expect(await slip(g.dikejar[0])).toMatchObject({ bound_game_id: g.gameId, used_at: null })
     expect(await slipMisses(g)).toHaveLength(0)
+    now += MIN
     expect(await scan(g, g.aina.token, g.dikejar[0])).toEqual({ ok: true, kind: 'ring', slip: true })
   })
 
@@ -8227,5 +8263,79 @@ describe('the server tick', () => {
     store.gameByCode = real
     expect(r).toEqual({ games: 2, failed: 1 })
     expect((await store.events(b.gameId)).some((e) => e.type === 'chase')).toBe(true)
+  })
+})
+
+describe('security follow-ups, run 2 (leads 4 to 7)', () => {
+  const evs = async (gameId: string, type: string) => (await store.events(gameId)).filter((e) => e.type === type)
+
+  it('lead 4: a location fix that jumps 600 m in 5 s is not stored, even claiming poor accuracy; a minute later it is', async () => {
+    const g = await safetyGame()
+    const fixes = async () => (await store.playerPositions(g.gameId, g.aina.playerId, new Date(0).toISOString(), new Date(now + 1).toISOString())).length
+    await run('location', { code: g.code, token: g.aina.token, ...at(0) })
+    now += 5_000
+    await run('location', { code: g.code, token: g.aina.token, ...at(600) })
+    now += 3_000
+    await run('location', { code: g.code, token: g.aina.token, ...at(600), accuracy_m: 5_000 })
+    expect(await fixes()).toBe(1)
+    now += 60_000
+    await run('location', { code: g.code, token: g.aina.token, ...at(600) })
+    expect(await fixes()).toBe(2)
+  })
+
+  it('lead 5: flipping in and out of the play area raises one outside alert per 2 minutes', async () => {
+    const g = await safetyGame()
+    for (let i = 0; i < 6; i++) {
+      now += 20_000
+      await run('location', { code: g.code, token: g.aina.token, ...at(i % 2 ? 0 : 240) })
+    }
+    expect(await evs(g.gameId, 'outside')).toHaveLength(1)
+    now += 120_000
+    await run('location', { code: g.code, token: g.aina.token, ...at(0) })
+    now += 20_000
+    await run('location', { code: g.code, token: g.aina.token, ...at(240) })
+    expect(await evs(g.gameId, 'outside')).toHaveLength(2)
+  })
+
+  it('lead 6: one rating per player, and the latest replaces the earlier one', async () => {
+    const g = await safetyGame()
+    now = T0 + 51 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    await run('rate', { code: g.code, token: g.aina.token, rating: 2, note: 'meh' })
+    now += 1_000
+    await run('rate', { code: g.code, token: g.aina.token, rating: 5, note: 'actually great' })
+    await run('rate', { code: g.code, token: g.hafiz.token, rating: 4, note: '' })
+    const rated = await evs(g.gameId, 'rated')
+    expect(rated.map((e) => [e.actor_id, e.data.rating])).toEqual([
+      [g.aina.playerId, 5],
+      [g.hafiz.playerId, 4],
+    ])
+  })
+
+  it('lead 6: two ratings landing in the same instant still show once to the marshals, the later one', async () => {
+    const g = await safetyGame()
+    now = T0 + 51 * MIN
+    await Promise.all([
+      run('rate', { code: g.code, token: g.aina.token, rating: 2, note: '' }),
+      run('rate', { code: g.code, token: g.aina.token, rating: 3, note: '' }),
+    ])
+    const v = await run<View>('state', { code: g.code, token: g.siti.token })
+    expect(v.ratings.map((r) => r.rating)).toEqual([3])
+  })
+
+  it('lead 7: five reports at the same moment raise one report and one alert', async () => {
+    const g = await safetyGame()
+    const base = { code: g.code, token: g.hafiz.token, targetId: g.ben.playerId, reason: 'unsafe', note: '' }
+    const results = await Promise.allSettled(Array.from({ length: 5 }, () => run('report', base)))
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(await evs(g.gameId, 'report')).toHaveLength(1)
+    expect(pushes).toHaveLength(1)
+  })
+
+  it('lead 7: five SOS taps at the same moment raise one SOS and one alert', async () => {
+    const g = await safetyGame()
+    await Promise.all(Array.from({ length: 5 }, () => run('sos', { code: g.code, token: g.hafiz.token, ...at(10) })))
+    expect(await evs(g.gameId, 'sos')).toHaveLength(1)
+    expect(pushes).toHaveLength(1)
   })
 })

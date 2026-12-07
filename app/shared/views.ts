@@ -434,8 +434,10 @@ function postGameReportsFor(i: ViewInput): PostGameReport[] {
 /** Every "how fun was it?" rating; only ever submitted post-game, so no time filter needed. */
 function ratingsFor(i: ViewInput): PostGameRating[] {
   if (i.me.role !== 'marshal') return []
-  return i.events
-    .filter((e) => e.type === 'rated')
+  // One per player, their latest: two ratings landing at the same moment can both be stored.
+  const latest = new Map<string, GameEvent>()
+  for (const e of i.events) if (e.type === 'rated') latest.set(e.actor_id ?? e.id, e)
+  return [...latest.values()]
     .map((e) => ({ id: e.id, at: e.at, name: String(e.data.name ?? ''), rating: Number(e.data.rating ?? 0), note: String(e.data.note ?? '') }))
 }
 

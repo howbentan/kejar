@@ -278,6 +278,15 @@ Supabase pg_cron (migration `0030_tick.sql`) while a game is in play. Until set 
 4. **Supabase → SQL editor:** run `supabase/migrations/0030_tick.sql`.
 5. Check: during a game, `select status_code from net._http_response order by created desc limit 5;` shows `200`s.
 
+## Security follow-ups, run 2 (2026-12-07)
+
+**Supabase → SQL editor:** run `supabase/migrations/0031_cooldowns_and_stash_lock.sql` (the `cooldowns` table and
+`take_cooldown`, plus hand-locked `claim_dato`/`claim_ring`). Safe to run again. Until it runs, the app logs
+`take_cooldown is missing` once per instance and behaves as before. Details: `docs/security-followups.md`.
+
+Testing with a faked browser location: a jump bigger than about 15 m/s since the last fix is ignored, so after
+moving the fake pin far, wait (500 m needs about 30 s) before scanning.
+
 ## Setting up a new machine
 1. Install Node 20+ and Git, then clone: `git clone https://github.com/howbentan/kejar.git`
 2. `cd kejar/app && npm install`

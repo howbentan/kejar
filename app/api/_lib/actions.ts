@@ -364,12 +364,45 @@ function cleanAccuracy(v: unknown): number | null {
   return Math.min(v, MAX_ACCURACY_M)
 }
 
-/** Records coordinates sent along with a scan, so judging uses where the phone is right now. */
+/** Fastest anyone believably moves between two fixes, in m/s (a sprint is about 10). */
+const MAX_SPEED_MPS = 15
+/** Each fix's accuracy counts as slack up to this much, so claiming a terrible fix buys nothing. */
+const JUMP_ACCURACY_CAP_M = 50
+const JUMP_SLACK_M = 30
+
+/**
+ * Light anti-cheat (security follow-up run 2, lead 4): a fix farther from the phone's last stored fix than anyone could
+ * have moved since is not believed, so a made-up location beside Penjara or a station counts for nothing. Such a fix
+ * is neither stored nor judged; a real phone's next fixes catch up within seconds to a couple of minutes.
+ */
+async function jumpedTooFar(ctx: Ctx, game: Game, me: Player, fix: LatLng & { accuracy_m: number }) {
+  const last = await ctx.store.lastPosition(game.id, me.id)
+  if (!last) return false
+  const secs = Math.max(0, ctx.now - Date.parse(last.at)) / 1000
+  const slack = Math.min(last.accuracy_m, JUMP_ACCURACY_CAP_M) + Math.min(fix.accuracy_m, JUMP_ACCURACY_CAP_M) + JUMP_SLACK_M
+  return distanceM(last, fix) > MAX_SPEED_MPS * secs + slack
+}
+
+/** Records coordinates sent along with a scan, so judging uses where the phone is right now (unless it jumped). */
 async function recordScanLocation(ctx: Ctx, game: Game, me: Player, body: Body) {
   const { lat, lng, accuracy_m } = body as { lat?: unknown; lng?: unknown; accuracy_m?: unknown }
   if (typeof lat !== 'number' || typeof lng !== 'number' || Math.abs(lat) > 90 || Math.abs(lng) > 180) return
   // A scan is never refused over its accuracy: a bad value is just stored as 0.
-  await ctx.store.addPosition(game.id, me.id, { lat, lng, accuracy_m: cleanAccuracy(accuracy_m) ?? 0 })
+  const fix = { lat, lng, accuracy_m: cleanAccuracy(accuracy_m) ?? 0 }
+  if (await jumpedTooFar(ctx, game, me, fix)) return
+  await ctx.store.addPosition(game.id, me.id, fix)
+}
+
+/**
+ * True, and holds `key` for `ms`, if it was free. A failing store answers true: an alert sent twice beats one lost.
+ */
+async function cooldownFree(ctx: Ctx, key: string, ms: number) {
+  try {
+    return await ctx.store.takeCooldown(key, ms)
+  } catch (e) {
+    console.error('[api/game] cooldown check failed, going ahead', key, e)
+    return true
+  }
 }
 
 const latest = (list: Position[] | undefined) => (list && list.length ? list[list.length - 1] : null)
@@ -1334,6 +1367,7 @@ const location: Action = async (ctx, body) => {
   const accuracy = cleanAccuracy(accuracy_m)
   if (accuracy === null) throw new ActionError(400, 'Invalid location')
   const fix = { lat, lng, accuracy_m: accuracy }
+  if (await jumpedTooFar(ctx, game, me, fix)) return { ok: true, ignored: 'jump' }
   // The gap never drops the first fix inside an open check-in window (a still phone re-sends its last fix
   // right after the alert), so only rows since the window's alert count against it.
   const since = openWindowAlert(pingTimes(game, ctx.now), ctx.now)
@@ -1470,6 +1504,8 @@ async function luarGaris(ctx: Ctx, game: Game, me: Player) {
   }
 }
 
+const OUTSIDE_ALERT_GAP_MS = 2 * 60_000
+
 /** Raises marshal alerts for leaving the play area, or a chaser leaving the start early (spec §5.1). */
 async function checkWhere(ctx: Ctx, game: Game, me: Player, here: LatLng, accuracy: number) {
   const phase = phaseAt(game, ctx.now).phase
@@ -1482,7 +1518,8 @@ async function checkWhere(ctx: Ctx, game: Game, me: Player, here: LatLng, accura
   const outsideBy = distanceOutsidePlayArea(here, game.arena)
   // Alert only when clearly outside; re-arm only once back inside, so GPS jitter at the edge can't spam.
   if (outsideBy > OUTSIDE_MARGIN_M) {
-    if (await ctx.store.setFlag(me.id, 'outside', true)) {
+    // One marshal alert per player per 2 minutes, however often they step in and out (security follow-up run 2, lead 5).
+    if ((await ctx.store.setFlag(me.id, 'outside', true)) && (await cooldownFree(ctx, `outside:${me.id}`, OUTSIDE_ALERT_GAP_MS))) {
       await ctx.store.addEvent({ game_id: game.id, type: 'outside', actor_id: me.id, target_id: null, data: { who: who(me) } })
     }
     if (ruleLive) await luarGaris(ctx, game, me)
@@ -1637,15 +1674,20 @@ const rescueHold: Action = async (ctx, body) => {
   const fresh = (await loadGame(ctx, body)) as Game
   if (fresh.paused_at) return { ok: false, reason: 'paused' }
   if (fresh.rescue?.by !== me.id) return { ok: false, reason: 'not-rescuer' }
+  // A press carries where the phone is (security follow-up, 2026-11-30): one well away from Penjara ends the rescue
+  // like any other fix. A thumb going down must carry a believable one (run 2, lead 4), so a hold can't be faked from
+  // afar; letting go never needs one.
+  const where = coordsOf(body)
+  const accuracy = where ? cleanAccuracy(body.accuracy_m) : null
+  const fix =
+    where && accuracy !== null && !(await jumpedTooFar(ctx, fresh, me, { ...where, accuracy_m: accuracy }))
+      ? { lat: where.lat, lng: where.lng, accuracy_m: accuracy, at: iso(ctx.now) }
+      : undefined
+  if (body.down && !fix) return { ok: false, reason: 'no-location' }
   const r = legacyRescue(fresh.rescue)
   const patch = holdPatch(r, ctx.now, body.down)
   // A stale press can't write into a newer rescue: the patch applies only to the one that started at `startedAt`.
   if (patch && !(await ctx.store.patchRescue(game.id, r.startedAt, patch))) return { ok: false, reason: 'not-rescuer' }
-  // A press can carry where the phone is (security follow-up, 2026-11-30): one well away from Penjara ends the rescue
-  // like any other fix. A press with no location still counts, so a phone without a fix isn't punished.
-  const where = coordsOf(body)
-  const accuracy = where ? cleanAccuracy(body.accuracy_m) : null
-  const fix = where && accuracy !== null ? { lat: where.lat, lng: where.lng, accuracy_m: accuracy, at: iso(ctx.now) } : undefined
   if (fix) await ctx.store.addPosition(game.id, me.id, fix)
   await settleRescue(ctx, fresh, undefined, fix)
   if (fix && (await ctx.store.gameByCode(game.code))?.rescue?.by !== me.id) return { ok: false, reason: 'not-rescuer' }
@@ -2147,22 +2189,26 @@ async function claimSlip(ctx: Ctx, game: GameRow, me: Player, token: string | nu
   const stash = game[SLIP_STASH[legendary]]
   const base = { phase: phaseAt(game, ctx.now).phase, me, stash, myPos: latest(positions[me.id]), now: ctx.now }
   const hand = async () => ({ powerUps: await ctx.store.powerUps(game.id), pings: await ctx.store.pings(game.id), slots: slotCapacity(game.settings.mode) })
+  const held = legendary === 'dato' || legendary === 'ring' ? await hand() : null
   const verdict =
     legendary === 'dato'
-      ? judgeDatoClaim({ ...base, ...(await hand()) })
+      ? judgeDatoClaim({ ...base, ...held! })
       : legendary === 'ring'
-        ? judgeRingClaim({ ...base, ...(await hand()) })
+        ? judgeRingClaim({ ...base, ...held! })
         : legendary === 'bomoh'
           ? judgeBomohClaim(base)
           : judgeHijauClaim(base)
   // The box was there a moment ago (judgeSlip), so a judge's no-stash means someone else just took it.
   if (!verdict.ok) return verdict.reason === 'no-stash' ? TAKEN : verdict
   const run = legendary === 'hijau' ? await hijauRunFor(ctx, game) : null
+  // Under the same per-player hand lock as station claims (run 2, lead 9): if a card reached my hand since the
+  // judging, this claim takes nothing.
+  const known = held?.powerUps.filter((u) => u.player_id === me.id).length
   const won =
     legendary === 'dato'
-      ? !!(await ctx.store.claimDato(game.id, me.id))
+      ? !!(await ctx.store.claimDato(game.id, me.id, known))
       : legendary === 'ring'
-        ? !!(await ctx.store.claimRing(game.id, me.id))
+        ? !!(await ctx.store.claimRing(game.id, me.id, known))
         : legendary === 'bomoh'
           ? await ctx.store.claimBomoh(game.id, me.id, new Date(ctx.now))
           : await ctx.store.claimHijau(game.id, me.id, run!)
@@ -2444,6 +2490,12 @@ const sos: Action = async (ctx, body) => {
     (e) => e.type === 'sos' && e.actor_id === me.id && ctx.now - Date.parse(e.at) < SOS_REPEAT_MS,
   )
   if (recent) return { ok: true, repeat: true, sosId: recent.id }
+  // Taps landing at the same moment all pass the check above; the cooldown is one atomic step, so only one alerts
+  // (security follow-up run 2, lead 7). A loser that can't see the winner's event yet has no id to give.
+  if (!(await cooldownFree(ctx, `sos:${me.id}`, SOS_REPEAT_MS))) {
+    const winner = (await ctx.store.events(game.id)).find((e) => e.type === 'sos' && e.actor_id === me.id && ctx.now - Date.parse(e.at) < SOS_REPEAT_MS)
+    return { ok: true, repeat: true, ...(winner ? { sosId: winner.id } : {}) }
+  }
   const where = coordsOf(body)
   const data = { who: who(me), lat: where?.lat ?? null, lng: where?.lng ?? null }
   const e = await ctx.store.addEvent({ game_id: game.id, type: 'sos', actor_id: me.id, target_id: null, data })
@@ -2506,7 +2558,8 @@ const report: Action = async (ctx, body) => {
   if (!target || target.id === me.id) throw new ActionError(400, 'Pick another player in this game')
   // One report every 30 s per player, so nobody can flood the marshals' phones (SOS has its own 30 s guard).
   const recent = (await ctx.store.events(game.id)).some((e) => e.type === 'report' && e.actor_id === me.id && ctx.now - Date.parse(e.at) < REPORT_GAP_MS)
-  if (recent) throw new ActionError(429, 'You just sent a report. Try again in a moment.')
+  // The check above misses reports landing at the same moment; the cooldown is one atomic step (run 2, lead 7).
+  if (recent || !(await cooldownFree(ctx, `report:${me.id}`, REPORT_GAP_MS))) throw new ActionError(429, 'You just sent a report. Try again in a moment.')
   await recordScanLocation(ctx, game, me, body)
   const where = coordsOf(body)
   const data = { name: who(me), targetName: who(target), reason, note, lat: where?.lat ?? null, lng: where?.lng ?? null }
@@ -2533,7 +2586,9 @@ const rate: Action = async (ctx, body) => {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new ActionError(400, 'Pick a rating from 1 to 5')
   const note = str(body.note).trim()
   if (note.length > NOTE_MAX) throw new ActionError(400, `Keep the note under ${NOTE_MAX} characters`)
-  await ctx.store.addEvent({ game_id: game.id, type: 'rated', actor_id: me.id, target_id: null, data: { name: who(me), rating, note } })
+  // One rating per player: the latest replaces the earlier ones (security follow-up run 2, lead 6).
+  const e = await ctx.store.addEvent({ game_id: game.id, type: 'rated', actor_id: me.id, target_id: null, data: { name: who(me), rating, note } })
+  await ctx.store.dropOlderEvents(game.id, 'rated', me.id, e.at)
   return { ok: true }
 }
 

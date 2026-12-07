@@ -45,7 +45,8 @@ export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResu
     return { status: 200, json: result }
   } catch (e) {
     if (e instanceof ActionError) {
-      if ([401, 403, 404].includes(e.status)) {
+      // 410 too: a made-up token at a cancelled or cleared game is a guess like any other (run 2, lead 8).
+      if ([401, 403, 404, 410].includes(e.status)) {
         try {
           if (!(await deps.ctx.store.hitRateLimit(`fail:${deps.ip ?? 'unknown'}`, LIMIT_WINDOW_MS, FAIL_LIMIT_PER_MIN))) {
             if (deps.ip) held.set(deps.ip, deps.ctx.now + LIMIT_WINDOW_MS)

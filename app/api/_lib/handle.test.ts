@@ -212,5 +212,14 @@ describe('wrong-guess limit (security follow-up 2026-11-30)', () => {
     // Another IP is not held up.
     expect((await handle({ action: 'state', code, token: 'made-up-x' }, { ...makeDeps(store), ip: '7.7.7.2' })).status).toBe(401)
   })
+
+  it('guesses at a cancelled game count too: 410 is a failed guess (security follow-up run 2, lead 8)', async () => {
+    const store = new MemoryStore(() => T0)
+    const { code } = await lobby(store)
+    await store.cancelGame((await store.gameByCode(code))!.id, new Date(T0).toISOString())
+    const deps = { ...makeDeps(store), ip: '7.7.7.3' }
+    for (let i = 0; i < 30; i++) expect((await handle({ action: 'location', code, token: `made-up-${i}`, lat: 3, lng: 101 }, deps)).status).toBe(410)
+    expect((await handle({ action: 'location', code, token: 'one-more', lat: 3, lng: 101 }, deps)).status).toBe(429)
+  })
 })
 

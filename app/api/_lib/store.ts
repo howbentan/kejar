@@ -168,6 +168,8 @@ export interface GameStore {
   latestPositions(gameId: string, atIsos: string[]): Promise<Record<string, Position[]>>
   /** One player's fixes from `fromIso` to `toIso` inclusive, oldest first. Keep the window short (Super Ring's release). */
   playerPositions(gameId: string, playerId: string, fromIso: string, toIso: string): Promise<Position[]>
+  /** One player's newest stored fix, or null. */
+  lastPosition(gameId: string, playerId: string): Promise<Position | null>
   addPings(pings: Ping[]): Promise<void>
   pings(gameId: string): Promise<Ping[]>
   /** Sets the flag only if it was false; true for the first caller. */
@@ -178,6 +180,8 @@ export interface GameStore {
   cancelGame(gameId: string, atIso: string): Promise<boolean>
   addEvent(e: Omit<GameEvent, 'id' | 'at'>): Promise<GameEvent>
   events(gameId: string): Promise<GameEvent[]>
+  /** Deletes this player's events of this type stamped before `beforeIso` (a newer rating replaces the older ones). */
+  dropOlderEvents(gameId: string, type: GameEvent['type'], actorId: string, beforeIso: string): Promise<void>
   /** claimed_at = the store's clock. */
   addPowerUp(p: NewPowerUp): Promise<PowerUp>
   powerUps(gameId: string): Promise<PowerUp[]>
@@ -217,9 +221,10 @@ export interface GameStore {
   /**
    * Dato Seri's hidden stash (jail design §4b): atomically, if the game has a stash nobody has claimed, marks
    * it claimed by this player (claimedAt = store clock) and gives them the 'dato' card, with no station.
-   * Null if there's no stash or someone got there first.
+   * Null if there's no stash or someone got there first, or if `known` is given and the player's power-up row count
+   * is no longer `known` (another claim got into their hand since this one was judged).
    */
-  claimDato(gameId: string, playerId: string): Promise<PowerUp | null>
+  claimDato(gameId: string, playerId: string, known?: number): Promise<PowerUp | null>
   /**
    * Claims Bomoh's dropped stash for a player, stamping it claimed at `at`. Returns true only for the one caller
    * who wins; no powerups row is inserted, since Bomoh activates on claim. False if nothing was dropped or it's
@@ -227,7 +232,7 @@ export interface GameStore {
    */
   claimBomoh(gameId: string, playerId: string, at: Date): Promise<boolean>
   /** Super Ring's hidden stash: mirrors `claimDato`, but the card kind is 'ring'. Null if nothing was dropped or it's claimed. */
-  claimRing(gameId: string, playerId: string): Promise<PowerUp | null>
+  claimRing(gameId: string, playerId: string, known?: number): Promise<PowerUp | null>
   /**
    * Mak Kau Hijau: atomically, if the green stash is dropped and unclaimed, marks it claimed by this player and
    * writes `games.hijau` (nothing sent or settled yet, nobody tapped). True only for the one caller who wins.
@@ -346,6 +351,8 @@ export interface GameStore {
   osmCachePut(key: string, body: unknown): Promise<void>
   /** Counts this request in the current window for `key`; true while it is within `limit`. */
   hitRateLimit(key: string, windowMs: number, limit: number): Promise<boolean>
+  /** True, and holds `key` for `ms` from the store clock, if `key` is free; false while it is still held. One atomic step. */
+  takeCooldown(key: string, ms: number): Promise<boolean>
 }
 
 /** A park set up once and reused (Plan 4b). Games copy `arena`; the saved row is never changed by a game. */
@@ -411,6 +418,7 @@ export class MemoryStore implements GameStore {
   private osmCacheRows = new Map<string, { body: unknown; fetched_at: number }>()
   private slipRows: Slip[] = []
   private rateRows = new Map<string, number>()
+  private cooldowns = new Map<string, number>()
 
   constructor(clock: () => number) {
     this.clock = clock
@@ -682,6 +690,10 @@ export class MemoryStore implements GameStore {
       .map((l) => ({ lat: l.lat, lng: l.lng, accuracy_m: l.accuracy_m, at: l.at }))
       .sort((a, b) => a.at.localeCompare(b.at))
   }
+  async lastPosition(gameId: string, playerId: string) {
+    const mine = await this.playerPositions(gameId, playerId, '', '\uffff')
+    return mine.length ? mine[mine.length - 1] : null
+  }
   /** Bulk read for tests only — the game must never depend on reading every row. */
   async positions(gameId: string, sinceIso: string) {
     const out: Record<string, Position[]> = {}
@@ -731,6 +743,9 @@ export class MemoryStore implements GameStore {
   }
   async events(gameId: string) {
     return this.eventRows.filter((e) => e.game_id === gameId).map((e) => ({ ...e }))
+  }
+  async dropOlderEvents(gameId: string, type: GameEvent['type'], actorId: string, beforeIso: string) {
+    this.eventRows = this.eventRows.filter((e) => !(e.game_id === gameId && e.type === type && e.actor_id === actorId && e.at < beforeIso))
   }
   async addPowerUp(p: NewPowerUp) {
     const row: PowerUp = { twin_of: null, spot: null, ...p, id: this.id('u'), claimed_at: this.nowIso(), used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null }
@@ -822,7 +837,11 @@ export class MemoryStore implements GameStore {
     this.powerUpRows.push(row)
     return { ok: true, powerUp: { ...row } }
   }
-  async claimDato(gameId: string, playerId: string) {
+  private handChanged(gameId: string, playerId: string, known?: number) {
+    return known !== undefined && this.powerUpRows.filter((u) => u.game_id === gameId && u.player_id === playerId).length !== known
+  }
+  async claimDato(gameId: string, playerId: string, known?: number) {
+    if (this.handChanged(gameId, playerId, known)) return null
     const g = this.games.find((x) => x.id === gameId)
     // Not dropped yet (no spot), or already claimed: nothing to take.
     if (!g?.dato_stash || typeof g.dato_stash.lat !== 'number' || g.dato_stash.claimedBy !== null) return null
@@ -854,7 +873,8 @@ export class MemoryStore implements GameStore {
     g.bomoh_stash = { ...g.bomoh_stash, claimedBy: playerId, claimedAt: at.toISOString() }
     return true
   }
-  async claimRing(gameId: string, playerId: string) {
+  async claimRing(gameId: string, playerId: string, known?: number) {
+    if (this.handChanged(gameId, playerId, known)) return null
     const g = this.games.find((x) => x.id === gameId)
     // Not dropped yet (no spot), or already claimed: nothing to take.
     if (!g?.ring_stash || typeof g.ring_stash.lat !== 'number' || g.ring_stash.claimedBy !== null) return null
@@ -1235,5 +1255,10 @@ export class MemoryStore implements GameStore {
     const count = (this.rateRows.get(id) ?? 0) + 1
     this.rateRows.set(id, count)
     return count <= limit
+  }
+  async takeCooldown(key: string, ms: number) {
+    if ((this.cooldowns.get(key) ?? 0) > this.clock()) return false
+    this.cooldowns.set(key, this.clock() + ms)
+    return true
   }
 }

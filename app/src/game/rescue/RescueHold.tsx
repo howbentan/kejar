@@ -29,8 +29,9 @@ const isHoldKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter'
  * - a fix saying `holding: true` while the thumb is down (thumb up, the fix still goes: the server judges every one
  *   against Penjara's 30 m). A known fix up to 3 s old goes at once; with none, it waits up to BEAT_FIX_WAIT_MS for
  *   a fresh one. Each beat also asks for a fresh fix, so the next beat has a recent one ready;
- * - with no coordinates at all and the thumb down, `rescueHold { down: true }`, through the same queue, so it can never
- *   land after a let-go and start the hold again.
+ * - if the press was refused for having no fix (a hold can't start without one, security follow-up run 2), the press goes
+ *   again with this beat's fix instead, through the same queue, so it can never land after a let-go;
+ * - with no fix at all, nothing: the server can't judge a thumb it can't place.
  * A game resuming with the thumb still down beats at once, and the timer starts again from there.
  * That is at most 60 requests a minute, plus a few for presses, under the 120 per minute a token gets (with the 3 s
  * poll, about 80 in all).
@@ -69,6 +70,26 @@ export default function RescueHold({
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   // Bumped by each press: the beat timer starts again from it.
   const [phase, setPhase] = useState(0)
+  // The thumb is down but its press was refused for having no fix: the next beat with one sends the press again.
+  const pressRefused = useRef(false)
+
+  const send = useCallback(
+    (token: string, d: boolean, coords: Coords | Record<string, never>) =>
+      call<HoldAnswer>('rescueHold', { code, token, down: d, ...coords }).then(
+        (r) => {
+          // A refusal (paused, or the rescue already ended) changes nothing here: the next view says what happened.
+          if (!r.ok) {
+            pressRefused.current = d && r.reason === 'no-location'
+            return
+          }
+          pressRefused.current = false
+          const at = clock.current
+          setAnswered({ heldMs: r.heldMs, holdSince: r.holding ? at : null, resetAt: r.holding ? null : at + RESCUE_RESET_MS, at })
+        },
+        () => undefined,
+      ),
+    [code],
+  )
 
   const thumb = useCallback(
     (d: boolean) => {
@@ -76,26 +97,17 @@ export default function RescueHold({
       downRef.current = d
       setDown(d)
       if (!d) pointer.current = null
+      pressRefused.current = false
       if (d) {
         primeAudio()
         setPhase((p) => p + 1)
       }
       const token = loadSession(localStorage, code).token
       if (!token) return
-      queue.current = queue.current.then(() =>
-        // The press carries where the phone last was, so a press well away from Penjara ends the rescue.
-        call<HoldAnswer>('rescueHold', { code, token, down: d, ...(lastCoords() ?? {}) }).then(
-          (r) => {
-            // A refusal (paused, or the rescue already ended) changes nothing here: the next view says what happened.
-            if (!r.ok) return
-            const at = clock.current
-            setAnswered({ heldMs: r.heldMs, holdSince: r.holding ? at : null, resetAt: r.holding ? null : at + RESCUE_RESET_MS, at })
-          },
-          () => undefined,
-        ),
-      )
+      // The press carries where the phone last was, so a press well away from Penjara ends the rescue.
+      queue.current = queue.current.then(() => send(token, d, lastCoords() ?? {}))
     },
-    [code],
+    [code, send],
   )
 
   // Was the game paused when the beat timer last stopped: resuming with the thumb down beats at once.
@@ -118,20 +130,19 @@ export default function RescueHold({
         ])
         c = typeof fresh.lat === 'number' && typeof fresh.lng === 'number' && typeof fresh.accuracy_m === 'number' ? (fresh as Coords) : lastCoords()
       }
-      if (c) {
-        await call('location', { code, token, ...c, ...(downRef.current ? { holding: true } : {}) }).catch(() => undefined)
+      if (!c) return
+      if (downRef.current && pressRefused.current) {
+        pressRefused.current = false
+        const fix = c
+        queue.current = queue.current.then(() => (downRef.current ? send(token, true, fix) : undefined))
         return
       }
-      if (!downRef.current) return
-      // No coordinates at all: beat on the key itself, in line with the presses, and only if it is still down by then.
-      queue.current = queue.current.then(() =>
-        downRef.current ? call('rescueHold', { code, token, down: true }).catch(() => undefined) : undefined,
-      )
+      await call('location', { code, token, ...c, ...(downRef.current ? { holding: true } : {}) }).catch(() => undefined)
     }
     if (resumed && downRef.current) void beat()
     const id = window.setInterval(() => void beat(), RESCUE_BEAT_MS)
     return () => window.clearInterval(id)
-  }, [code, paused, phase])
+  }, [code, paused, phase, send])
 
   // Ways the thumb comes off that never reach the button. Read through a ref so a new `thumb` never re-subscribes
   // (an unsubscribe in between would let go).

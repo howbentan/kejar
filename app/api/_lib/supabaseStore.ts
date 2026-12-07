@@ -17,6 +17,7 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 const isMissingFunction = (error: { code?: string } | null) => error?.code === 'PGRST202' || error?.code === '42883'
 
 let warnedMissingAddPosition = false
+let warnedMissingCooldown = false
 
 /** Production store. Uses the secret key; the game tables deny the anon role entirely. */
 export class SupabaseStore implements GameStore {
@@ -195,6 +196,13 @@ export class SupabaseStore implements GameStore {
     for (const list of Object.values(out)) list.sort((a, b) => a.at.localeCompare(b.at))
     return out
   }
+  async lastPosition(gameId: string, playerId: string): Promise<Position | null> {
+    // Index locations_player_at (game_id, player_id, at desc): one row.
+    const rows = check(
+      await this.db.from('locations').select('lat, lng, accuracy_m, at').eq('game_id', gameId).eq('player_id', playerId).order('at', { ascending: false }).limit(1),
+    ) as Position[] | null
+    return rows?.[0] ?? null
+  }
   async playerPositions(gameId: string, playerId: string, fromIso: string, toIso: string): Promise<Position[]> {
     return check(
       await this.db
@@ -242,6 +250,9 @@ export class SupabaseStore implements GameStore {
   }
   async addEvent(e: Omit<GameEvent, 'id' | 'at'>): Promise<GameEvent> {
     return check(await this.db.from('events').insert({ ...e, at: this.nowIso() }).select('*').single()) as GameEvent
+  }
+  async dropOlderEvents(gameId: string, type: GameEvent['type'], actorId: string, beforeIso: string) {
+    check(await this.db.from('events').delete().eq('game_id', gameId).eq('type', type).eq('actor_id', actorId).lt('at', beforeIso))
   }
   async events(gameId: string): Promise<GameEvent[]> {
     // PostgREST caps a response (1000 rows by default) and would silently drop the newest events, so read in pages.
@@ -326,23 +337,27 @@ export class SupabaseStore implements GameStore {
     const reason = row?.result
     return { ok: false, reason: reason === 'already-used' || reason === 'taken' || reason === 'no-offer' || reason === 'bad-choice' ? reason : 'not-yours' }
   }
-  async claimDato(gameId: string, playerId: string): Promise<PowerUp | null> {
-    // The database function locks the game row, re-checks the stash is unclaimed, marks it and inserts the card.
-    const rows = check(await this.db.rpc('claim_dato', { p_game: gameId, p_player: playerId, p_at: this.nowIso() })) as
-      | PowerUp[]
-      | null
+  /**
+   * Dato Seri and Super Ring: the database function takes the player's hand lock (with `known`, migration 0031), locks
+   * the game row, re-checks the stash is unclaimed, marks it and inserts the card.
+   */
+  private async claimStash(fn: 'claim_dato' | 'claim_ring', gameId: string, playerId: string, known?: number): Promise<PowerUp | null> {
+    const args = { p_game: gameId, p_player: playerId, p_at: this.nowIso() }
+    let res = await this.db.rpc(fn, known === undefined ? args : { ...args, p_known: known })
+    // Before migration 0031 is applied there is no p_known version: claim as before rather than fail every claim.
+    if (isMissingFunction(res.error) && known !== undefined) res = await this.db.rpc(fn, args)
+    const rows = check(res) as PowerUp[] | null
     return rows?.[0] ?? null
+  }
+  async claimDato(gameId: string, playerId: string, known?: number) {
+    return this.claimStash('claim_dato', gameId, playerId, known)
   }
   async claimBomoh(gameId: string, playerId: string, at: Date): Promise<boolean> {
     // The database function locks the game row, re-checks the stash is unclaimed, and marks it claimed. True for the winner.
     return check(await this.db.rpc('claim_bomoh', { p_game: gameId, p_player: playerId, p_at: at.toISOString() })) === true
   }
-  async claimRing(gameId: string, playerId: string): Promise<PowerUp | null> {
-    // The database function locks the game row, re-checks the stash is unclaimed, marks it and inserts the 'ring' card.
-    const rows = check(await this.db.rpc('claim_ring', { p_game: gameId, p_player: playerId, p_at: this.nowIso() })) as
-      | PowerUp[]
-      | null
-    return rows?.[0] ?? null
+  async claimRing(gameId: string, playerId: string, known?: number) {
+    return this.claimStash('claim_ring', gameId, playerId, known)
   }
   async claimHijau(gameId: string, playerId: string, run: Pick<HijauRun, 'startsAt' | 'deadline'>): Promise<boolean> {
     // One function: locks the game row, re-checks the stash, marks it claimed and writes the run together. True for the winner.
@@ -647,5 +662,15 @@ export class SupabaseStore implements GameStore {
   }
   async hitRateLimit(key: string, windowMs: number, limit: number) {
     return check(await this.db.rpc('hit_rate_limit', { p_key: key, p_window_ms: windowMs, p_limit: limit })) !== false
+  }
+  async takeCooldown(key: string, ms: number) {
+    const res = await this.db.rpc('take_cooldown', { p_key: key, p_at: this.nowIso(), p_ms: ms })
+    // Before migration 0031 is applied: every key is free, as it was before the cooldowns existed.
+    if (isMissingFunction(res.error)) {
+      if (!warnedMissingCooldown) console.warn('[store] take_cooldown is missing: run migration 0031')
+      warnedMissingCooldown = true
+      return true
+    }
+    return check(res) !== false
   }
 }
