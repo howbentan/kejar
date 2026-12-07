@@ -3082,6 +3082,20 @@ describe('organiser invites', () => {
     await rejects(run('createOrganiserInvite', { organiserToken: 'wrong', name: 'Partner' }), 403)
   })
 
+  it('a re-link cancels every other pending re-link invite for that organiser, so an old session cannot take the account back', async () => {
+    const ownerToken = await createOrganiser()
+    const { inviteToken: firstInvite } = await run('createOrganiserInvite', { organiserToken: ownerToken, name: 'Partner' })
+    const partner = await run('redeemOrganiserInvite', { inviteToken: firstInvite })
+    // Whoever holds the partner's (stolen) session mints a re-link for that same account, ahead of time.
+    const { inviteToken: stash } = await run('createOrganiserInvite', { organiserToken: partner.organiserToken, organiserId: partner.organiserId, name: 'Partner' })
+    // The partner re-links their new phone with a fresh invite from the owner.
+    const { inviteToken: relink } = await run('createOrganiserInvite', { organiserToken: ownerToken, organiserId: partner.organiserId, name: 'Partner' })
+    const relinked = await run('redeemOrganiserInvite', { inviteToken: relink })
+    // The stashed invite is dead, and the new phone keeps its session.
+    await rejects(run('redeemOrganiserInvite', { inviteToken: stash }), 410)
+    await run('createOrganiserInvite', { organiserToken: relinked.organiserToken, name: 'Someone else' })
+  })
+
   it('re-links an existing organiser to a new device instead of creating a second one', async () => {
     const ownerToken = await createOrganiser()
     const { inviteToken: firstInvite } = await run('createOrganiserInvite', { organiserToken: ownerToken, name: 'Partner' })
@@ -7634,6 +7648,29 @@ describe('Woki actions', () => {
     expect((await store.gameByCode(g.code))!.woki ?? null).toBeNull()
   })
 
+  it('joining again closes the earlier Cloudflare session, mic and pulled tracks, so a revoked player keeps none', async () => {
+    const g = await open()
+    await join(g, g.hafiz.token) // s1
+    await join(g, g.aina.token) // s2
+    await vrun('wokiPull', { code: g.code, token: g.aina.token, ids: [g.hafiz.playerId] }) // pulled mid '1' into s2
+    calls = []
+    await join(g, g.aina.token) // s3
+    expect(calls).toContainEqual(['close', 's2', ['0', '1']])
+    expect((await store.gameByCode(g.code))!.woki!.members[g.aina.playerId].sessionId).toBe('s3')
+  })
+
+  it("when the channel runs out, every member's Cloudflare session is closed", async () => {
+    const g = await open()
+    await join(g, g.aina.token) // s1
+    await join(g, g.hafiz.token) // s2
+    calls = []
+    now += 4 * MIN
+    await vrun('state', { code: g.code, organiserToken: g.organiserToken })
+    expect((await store.gameByCode(g.code))!.woki ?? null).toBeNull()
+    expect(calls).toContainEqual(['close', 's1', ['0']])
+    expect(calls).toContainEqual(['close', 's2', ['0']])
+  })
+
   it('a Dikejar caught mid-channel is dropped and their track closed; their pull is then refused', async () => {
     const g = await open()
     await join(g, g.aina.token)
@@ -8070,6 +8107,18 @@ describe('after the start', () => {
 })
 
 describe('push subscriptions', () => {
+  it('refuses an address whose host another URL parser would read differently, and keeps the parsed address', async () => {
+    const g = await readyGame()
+    // WHATWG URL reads these hosts as subdomains of fcm.googleapis.com; Node's legacy url.parse (used by web-push)
+    // would send the request to attacker.example.
+    for (const endpoint of ['https://attacker.example;.fcm.googleapis.com/x', "https://attacker.example'.fcm.googleapis.com/x", 'https://attacker.example{.fcm.googleapis.com/x', 'https://attacker.example`.fcm.googleapis.com/x']) {
+      await rejects(run('subscribe', { code: g.code, token: g.aina.token, subscription: { endpoint } }), 400, 'Invalid push subscription')
+    }
+    await run('subscribe', { code: g.code, token: g.aina.token, subscription: { endpoint: 'https://FCM.googleapis.com/fcm/send/abc' } })
+    const aina = (await store.players((await store.gameByCode(g.code))!.id)).find((p) => p.id === g.aina.playerId)!
+    expect(aina.push?.endpoint).toBe('https://fcm.googleapis.com/fcm/send/abc')
+  })
+
   it('only a real push service can be the address, and only the address and keys are kept', async () => {
     const g = await readyGame()
     for (const endpoint of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/latest', 'https://evil.example/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.example/x']) {

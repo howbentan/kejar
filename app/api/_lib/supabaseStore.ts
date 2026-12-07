@@ -545,6 +545,16 @@ export class SupabaseStore implements GameStore {
       )
       // The old device's alerts subscription goes with its session.
       check(await this.db.from('games').update({ host_push: null }).eq('organiser_id', inv.organiser_id))
+      // So does every other re-link invite still pending for this organiser: one minted by the old session can't
+      // take the account back later.
+      check(
+        await this.db
+          .from('organiser_invites')
+          .update({ expires_at: nowIso })
+          .eq('organiser_id', inv.organiser_id)
+          .is('redeemed_at', null)
+          .gt('expires_at', nowIso),
+      )
       return { ok: true, organiserId: inv.organiser_id }
     }
     const created = await this.createOrganiser({

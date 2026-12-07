@@ -39,7 +39,7 @@ import { distanceM } from '../../shared/geo.js'
 import { secretSeed } from '../../shared/seed.js'
 import { shareCardData } from '../../shared/shareCard.js'
 import type { VoiceClient } from './voice.js'
-import { wokiAfterUse, wokiEligible, wokiEndsAt, wokiLive } from '../../shared/woki.js'
+import { wokiAfterUse, wokiEligible, wokiEndsAt, wokiLive, type WokiMember } from '../../shared/woki.js'
 import { buildPlayArea, distanceOutsidePlayArea, inPlayArea, ringAreaHa } from '../../shared/playArea.js'
 import { MARSHAL_INVITE_TTL_MS, ORGANISER_INVITE_TTL_MS, PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
@@ -1210,6 +1210,10 @@ const wokiJoin: Action = async (ctx, body) => {
   const sessionId = await voice.newSession()
   const answer = await voice.publish(sessionId, offer, mid, me.id)
   await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid, joinedAt: ctx.now })
+  // A rejoin replaces the member record, so the earlier session is closed here: otherwise a later drop (jail,
+  // removal, pause) would close only this new one and the old session's mic and pulled tracks would stay open.
+  const earlier = game.woki?.members[me.id]
+  if (earlier && earlier.sessionId !== sessionId) await closeWokiSession(ctx, earlier)
   return { answer }
 }
 
@@ -1238,16 +1242,21 @@ const wokiAnswer: Action = async (ctx, body) => {
   return { ok: true }
 }
 
-/** A Dikejar who is no longer free leaves the channel: out of the members, and their mic closed (best effort). */
-async function dropFromWoki(ctx: Ctx, game: Game, playerId: string): Promise<void> {
-  const member = game.woki?.members[playerId]
-  if (!member) return
-  await ctx.store.setWokiMember(game.id, playerId, null)
+/** Closes a member's Cloudflare session: their mic and every track they pulled (best effort). */
+async function closeWokiSession(ctx: Ctx, member: WokiMember): Promise<void> {
   try {
     await ctx.voice?.close(member.sessionId, [...(member.mid ? [member.mid] : []), ...(member.pulled ?? [])])
   } catch (e) {
     console.error('[woki] could not close a dropped track', e)
   }
+}
+
+/** A Dikejar who is no longer free leaves the channel: out of the members, and their mic closed (best effort). */
+async function dropFromWoki(ctx: Ctx, game: Game, playerId: string): Promise<void> {
+  const member = game.woki?.members[playerId]
+  if (!member) return
+  await ctx.store.setWokiMember(game.id, playerId, null)
+  await closeWokiSession(ctx, member)
 }
 
 const state: Action = async (ctx, body) => {
@@ -1281,7 +1290,10 @@ const state: Action = async (ctx, body) => {
   game = (await loadGame(ctx, body, { cancelled: 'allow' })) as Game
   // Woki Toki's channel past its end (not just paused) is cleared on the next look; phones hang up from the view.
   if (game.woki && !game.paused_at && (wokiEndsAt(game, ctx.now) ?? 0) <= ctx.now) {
+    const members = Object.values(game.woki.members ?? {})
     await ctx.store.updateGame(game.id, { woki: null })
+    // The channel's over: every member's session is closed too, not just left for the phones to hang up.
+    for (const m of members) await closeWokiSession(ctx, m)
     game = { ...game, woki: null }
   }
   const players = await ctx.store.players(game.id)
@@ -1743,10 +1755,14 @@ function cleanSubscription(raw: unknown): PushSubscriptionJSON | null {
     return null
   }
   if (url.protocol !== 'https:' || !PUSH_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`))) return null
+  // web-push re-reads the address with Node's legacy url.parse, which ends a host at characters (';', quotes, '{', '`')
+  // that WHATWG URL lets through: only plain hostnames are kept, so both parsers agree on where pushes go.
+  if (!/^[a-z0-9.-]+$/.test(url.hostname)) return null
   const key = (v: unknown) => (typeof v === 'string' && v.length <= 256 ? v : undefined)
   const p256dh = key(s.keys?.p256dh)
   const auth = key(s.keys?.auth)
-  return { endpoint: s.endpoint, ...(p256dh && auth ? { keys: { p256dh, auth } } : {}) }
+  // The parsed address is stored, never the raw string, so what was checked is what gets sent to.
+  return { endpoint: url.href, ...(p256dh && auth ? { keys: { p256dh, auth } } : {}) }
 }
 
 const subscribe: Action = async (ctx, body) => {

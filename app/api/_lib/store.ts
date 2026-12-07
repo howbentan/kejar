@@ -1154,6 +1154,10 @@ export class MemoryStore implements GameStore {
       existing.session_created_at = new Date(now).toISOString()
       // The old device's alerts subscription goes with its session.
       for (const g of this.games) if (g.organiser_id === existing.id) g.host_push = null
+      // So does every other re-link invite still pending for this organiser.
+      for (const o of this.organiserInviteRows) {
+        if (o !== inv && o.organiser_id === existing.id && !o.redeemed_at && now < Date.parse(o.expires_at)) o.expires_at = new Date(now).toISOString()
+      }
       return { ok: true, organiserId: existing.id }
     }
     const created = await this.createOrganiser({
