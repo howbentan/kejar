@@ -6,12 +6,13 @@ import HowToPlayLink from '../game/HowToPlayLink'
 import { clock, useServerNow } from '../game/time'
 import { Screen } from '../game/ui'
 import { useWakeLock } from '../game/useWakeLock'
+import LocationOff from './LocationOff'
 
 /**
  * The hide phase. It opens with the game-start pop (GameStart), which flies up into the countdown: a comic panel
  * with the time till Kejar are released.
  */
-export default function Hide({ code, view }: { code: string; view: View }) {
+export default function Hide({ code, view, locationOff = false }: { code: string; view: View; locationOff?: boolean }) {
   const now = useServerNow(view.now)
   const left = clock((view.endsAt ?? now) - now)
   const chaser = view.me.role === 'chaser'
@@ -33,6 +34,8 @@ export default function Hide({ code, view }: { code: string; view: View }) {
         <div style={{ textAlign: 'center', marginTop: 40, display: 'grid', justifyItems: 'center', gap: 18 }}>
           <h1 style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.04em' }}>Stay put. Eyes closed.</h1>
           {countdown}
+          {/* Under the countdown, clear of the corner SOS button that would cover its ×. */}
+          <LocationOff off={locationOff} chaser />
           <HowToPlayLink code={code} view={view} />
         </div>
       </Screen>
@@ -43,6 +46,8 @@ export default function Hide({ code, view }: { code: string; view: View }) {
     <Screen eyebrow="Hide phase">
       {pop}
       <div style={{ display: 'grid', justifyItems: 'center', margin: '18px 0 8px' }}>{countdown}</div>
+      {/* Under the countdown, clear of the corner SOS button that would cover its ×. */}
+      <LocationOff off={locationOff} />
       <GameMap arena={view.arena} dots={view.dots} stations={view.stations} serverNow={view.now} height={260} />
       <AlertsCard code={code} view={view} />
       <p className="muted">Phone on silent. Pocket it once hidden.</p>

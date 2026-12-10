@@ -18,6 +18,7 @@ import RescueHold from '../game/rescue/RescueHold'
 import PowerUpHand, { claimMessage, slipMessage, type SlipClaimResult, type ClaimResult } from '../game/PowerUpHand'
 import { loadSession } from '../game/session'
 import { useServerNow } from '../game/time'
+import LocationOff from './LocationOff'
 
 /** A green tap waits at most this long for a fix that's ready, so a last-second tap still lands in time. */
 const TAP_FIX_WAIT_MS = 300
@@ -97,7 +98,7 @@ function useOpenedByPush(): boolean {
 }
 
 export default function RunnerChase({ code, view, locationOff = false }: { code: string; view: View; locationOff?: boolean }) {
-  const [hide, setHide] = useState({ location: false, alerts: false })
+  const [hide, setHide] = useState({ alerts: false })
   const now = useServerNow(view.now)
   const opened = useOpenedByPush()
   const checkin = view.checkin
@@ -173,15 +174,7 @@ export default function RunnerChase({ code, view, locationOff = false }: { code:
         overlay={
           <>
             {/* Either card closes with its ×, for the rest of this visit. */}
-            {locationOff && !hide.location && (
-              <div role="alert" className="chase-warning closable">
-                <button type="button" className="card-x" aria-label="Hide the location warning" onClick={() => setHide((h) => ({ ...h, location: true }))}>
-                  ×
-                </button>
-                <p style={{ fontWeight: 700 }}>Location is off. You'll miss check-ins.</p>
-                <p className="muted">Turn it on in your browser settings.</p>
-              </div>
-            )}
+            <LocationOff off={locationOff} />
             {view.me.role === 'runner' && !hide.alerts && <AlertsCard code={code} view={view} onClose={() => setHide((h) => ({ ...h, alerts: true }))} />}
             {banner && <CheckinBanner checkin={checkin} now={now} openedByPush={openedByPush} />}
           </>

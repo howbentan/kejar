@@ -5,6 +5,7 @@ import { clock, useServerNow } from '../game/time'
 import { Screen } from '../game/ui'
 import { useWakeLock } from '../game/useWakeLock'
 import { Feed, useLocationPings } from './RunnerChase'
+import LocationOff from './LocationOff'
 
 /**
  * How often a phone under house arrest sends a fresh fix. The release check wants one from the last 20 s, and a still
@@ -19,7 +20,7 @@ export const ARREST_PING_MS = 5_000
  * fresh fix (after an auto-jail or Mak Kau Hijau) it asks them to open Kejar, with the seconds left. `released` is
  * the moment after it ends free: `Free! Super Ring is spent.` (bail revoked goes to the normal Penjara screen).
  */
-export default function HouseArrest({ code, view, released = false }: { code: string; view: View; released?: boolean }) {
+export default function HouseArrest({ code, view, released = false, locationOff = false }: { code: string; view: View; released?: boolean; locationOff?: boolean }) {
   const ticking = useServerNow(view.now)
   const now = view.paused ? view.now : ticking
   const arrest = released ? null : view.arrest
@@ -44,6 +45,7 @@ export default function HouseArrest({ code, view, released = false }: { code: st
     return (
       <Screen eyebrow="HOUSE ARREST">
         <h1 className="jail-title">Open Kejar to start house arrest</h1>
+        <LocationOff off={locationOff} />
         {left !== null && (
           <div className="arrest-count" style={{ fontSize: 48 }}>
             {`${left} s`}
@@ -65,6 +67,7 @@ export default function HouseArrest({ code, view, released = false }: { code: st
       <h1 className="jail-title" style={{ fontSize: 22 }}>
         {`House arrest: stay within ${ARREST_RADIUS_M} m for ${clock(ARREST_MS)}.`}
       </h1>
+      <LocationOff off={locationOff} />
       <GameMap
         arena={view.arena}
         dots={view.dots}

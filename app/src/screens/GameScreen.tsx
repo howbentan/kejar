@@ -122,10 +122,10 @@ export default function GameScreen({ code }: { code: string }) {
   // Runners and chasers: their screen, with the Help and SOS icon in the same corner on every one.
   let screen: ReactNode
   if (current.me.role === 'runner' && current.me.disqualified_at) screen = <LuarGarisan view={current} />
-  else if (current.phase === 'hiding') screen = <Hide code={code} view={current} />
+  else if (current.phase === 'hiding') screen = <Hide code={code} view={current} locationOff={locationOff} />
   else if (current.me.role === 'runner' && (current.me.jailed || showingFreed || reelHold)) screen = <Jail code={code} view={current} />
-  else if (current.me.role === 'chaser') screen = <ChaserChase code={code} view={current} refresh={refresh} />
-  else if (current.arrest || released) screen = <HouseArrest code={code} view={current} released={!current.arrest} />
+  else if (current.me.role === 'chaser') screen = <ChaserChase code={code} view={current} refresh={refresh} locationOff={locationOff} />
+  else if (current.arrest || released) screen = <HouseArrest code={code} view={current} released={!current.arrest} locationOff={locationOff} />
   else screen = <RunnerChase code={code} view={current} locationOff={locationOff} />
   return (
     <>

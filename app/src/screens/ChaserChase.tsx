@@ -10,6 +10,7 @@ import { dipFor } from '../game/LuckyDip'
 import PowerUpHand, { claimMessage, slipMessage, type SlipClaimResult, type ClaimResult } from '../game/PowerUpHand'
 import { clock, useServerNow } from '../game/time'
 import { useWakeLock } from '../game/useWakeLock'
+import LocationOff from './LocationOff'
 
 const REJECTIONS: Record<string, string> = {
   'too-far': 'Too far. Get within 50 m.',
@@ -48,7 +49,7 @@ function pingChip(view: View, now: number): string | null {
   return next ?? (last && `Last ping ${last.slice(5)}`)
 }
 
-export default function ChaserChase({ code, view, refresh }: { code: string; view: View; refresh: () => void }) {
+export default function ChaserChase({ code, view, refresh, locationOff = false }: { code: string; view: View; refresh: () => void; locationOff?: boolean }) {
   const now = useServerNow(view.now)
   useWakeLock(view.phase === 'hiding' || view.phase === 'chasing')
   const chip = pingChip(view, now)
@@ -95,11 +96,14 @@ export default function ChaserChase({ code, view, refresh }: { code: string; vie
         ]
       }
       overlay={
-        view.me.disqualified_at ? (
-          <div role="alert" className="chase-warning">
-            <p style={{ fontWeight: 700 }}>Luar Garisan: your catches don't count this round, boss.</p>
-          </div>
-        ) : undefined
+        <>
+          {view.me.disqualified_at && (
+            <div role="alert" className="chase-warning">
+              <p style={{ fontWeight: 700 }}>Luar Garisan: your catches don't count this round, boss.</p>
+            </div>
+          )}
+          <LocationOff off={locationOff} chaser />
+        </>
       }
       slot={<PowerUpHand code={code} view={view} />}
       scanLabel="Scan"
