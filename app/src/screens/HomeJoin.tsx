@@ -42,12 +42,13 @@ export default function HomeJoin({ onBack }: { onBack: () => void }) {
           id="code"
           className="input mono"
           style={{ letterSpacing: '0.3em', textTransform: 'uppercase', textAlign: 'center' }}
-          maxLength={6}
           placeholder="ABC234"
           enterKeyHint="go"
           autoCapitalize="characters"
           value={code}
-          onChange={(e) => setCode(e.target.value.trim())}
+          // No maxLength: a phone cuts at it before this runs, so a pasted " ABC234" became " ABC23". Spaces, dashes or a
+          // whole join link are cleaned here instead, and anything past 6 characters is dropped.
+          onChange={(e) => setCode(joinCodeFrom(e.target.value) ?? e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 6))}
         />
         <button type="submit" className="btn" disabled={!valid}>
           join

@@ -230,6 +230,19 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'join' })).toBeDisabled()
   })
 
+  it.each([' ABC234 ', 'abc 234', 'ABC-234', 'https://x.app/join/abc234'])('a pasted %j still joins as ABC234', (pasted) => {
+    openJoin()
+    const box = screen.getByLabelText(/game code/i)
+    fireEvent.change(box, { target: { value: pasted } })
+    fireEvent.click(screen.getByRole('button', { name: 'join' }))
+    expect(assign).toHaveBeenCalledWith('/join/ABC234')
+  })
+
+  it('the box has no 6-character cap: a phone cuts a pasted " ABC234" to " ABC23" before any trimming', () => {
+    openJoin()
+    expect(screen.getByLabelText(/game code/i)).not.toHaveAttribute('maxlength')
+  })
+
   it('still joins from the join button', () => {
     openJoin()
     fireEvent.change(screen.getByLabelText(/game code/i), { target: { value: 'ABC234' } })
