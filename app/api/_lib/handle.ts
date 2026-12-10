@@ -11,7 +11,7 @@ export interface HandleResult {
   json: unknown
 }
 
-const TOO_MANY: HandleResult = { status: 429, json: { error: 'Too many requests. Wait a moment and try again.' } }
+const TOO_MANY: HandleResult = { status: 429, json: { error: 'Too many taps. Wait a moment.' } }
 
 /**
  * IPs past their wrong guesses, until when (this server instance only). Checked before any action runs, so a stream of

@@ -300,7 +300,7 @@ export default function PenjaraReel({
       {phase === 'landed' && result === 'free' && (
         <div role="status" className="reel-out free">
           <p className="reel-k">YOU'RE FREE</p>
-          <p>Keluar penjara! Walk away from Penjara and hide. This uses your one escape.</p>
+          <p>Keluar penjara! Walk away and hide. That was your one escape.</p>
         </div>
       )}
       <ErrorText>{error}</ErrorText>

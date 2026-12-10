@@ -532,7 +532,7 @@ describe('feed wording', () => {
     for (const cause of ['removed', 'luar-garisan']) {
       expect(feedOf([event('final-whistle', T0 + 16 * MIN, { data: { cause } })])).toEqual(['No Dikejar left free! Results in 60 s.'])
     }
-    expect(feedOf([event('kejar-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['A marshal undid a kejar. Hafiz is back in.'])
+    expect(feedOf([event('kejar-undone', T0 + 16 * MIN, { target_id: 'r2' })])).toEqual(['Catch undone. Hafiz is back in.'])
   })
   it("a marshal's roster offers Undo kejar on a runner still held by their latest catch, during the chase only", () => {
     const caught = { ...hafiz, jailed: true, caught_by: 'c1', caught_at: iso(T0 + 12 * MIN) }

@@ -7,6 +7,8 @@ import { loadSession } from './session'
 import { clockOffset, type ClockSample } from './time'
 
 export type LocationMode = 'always' | 'when-open' | 'never'
+/** Why the phone has no position: the player refused it, or the phone can't find itself (no GPS signal, too slow). */
+export type LocationTrouble = false | 'blocked' | 'no-signal'
 
 const POLL_MS = 3_000
 /** A poll that hasn't answered in this long is given up, so the next one can go. */
@@ -26,7 +28,7 @@ export function useGameState(
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState<string | null>(null)
   // True while the phone refuses or fails to give a position: with auto-jail, that means missed check-ins.
-  const [locationOff, setLocationOff] = useState(false)
+  const [locationOff, setLocationOff] = useState<LocationTrouble>(false)
   const [noSignal, setNoSignal] = useState(false)
   // When a poll last got through (or the screen opened): no signal is judged from here.
   const lastOk = useRef(Date.now())
@@ -151,9 +153,10 @@ export function useGameState(
           failed = false
           send(p)
         },
-        () => {
+        (e) => {
           failed = true
-          setLocationOff(true)
+          // 1 is PERMISSION_DENIED; 2 (unavailable) and 3 (timeout) mean the phone couldn't find itself.
+          setLocationOff(e.code === 1 ? 'blocked' : 'no-signal')
         },
         { enableHighAccuracy: true, maximumAge: 5_000 },
       )

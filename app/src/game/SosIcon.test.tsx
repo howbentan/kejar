@@ -123,7 +123,7 @@ describe('SosIcon', () => {
   it('says so when no marshal has alerts on', async () => {
     call.mockImplementation(async () => ({ ok: true, notified: 0, sosId: 'e9' }))
     await sent()
-    expect(screen.getByText(/SOS saved, but no marshal has alerts on\. Find a marshal or call for help\./)).toBeInTheDocument()
+    expect(screen.getByText(/No marshal has alerts on\. Find one, or call for help\./)).toBeInTheDocument()
     expect(screen.queryByText(/Marshals alerted\./)).toBeNull()
   })
 

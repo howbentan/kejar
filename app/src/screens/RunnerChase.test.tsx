@@ -177,7 +177,7 @@ describe('RunnerChase', () => {
     call.mockResolvedValue({ ok: false, reason: 'too-far' })
     render(<RunnerChase code="ABC234" view={testView()} />)
     await scan('KEJAR:STATION:2')
-    expect(screen.getByText('Get closer. You need to be within 30 m of Station 2.')).toBeInTheDocument()
+    expect(screen.getByText('Get within 30 m of Station 2.')).toBeInTheDocument()
     expect(screen.queryByText(/CLAIMED/)).toBeNull()
   })
 

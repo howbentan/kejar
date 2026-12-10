@@ -25,7 +25,7 @@ export class CrashGuard extends Component<Props, { broke: boolean }> {
     return (
       <Screen centred>
         <h1>This screen broke</h1>
-        <p>You're still in the game. Reload to get back to it.</p>
+        <p>You're still in the game. Reload.</p>
         <button type="button" className="btn" onClick={reload}>
           Reload
         </button>

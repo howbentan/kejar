@@ -1,3 +1,4 @@
+import type { LocationTrouble } from '../game/useGameState'
 import { checkinPanel, nearPanel, outPanel, wokiPanel } from '../game/statePanels'
 import WokiPanel from '../game/woki/WokiPanel'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -97,7 +98,7 @@ function useOpenedByPush(): boolean {
   return flag
 }
 
-export default function RunnerChase({ code, view, locationOff = false }: { code: string; view: View; locationOff?: boolean }) {
+export default function RunnerChase({ code, view, locationOff = false }: { code: string; view: View; locationOff?: LocationTrouble | true }) {
   const [hide, setHide] = useState({ alerts: false })
   const now = useServerNow(view.now)
   const opened = useOpenedByPush()

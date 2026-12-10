@@ -465,7 +465,7 @@ async function revealEndgame(ctx: Ctx, game: Game): Promise<void> {
       : wanted
         ? `Endgame: Hang Hebat! ${wanted.tag_id !== null ? `#${tag2(wanted.tag_id)} ` : ''}${wanted.name} is wanted.`
         : kind === 'banjir'
-          ? 'Endgame: Banjir kilat! The water rises at 8, 6, 4 and 2 min left. Caught in it for 30 s: Penjara.'
+          ? 'Banjir kilat! Water rises at 8, 6, 4 and 2 min left.'
           : 'Endgame: Bomba!'
   try {
     await pushTo(ctx, await store.players(game.id), { type: 'notice', code: game.code, title: 'kejar.', body })
@@ -782,7 +782,7 @@ async function finish(ctx: Ctx, game: Game) {
 
 /** Super Ring's messages to the runner (new power-ups §6.2). */
 const ARREST_STARTED = 'Super Ring! House arrest: stay within 26 m for 2:36.'
-const ARREST_OPEN = 'Super Ring! Open Kejar within 60 s to start house arrest.'
+const ARREST_OPEN = 'Super Ring! Open Kejar in 60 s.'
 const ARREST_FREE = 'Free! Super Ring is spent.'
 const BAIL_REVOKED = 'Bail revoked. To Penjara.'
 
@@ -910,7 +910,7 @@ async function settleArrests(ctx: Ctx, game: Game): Promise<boolean> {
 }
 
 /** Mak Kau Hijau's push (new power-ups §6.3). */
-const HIJAU_PUSH = 'Mak kau hijau! Tap the green in 20 s or go to Penjara.'
+const HIJAU_PUSH = 'Mak kau hijau! Tap green in 20 s.'
 
 /**
  * Moves an unsettled Mak Kau Hijau along (the caller skips paused games). From `startsAt`, the first call sends
@@ -1060,7 +1060,7 @@ const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 /** Refuses a name someone in the game already has (one name per game: two alike can't be told apart in the lobby). */
 async function requireFreeName(ctx: Ctx, gameId: string, name: string) {
   const taken = (await ctx.store.players(gameId)).find((p) => nameKey(p.name) === nameKey(name))
-  if (taken) throw new ActionError(409, `Someone here is already called ${taken.name}. Pick another name.`)
+  if (taken) throw new ActionError(409, `${taken.name} is taken. Pick another name.`)
 }
 
 /**
@@ -1071,7 +1071,7 @@ async function keepFirstOfName(ctx: Ctx, gameId: string, me: Player) {
   const first = (await ctx.store.players(gameId)).find((p) => nameKey(p.name) === nameKey(me.name))
   if (first && first.id !== me.id) {
     await ctx.store.removePlayer(me.id)
-    throw new ActionError(409, `Someone here is already called ${first.name}. Pick another name.`)
+    throw new ActionError(409, `${first.name} is taken. Pick another name.`)
   }
 }
 
@@ -1082,7 +1082,7 @@ const join: Action = async (ctx, body) => {
     if (existing) return { token: str(body.token), playerId: existing.id }
   }
   // A newcomer after the start can only come in through a rejoin link from a marshal.
-  if (phaseAt(game, ctx.now).phase !== 'lobby') throw new ActionError(409, 'The game has started. Ask the organiser for a rejoin link.')
+  if (phaseAt(game, ctx.now).phase !== 'lobby') throw new ActionError(409, 'Game started. Ask for a rejoin link.')
   if (body.accepted !== true) throw new ActionError(400, 'Accept the code of conduct and waiver to join')
   if ((await ctx.store.players(game.id)).length >= MAX_PLAYERS_PER_GAME) throw new ActionError(409, 'This game is full')
   const name = str(body.name).trim()
@@ -1477,7 +1477,7 @@ function openWindowAlert(windows: { alertAt: number; revealAt: number }[], now: 
   return open.length ? Math.max(...open) : undefined
 }
 
-const FLOOD_WARN = "Banjir! You're in the water. Get to dry land in 30 s or it's Penjara."
+const FLOOD_WARN = "Banjir! Get to dry land in 30 s."
 
 /**
  * Banjir Kilat (design 2026-11-16): a usable fix from a free runner in the water starts their 30 s; one back on dry
@@ -1511,11 +1511,11 @@ async function floodFix(ctx: Ctx, game: Game, me: Player, fix: { lat: number; ln
 const LUAR_GARISAN_COPY = {
   runner: {
     warn: LUAR_GARISAN_WARN,
-    out: 'Luar Garisan lah! You left the play area, so no winning this round. You can still play along.',
+    out: 'Luar Garisan lah! You left the area. No win this round.',
   },
   chaser: {
     warn: LUAR_GARISAN_WARN,
-    out: "Luar Garisan lah! You left the play area, so no winning this round, and your catches don't count.",
+    out: "Luar Garisan lah! You left the area. Your catches don't count.",
   },
 }
 
@@ -1938,7 +1938,7 @@ const crewStatus: Action = async (ctx, body) => {
 
 const redeemMarshalInvite: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
-  if (phaseAt(game, ctx.now).phase !== 'lobby') throw new ActionError(410, 'That invite link is no longer usable. The game already started.')
+  if (phaseAt(game, ctx.now).phase !== 'lobby') throw new ActionError(410, 'Game started. That link no longer works.')
   const inviteToken = str(body.inviteToken)
   if (!inviteToken) throw new ActionError(400, 'Missing invite token')
   const name = str(body.name).trim()
@@ -1947,7 +1947,7 @@ const redeemMarshalInvite: Action = async (ctx, body) => {
   // the marshal's own phone. Checked before the invite is claimed.
   if (body.token) {
     const existing = await ctx.store.playerByToken(game.id, hashToken(str(body.token)))
-    if (existing && !existing.removed_at) throw new ActionError(409, 'This phone is already in this game. Open the marshal link on another phone.')
+    if (existing && !existing.removed_at) throw new ActionError(409, 'This phone is already in the game. Use another phone.')
   }
   // Before the invite is claimed, so a taken name doesn't use up the link.
   await requireFreeName(ctx, game.id, name)
@@ -1992,7 +1992,7 @@ const createPhoneMove: Action = async (ctx, body) => {
   if (phaseAt(game, ctx.now).phase === 'ended') throw new ActionError(409, 'The game has ended')
   const target = (await ctx.store.players(game.id)).find((p) => p.id === str(body.playerId))
   if (!target || target.removed_at || (target.role !== 'runner' && target.role !== 'chaser')) {
-    throw new ActionError(400, 'Pick a Dikejar or a Kejar who is still in the game')
+    throw new ActionError(400, 'Pick a player still in the game')
   }
   const inviteToken = newToken()
   await ctx.store.createPhoneMove({
@@ -2604,7 +2604,7 @@ const report: Action = async (ctx, body) => {
   // One report every 30 s per player, so nobody can flood the marshals' phones (SOS has its own 30 s guard).
   const recent = (await ctx.store.events(game.id)).some((e) => e.type === 'report' && e.actor_id === me.id && ctx.now - Date.parse(e.at) < REPORT_GAP_MS)
   // The check above misses reports landing at the same moment; the cooldown is one atomic step (run 2, lead 7).
-  if (recent || !(await cooldownFree(ctx, `report:${me.id}`, REPORT_GAP_MS))) throw new ActionError(429, 'You just sent a report. Try again in a moment.')
+  if (recent || !(await cooldownFree(ctx, `report:${me.id}`, REPORT_GAP_MS))) throw new ActionError(429, 'You just reported. Wait a moment.')
   await recordScanLocation(ctx, game, me, body)
   const where = coordsOf(body)
   const data = { name: who(me), targetName: who(target), reason, note, lat: where?.lat ?? null, lng: where?.lng ?? null }
@@ -2909,7 +2909,7 @@ const searchParks: Action = async (ctx, body) => {
   try {
     return await lookupParks(query, osmDeps(ctx))
   } catch {
-    throw new ActionError(502, 'Park search is down right now. Try again in a minute.')
+    throw new ActionError(502, 'Park search is down. Try again soon.')
   }
 }
 

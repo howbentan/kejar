@@ -365,7 +365,7 @@ describe('PowerUpHand', () => {
     render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'flare' }] })} />)
     fireEvent.click(screen.getByRole('button', { name: /mat rempit/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Use' }))
-    expect(await screen.findByText('Another Mat Rempit is already on its way. Ready again in 3:30.')).toBeInTheDocument()
+    expect(await screen.findByText('Mat Rempit already coming. Ready in 3:30.')).toBeInTheDocument()
   })
 
   it('explains a refused Mat Rempit', async () => {
@@ -385,7 +385,7 @@ describe('PowerUpHand', () => {
 
 describe('claimMessage', () => {
   it('names the station when the scan said which one', () => {
-    expect(claimMessage({ ok: false, reason: 'too-far' }, 3)).toBe('Get closer. You need to be within 30 m of Station 3.')
+    expect(claimMessage({ ok: false, reason: 'too-far' }, 3)).toBe('Get within 30 m of Station 3.')
     expect(claimMessage({ ok: false, reason: 'already-claimed' }, 3)).toBe("You've used Station 3 this game. Try another one.")
     expect(claimMessage({ ok: false, reason: 'locked', lockedForMs: 42_000 }, 3)).toBe('Station 3 is cooling down. Ready in 0:42.')
   })
@@ -395,7 +395,7 @@ describe('claimMessage', () => {
     expect(claimMessage({ ok: false, reason: 'already-claimed' })).toBe("You've used this station this game. Try another one.")
     expect(claimMessage({ ok: false, reason: 'locked', lockedForMs: 40_000 })).toBe('This station is cooling down. Ready in 0:40.')
     expect(claimMessage({ ok: false, reason: 'hand-full', busyKind: 'shield', busyRunning: false })).toBe(
-      'Your slot is full. Use your Durian first, then come back.',
+      'Slot full. Use your Durian first.',
     )
     expect(claimMessage({ ok: false, reason: 'hand-full', busyKind: 'shield', busyRunning: true })).toBe(
       "Your Durian is still working. Come back when it's done.",

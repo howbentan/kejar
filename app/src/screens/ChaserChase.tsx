@@ -1,3 +1,4 @@
+import type { LocationTrouble } from '../game/useGameState'
 import { frozenPanel, outPanel, pingPanel, snapshotPanel } from '../game/statePanels'
 import { useCallback, useEffect } from 'react'
 import type { CatchJudgement } from '../../shared/catch.js'
@@ -20,10 +21,10 @@ const REJECTIONS: Record<string, string> = {
   'not-chasing': 'You can only catch during the chase',
   'not-a-chaser': 'Only chasers can catch',
   'no-location': 'Turn on location to catch',
-  shielded: "Durian! You can't catch {name} again this game. Hand the tag back.",
+  shielded: "Durian! You can't catch {name} again. Hand the tag back.",
   'durian-locked': "Durian! You can't catch {name} again this game.",
   'durian-head-start': 'Durian! {name} gets a 15 s head start.',
-  ring: "Super Ring! You can't catch {name} again this game. Hand the tag back.",
+  ring: "Super Ring! You can't catch {name} again. Hand the tag back.",
   'ring-locked': "Super Ring! You can't catch {name} again this game.",
   arrest: "House arrest. Can't catch them right now.",
   paused: 'Game is paused',
@@ -49,7 +50,7 @@ function pingChip(view: View, now: number): string | null {
   return next ?? (last && `Last ping ${last.slice(5)}`)
 }
 
-export default function ChaserChase({ code, view, refresh, locationOff = false }: { code: string; view: View; refresh: () => void; locationOff?: boolean }) {
+export default function ChaserChase({ code, view, refresh, locationOff = false }: { code: string; view: View; refresh: () => void; locationOff?: LocationTrouble | true }) {
   const now = useServerNow(view.now)
   useWakeLock(view.phase === 'hiding' || view.phase === 'chasing')
   const chip = pingChip(view, now)

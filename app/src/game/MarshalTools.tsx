@@ -70,7 +70,7 @@ export function AlertsOnPhone({ code, view, refresh }: { code: string; view: Vie
   }
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <p className="muted">Players' SOS and reports buzz this phone, even when the page is closed.</p>
+      <p className="muted">SOS and reports buzz this phone, even when closed.</p>
       <button type="button" className="btn" onClick={turnOn}>
         Get SOS alerts on this phone
       </button>

@@ -47,7 +47,7 @@ export default function YourKit() {
   if (!organiser) {
     return (
       <Screen eyebrow="kejar. · your kit">
-        <p className="muted">You need an invite link from another organiser to see your kit on this phone.</p>
+        <p className="muted">Ask another organiser for an invite link to see your kit.</p>
       </Screen>
     )
   }

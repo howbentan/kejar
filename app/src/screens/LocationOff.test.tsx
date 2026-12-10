@@ -54,3 +54,20 @@ describe('location is off', () => {
     expect(screen.queryByText(/Location is off/)).toBeNull()
   })
 })
+
+// The phone says why it has no position. Only a refusal is fixed in settings; no signal is fixed by moving.
+describe('why location failed', () => {
+  it('blocked: points to the browser settings', () => {
+    render(<Hide code="ABC234" view={hiding('runner')} locationOff="blocked" />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Turn it on in your browser settings.')
+  })
+
+  it.each([
+    ['a Dikejar', hiding('runner')],
+    ['a Kejar', hiding('chaser')],
+  ])('no signal: %s is told to step into the open, not to change settings', (_who, view) => {
+    render(<Hide code="ABC234" view={view} locationOff="no-signal" />)
+    expect(screen.getByRole('alert')).toHaveTextContent("Can't find you. Step into the open.")
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/settings/)
+  })
+})

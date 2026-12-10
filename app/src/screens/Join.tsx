@@ -37,7 +37,7 @@ export default function Join({ code }: { code: string }) {
   if (hosting) {
     return (
       <Screen eyebrow={`kejar. · join game ${code}`}>
-        <p className="muted">{`This phone is running game ${code}, so it can't join as a player too. Join from another phone.`}</p>
+        <p className="muted">{`This phone runs game ${code}. Join from another phone.`}</p>
         <a className="btn" href={`/host/${code}`}>
           Back to the lobby
         </a>

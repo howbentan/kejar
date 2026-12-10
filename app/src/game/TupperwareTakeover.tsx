@@ -15,7 +15,7 @@ export const BUTTON_AT_MS = 3_850
 /** What each legendary does, said under its card. Dato Seri and Super Ring wait in the hand; the others work now. */
 const SUB: Record<LegendaryKind, string> = {
   dato: 'Use it at Penjara.',
-  ring: 'It waits in your slot. Next time you’d go to Penjara: house arrest instead.',
+  ring: 'It waits in your slot. Your next Penjara is house arrest.',
   hijau: 'Every free Dikejar has 20 s to tap green. Go.',
   bomoh: 'Every Dikejar shows up for Kejar at the next 2 pings.',
 }

@@ -5,7 +5,7 @@ export default function Removed() {
     <Screen eyebrow="kejar." centred>
       <div style={{ textAlign: 'center', marginTop: 48, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>A marshal removed you from this game</h1>
-        <p className="muted">Please leave the play area. Talk to a marshal if you think this is a mistake.</p>
+        <p className="muted">Please leave the play area. A mistake? Talk to a marshal.</p>
         <a className="btn btn-ghost" href="/">
           Home
         </a>

@@ -1,3 +1,4 @@
+import type { LocationTrouble } from '../game/useGameState'
 import type { View } from '../../shared/views.js'
 import AlertsCard from '../game/AlertsCard'
 import GameStart, { useGameStart } from '../game/GameStart'
@@ -12,7 +13,7 @@ import LocationOff from './LocationOff'
  * The hide phase. It opens with the game-start pop (GameStart), which flies up into the countdown: a comic panel
  * with the time till Kejar are released.
  */
-export default function Hide({ code, view, locationOff = false }: { code: string; view: View; locationOff?: boolean }) {
+export default function Hide({ code, view, locationOff = false }: { code: string; view: View; locationOff?: LocationTrouble | true }) {
   const now = useServerNow(view.now)
   const left = clock((view.endsAt ?? now) - now)
   const chaser = view.me.role === 'chaser'

@@ -158,7 +158,7 @@ describe('catchMessage', () => {
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'implausible' })).toBe("Can't confirm that one. Get closer and try again.")
   })
   it('explains a shielded catch, naming the runner', () => {
-    expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'shielded', name: 'Aina' })).toBe("Durian! You can't catch Aina again this game. Hand the tag back.")
+    expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'shielded', name: 'Aina' })).toBe("Durian! You can't catch Aina again. Hand the tag back.")
   })
   it('puts a name in the message as typed, even one with replacement patterns like $& in it', () => {
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'durian-locked', name: 'A$&B$1' })).toBe("Durian! You can't catch A$&B$1 again this game.")
@@ -174,7 +174,7 @@ describe('catchMessage', () => {
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'head-start' })).toBe('Just freed: 1 s head start.')
   })
   it('Super Ring: the catch that fires it, the lock after, and house arrest', () => {
-    expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'ring', name: 'Aina' })).toBe("Super Ring! You can't catch Aina again this game. Hand the tag back.")
+    expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'ring', name: 'Aina' })).toBe("Super Ring! You can't catch Aina again. Hand the tag back.")
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'ring-locked', name: 'Aina' })).toBe("Super Ring! You can't catch Aina again this game.")
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'arrest', name: 'Aina' })).toBe("House arrest. Can't catch them right now.")
   })

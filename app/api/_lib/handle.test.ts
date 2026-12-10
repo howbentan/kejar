@@ -101,7 +101,7 @@ describe('handle', () => {
       }
       expect(await handle({ action: 'state', code, token }, deps)).toEqual({
         status: 429,
-        json: { error: 'Too many requests. Wait a moment and try again.' },
+        json: { error: 'Too many taps. Wait a moment.' },
       })
     })
 
@@ -179,7 +179,7 @@ describe('handle', () => {
       }
       expect(await handle({ action: 'state', code: 'ZZZZZZ' }, deps)).toEqual({
         status: 429,
-        json: { error: 'Too many requests. Wait a moment and try again.' },
+        json: { error: 'Too many taps. Wait a moment.' },
       })
     })
 

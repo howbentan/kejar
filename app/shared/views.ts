@@ -1094,7 +1094,7 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
       // An undone house arrest names nobody: the feed never said who Super Ring saved.
       if (e.data.arrest === true) return 'A marshal undid a kejar.'
       // The runner's name only, never the tag number (fair-play §1.4).
-      return `A marshal undid a kejar. ${target?.name ?? 'A Dikejar'} is back in.`
+      return `Catch undone. ${target?.name ?? 'A Dikejar'} is back in.`
     case 'final-whistle':
       if (e.data.cause === 'bounty') return 'Hang Hebat caught! Results in 60 s.'
       // A removal or Luar Garisan put the last runner out without a catch; older events carry no cause (a catch).

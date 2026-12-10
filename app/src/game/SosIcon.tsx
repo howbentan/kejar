@@ -17,7 +17,7 @@ const TAP_MS = 250
 const SENT_MS = 20_000
 
 const HINT = 'HOLD 1 S · MARSHALS COME TO YOU'
-const NOBODY = 'SOS saved, but no marshal has alerts on. Find a marshal or call for help.'
+const NOBODY = 'No marshal has alerts on. Find one, or call for help.'
 const ALREADY = 'Marshals already have your SOS.'
 
 const SOS_REASONS = Object.keys(SOS_REASON_LABEL) as SosReason[]
@@ -180,7 +180,7 @@ export default function SosIcon({ code, view }: { code: string; view: View }) {
             {(stage === 'ask' || stage === 'sending') && (
               <>
                 <h3>Need help?</h3>
-                <p className="muted">Hurt, lost, or something unsafe? Hold the bar for 1 second and every marshal is alerted with where you are.</p>
+                <p className="muted">Hurt, lost or unsafe? Hold for 1 second. Marshals see where you are.</p>
                 <div className="sos-hint">{hint}</div>
                 <div className="sos-hold">
                   <button

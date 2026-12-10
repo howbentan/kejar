@@ -1,3 +1,4 @@
+import type { LocationTrouble } from '../game/useGameState'
 import { ARREST_MS, ARREST_RADIUS_M } from '../../shared/arrest.js'
 import type { View } from '../../shared/views.js'
 import GameMap from '../game/Map'
@@ -20,7 +21,7 @@ export const ARREST_PING_MS = 5_000
  * fresh fix (after an auto-jail or Mak Kau Hijau) it asks them to open Kejar, with the seconds left. `released` is
  * the moment after it ends free: `Free! Super Ring is spent.` (bail revoked goes to the normal Penjara screen).
  */
-export default function HouseArrest({ code, view, released = false, locationOff = false }: { code: string; view: View; released?: boolean; locationOff?: boolean }) {
+export default function HouseArrest({ code, view, released = false, locationOff = false }: { code: string; view: View; released?: boolean; locationOff?: LocationTrouble | true }) {
   const ticking = useServerNow(view.now)
   const now = view.paused ? view.now : ticking
   const arrest = released ? null : view.arrest

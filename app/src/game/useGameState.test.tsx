@@ -124,7 +124,11 @@ describe('useGameState', () => {
     await act(async () => {})
     expect(result.current.locationOff).toBe(false)
     act(() => onError({ code: 1, message: 'denied' }))
-    expect(result.current.locationOff).toBe(true)
+    expect(result.current.locationOff).toBe('blocked')
+    act(() => onError({ code: 2, message: 'unavailable' }))
+    expect(result.current.locationOff).toBe('no-signal')
+    act(() => onError({ code: 3, message: 'timeout' }))
+    expect(result.current.locationOff).toBe('no-signal')
     act(() => onFix({ coords: { latitude: 3, longitude: 101, accuracy: 8 } }))
     expect(result.current.locationOff).toBe(false)
   })
@@ -144,7 +148,7 @@ describe('useGameState', () => {
     const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'when-open' }))
     await act(async () => {})
     act(() => watches[0].bad({ code: 1, message: 'denied' }))
-    expect(result.current.locationOff).toBe(true)
+    expect(result.current.locationOff).toBe('blocked')
     // Off to the browser's settings and back.
     visibility = 'hidden'
     act(() => void document.dispatchEvent(new Event('visibilitychange')))
@@ -194,7 +198,7 @@ describe('useGameState', () => {
   })
 
   it('retries quietly on the next poll when a poll is limited (429)', async () => {
-    const limited = Object.assign(new Error('Too many requests. Wait a moment and try again.'), { status: 429 })
+    const limited = Object.assign(new Error('Too many taps. Wait a moment.'), { status: 429 })
     call.mockRejectedValueOnce(limited)
     const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
     await act(async () => {})

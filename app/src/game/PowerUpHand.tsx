@@ -56,10 +56,10 @@ const USE_REJECTIONS: Record<string, string> = {
 }
 
 /** A chaser claiming Bomoh: what it does, since there's no card or reveal for it. */
-export const BOMOH_FOUND = 'Pontianak found! Every Dikejar shows up for Kejar at the next 2 pings.'
+export const BOMOH_FOUND = 'Pontianak! Every Dikejar shows for the next 2 pings.'
 
 /** A runner claiming Super Ring: what it does, since it sits unused in the slot until it steps in. */
-export const RING_FOUND = "Super Ring! Next time you'd go to Penjara, it's house arrest instead."
+export const RING_FOUND = "Super Ring! Your next Penjara is house arrest."
 
 /** A chaser claiming Mak Kau Hijau: the runners are told separately. */
 export const HIJAU_FOUND = 'Mak kau hijau! Dikejar have 20 s.'
@@ -109,14 +109,14 @@ export function claimMessage(r: ClaimResult, station?: number | null): string {
   if (r.ok) return claimedLine(r.kind!, r.double)
   if (r.reason === 'frozen') return frozenLine(r.frozenForMs)
   if (station) {
-    if (r.reason === 'too-far') return `Get closer. You need to be within 30 m of Station ${station}.`
+    if (r.reason === 'too-far') return `Get within 30 m of Station ${station}.`
     if (r.reason === 'already-claimed') return `You've used Station ${station} this game. Try another one.`
     if (r.reason === 'locked') return `Station ${station} is cooling down. Ready in ${clock(r.lockedForMs ?? 0)}.`
   }
   if (r.reason === 'locked') return `This station is cooling down. Ready in ${clock(r.lockedForMs ?? 0)}.`
   if (r.reason === 'hand-full' && r.busyKind) {
     const name = INFO[r.busyKind].name
-    return r.busyRunning ? `Your ${name} is still working. Come back when it's done.` : `Your slot is full. Use your ${name} first, then come back.`
+    return r.busyRunning ? `Your ${name} is still working. Come back when it's done.` : `Slot full. Use your ${name} first.`
   }
   return CLAIM_REJECTIONS[r.reason] ?? 'Nothing claimed'
 }
@@ -183,7 +183,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
           : r.reason === 'flare-cooldown'
             ? `Mat Rempit is ready again in ${clock(r.readyInMs ?? 0)}.`
             : r.reason === 'flare-pending'
-              ? `Another Mat Rempit is already on its way. Ready again in ${clock(r.readyInMs ?? 0)}.`
+              ? `Mat Rempit already coming. Ready in ${clock(r.readyInMs ?? 0)}.`
             : r.reason === 'nothing-to-steal'
               ? `Nothing to steal. You keep your ${INFO[u.kind].name}.`
               : (USE_REJECTIONS[r.reason] ?? 'Not used'),

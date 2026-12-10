@@ -226,7 +226,7 @@ describe('one name per game (2026-12-10)', () => {
 
   it.each(['Aina', 'aina', '  AINA '])('a second %j is refused: two of the same name look alike in the lobby', async (name) => {
     const { code } = await lobby()
-    await rejects(run('join', { code, name, accepted: true }), 409, 'Someone here is already called Aina. Pick another name.')
+    await rejects(run('join', { code, name, accepted: true }), 409, 'Aina is taken. Pick another name.')
   })
 
   it('a name that only shares letters is fine', async () => {
@@ -237,7 +237,7 @@ describe('one name per game (2026-12-10)', () => {
   it("a marshal can't take a player's name either", async () => {
     const { code, organiserToken } = await lobby()
     const { inviteToken } = await run('createMarshalInvite', { code, organiserToken })
-    await rejects(run('redeemMarshalInvite', { code, inviteToken, name: 'aina' }), 409, 'Someone here is already called Aina. Pick another name.')
+    await rejects(run('redeemMarshalInvite', { code, inviteToken, name: 'aina' }), 409, 'Aina is taken. Pick another name.')
   })
 
   it("a removed player's name is free again", async () => {
@@ -525,7 +525,7 @@ describe('organiser controls', () => {
   it("a phone that already joined as a player can't also redeem a marshal link, and the link stays unused", async () => {
     const g = await readyGame()
     const { inviteToken } = await run('createMarshalInvite', { code: g.code, organiserToken: g.organiserToken })
-    await rejects(run('redeemMarshalInvite', { code: g.code, inviteToken, name: 'Aina', token: g.aina.token }), 409, 'already in this game')
+    await rejects(run('redeemMarshalInvite', { code: g.code, inviteToken, name: 'Aina', token: g.aina.token }), 409, 'already in the game')
     const siti = await run('redeemMarshalInvite', { code: g.code, inviteToken, name: 'Siti' })
     expect(siti.playerId).toBeTruthy()
   })
@@ -3516,10 +3516,10 @@ describe('removing a player', () => {
 })
 
 describe('Luar Garisan', () => {
-  const RUNNER_WARN = "Eh, you're outside the play area! Balik within 30 seconds or you're out."
-  const CHASER_WARN = "Eh, you're outside the play area! Balik within 30 seconds or you're out."
-  const RUNNER_OUT = 'Luar Garisan lah! You left the play area, so no winning this round. You can still play along.'
-  const CHASER_OUT = "Luar Garisan lah! You left the play area, so no winning this round, and your catches don't count."
+  const RUNNER_WARN = "Eh, you're outside! Balik in 30 s or you're out."
+  const CHASER_WARN = "Eh, you're outside! Balik in 30 s or you're out."
+  const RUNNER_OUT = 'Luar Garisan lah! You left the area. No win this round.'
+  const CHASER_OUT = "Luar Garisan lah! You left the area. Your catches don't count."
   const evs = async (gameId: string, type: string) => (await store.events(gameId)).filter((e) => e.type === type)
   const notices = (name: string) => pushes.filter((p) => p.endpoint === `https://fcm.googleapis.com/fcm/send/${name}` && (p.payload as any).type === 'notice')
   const player = async (gameId: string, id: string) => (await store.players(gameId)).find((p) => p.id === id)!
@@ -4934,7 +4934,7 @@ describe('Undo kejar and the final whistle (fair-play §1.4)', () => {
     const v = await poll(g, T0 + 8 * MIN + 61 * S)
     expect(v.phase).toBe('chasing')
     expect((await gameRow(g)).ended_at).toBeNull()
-    expect(v.feed[0].text).toBe('A marshal undid a kejar. Hafiz is back in.')
+    expect(v.feed[0].text).toBe('Catch undone. Hafiz is back in.')
     await catchAt(g, 'hafiz', T0 + 9.5 * MIN)
     expect(await countOf(g, 'final-whistle')).toBe(2)
     expect((await poll(g, T0 + 9.5 * MIN + 61 * S)).phase).toBe('ended')
@@ -5969,7 +5969,7 @@ describe('Super Ring: house arrest instead of Penjara (Plan E2 task 4)', () => {
       expect(await evs(g, 'auto-jailed')).toHaveLength(0)
       expect(await evs(g, 'ring-locked')).toHaveLength(0)
       expect(await evs(g, 'arrested')).toHaveLength(1)
-      expect(notices('Aina')).toEqual(['Super Ring! Open Kejar within 60 s to start house arrest.'])
+      expect(notices('Aina')).toEqual(['Super Ring! Open Kejar in 60 s.'])
       expect((await poll(g, fired + S, g.aina.token)).arrest).toEqual({ endsAt: null, center: null, openBy: fired + 60 * S })
       // A rough fix doesn't start it; a usable one does, right there.
       now = fired + 20 * S
@@ -6240,7 +6240,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
   const S = 1000
   const STASH = { lat: CENTER.lat + 100 / 111_195, lng: CENTER.lng }
   const atStash = { ...STASH, accuracy_m: 8 }
-  const PUSH_BODY = 'Mak kau hijau! Tap the green in 20 s or go to Penjara.'
+  const PUSH_BODY = 'Mak kau hijau! Tap green in 20 s.'
   type G = Awaited<ReturnType<typeof chasing>>
 
   /**
@@ -6427,7 +6427,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
     const aina = await row(g, g.aina.playerId)
     expect(aina.jailed).toBe(false)
     expect(aina.arrest).toMatchObject({ route: 'hijau', by: null, center: null, startedAt: null })
-    expect(pushes.filter((p) => p.endpoint === 'https://fcm.googleapis.com/fcm/send/Aina').map((p) => (p.payload as any).body)).toEqual(['Super Ring! Open Kejar within 60 s to start house arrest.'])
+    expect(pushes.filter((p) => p.endpoint === 'https://fcm.googleapis.com/fcm/send/Aina').map((p) => (p.payload as any).body)).toEqual(['Super Ring! Open Kejar in 60 s.'])
     expect((await row(g, g.hafiz.playerId)).jailed).toBe(true)
     expect((await evs(g, 'auto-jailed')).map((e) => e.target_id)).toEqual([g.hafiz.playerId])
     expect((await evs(g, 'hijau-done')).map((e) => e.data)).toEqual([{ void: false, jailed: 1 }])
@@ -7887,7 +7887,7 @@ describe('security follow-ups (2026-11-30)', () => {
     const base = { code: g.code, token: g.hafiz.token, targetId: g.ben.playerId, reason: 'unsafe' }
     expect(await run('report', base)).toMatchObject({ ok: true, notified: 1 })
     pushes = []
-    await rejects(run('report', base), 429, 'just sent a report')
+    await rejects(run('report', base), 429, 'just reported')
     expect(pushes).toEqual([])
     now += 31_000
     expect(await run('report', base)).toMatchObject({ ok: true })
@@ -8207,7 +8207,7 @@ describe('after the start', () => {
   it('a new player is told to ask for a rejoin link; the organiser is told the game started', async () => {
     const g = await readyGame()
     await run('start', { code: g.code, organiserToken: g.organiserToken })
-    await rejects(run('join', { code: g.code, name: 'Late', accepted: true }), 409, 'The game has started. Ask the organiser for a rejoin link.')
+    await rejects(run('join', { code: g.code, name: 'Late', accepted: true }), 409, 'Game started. Ask for a rejoin link.')
     await rejects(run('setRoles', { code: g.code, organiserToken: g.organiserToken, roles: {} }), 409, 'Game already started')
   })
 })

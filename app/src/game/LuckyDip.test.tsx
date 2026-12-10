@@ -149,7 +149,7 @@ describe('Legendary claims and their lines', () => {
   })
 
   it('the private claim lines for Super Ring and Mak Kau Hijau', () => {
-    expect(stashMessage({ ok: true, kind: 'ring' })).toBe("Super Ring! Next time you'd go to Penjara, it's house arrest instead.")
+    expect(stashMessage({ ok: true, kind: 'ring' })).toBe("Super Ring! Your next Penjara is house arrest.")
     expect(stashMessage({ ok: true, kind: 'hijau' })).toBe('Mak kau hijau! Dikejar have 20 s.')
   })
 })

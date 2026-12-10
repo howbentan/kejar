@@ -17,7 +17,7 @@ describe('Bomoh becomes Pontianak (design 2026-12-01)', () => {
   it('is named Pontianak wherever players see it', () => {
     expect(EXTRA_NAME.bomoh).toBe('Pontianak')
     expect(LEGENDARY_NAME.bomoh).toBe('Pontianak')
-    expect(BOMOH_FOUND).toBe('Pontianak found! Every Dikejar shows up for Kejar at the next 2 pings.')
+    expect(BOMOH_FOUND).toBe('Pontianak! Every Dikejar shows for the next 2 pings.')
     render(<PowerCard kind="bomoh" />)
     expect(screen.getAllByText('Pontianak').length).toBeGreaterThan(0)
   })

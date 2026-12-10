@@ -47,7 +47,7 @@ export default function MarshalRedeem({ code, token }: { code: string; token: st
       <h1 style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.04em' }}>You&apos;re marshal for this game</h1>
       {joined ? (
         <>
-          <p className="muted">{`This phone has already joined game ${code}. Open the marshal link on another phone, so each phone has one role.`}</p>
+          <p className="muted">{`This phone is already in game ${code}. Use another phone.`}</p>
           <a className="btn" href={`/g/${code}`}>
             Back to the game
           </a>

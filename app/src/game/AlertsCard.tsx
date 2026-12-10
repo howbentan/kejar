@@ -50,7 +50,7 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
         </>
       )}
       {support === 'denied' && <p className="muted">Notifications are blocked. Allow them in your phone settings.</p>}
-      {support === 'unsupported' && <p className="muted">This browser can’t get alerts. Keep the page open at check-ins.</p>}
+      {support === 'unsupported' && <p className="muted">No alerts on this browser. Keep the page open.</p>}
       {support === 'ok' && (
         <button className="btn" style={{ marginTop: 10 }} onClick={turnOn}>
           Turn on

@@ -17,7 +17,7 @@ describe('LuarGarisan', () => {
   it('says what happened, and that they can play along', () => {
     render(<LuarGarisan view={out()} />)
     expect(screen.getByRole('heading', { name: /Luar Garisan/ })).toBeInTheDocument()
-    expect(screen.getByText('Alamak, you left the play area. No winning this round, but you can still play along.')).toBeInTheDocument()
+    expect(screen.getByText('Alamak, you left the area. No win this round, but play on.')).toBeInTheDocument()
   })
 
   it('shows the spectator map', () => {

@@ -95,7 +95,7 @@ describe('PenjaraReel', () => {
     reel()
     await pull()
     expect(screen.getByText("YOU'RE FREE")).toBeInTheDocument()
-    expect(screen.getByText('Keluar penjara! Walk away from Penjara and hide. This uses your one escape.')).toBeInTheDocument()
+    expect(screen.getByText('Keluar penjara! Walk away and hide. That was your one escape.')).toBeInTheDocument()
     expect(audio.made).toEqual([])
   })
 

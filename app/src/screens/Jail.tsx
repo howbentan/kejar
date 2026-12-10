@@ -135,7 +135,7 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
             )}
           </h1>
           <p className="muted">
-            {outForGood ? "You were already freed once, so a rescue can't free you. Watch the chase from here." : lineFor(view.me.id, copy.lines)}
+            {outForGood ? "You've used your one escape. Watch from here." : lineFor(view.me.id, copy.lines)}
           </p>
         </>
       )}

@@ -13,7 +13,7 @@ export default function LuarGarisan({ view }: { view: View }) {
       <h1 className="jail-title">
         Luar Garisan<span style={{ color: 'var(--volt)' }}>.</span>
       </h1>
-      <p className="muted">Alamak, you left the play area. No winning this round, but you can still play along.</p>
+      <p className="muted">Alamak, you left the area. No win this round, but play on.</p>
       <GameMap arena={view.arena} dots={view.dots} height={240} />
       <p className="eyebrow" style={{ textAlign: 'center' }}>
         {`Spectator view · ${view.settings.spectatorDelayMin} min delayed`}
