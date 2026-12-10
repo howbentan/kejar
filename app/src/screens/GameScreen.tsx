@@ -35,7 +35,7 @@ export function locationMode(view: View | null): LocationMode {
 }
 
 /**
- * How long the Penjara screen stays up after Settle frees this player, so the ticket's SETTLE stamp (design doc
+ * How long the Penjara screen stays up after Settle frees this player, so "Free to go." (once the ticket's SETTLE stamp, design doc
  * §6) actually gets seen, instead of the next 3s poll yanking `jailed: false` straight to RunnerChase.
  */
 const FREED_MOMENT_MS = 2_500

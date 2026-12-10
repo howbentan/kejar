@@ -7,6 +7,8 @@ import { WaitingLine } from './Runner'
 
 /** Within this distance the runner has reached Penjara, and the spectator view takes over (motion design §5). */
 export const ARRIVED_M = 30
+/** The walk map's height: the biggest thing on the Penjara screen. */
+const WALK_MAP_PX = 380
 /** No fix by now: point at the pin instead of waiting. */
 const NO_FIX_MS = 10_000
 
@@ -77,21 +79,24 @@ export function WalkGuide({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [metres])
 
+  const distance = metres !== null && !lost ? <p className="walk-distance">{`${Math.round(metres / 10) * 10} M · WALK, DON'T RUN`}</p> : null
   return (
     <div className="walk-guide">
-      {arena && here && !lost && (
-        <GameMap
-          arena={arena}
-          dots={here ? [{ id: 'me', kind: 'me', lat: here.lat, lng: here.lng, at: new Date().toISOString(), revealedBy: null }] : []}
-          route={here ? { from: here, to: jail } : null}
-          height={220}
-          flood={flood}
-        />
-      )}
-      {metres !== null && !lost ? (
-        <p className="walk-distance">{`${Math.round(metres / 10) * 10} M · WALK, DON'T RUN`}</p>
+      {arena && here && !lost ? (
+        // The centre of the Penjara screen (owner, 2026-12-10): big, framed on you and Penjara, the path between, the distance on top.
+        <div className="walk-map">
+          <GameMap
+            arena={arena}
+            dots={[{ id: 'me', kind: 'me', lat: here.lat, lng: here.lng, at: new Date().toISOString(), revealedBy: null }]}
+            route={{ from: here, to: jail }}
+            fit={[here, jail]}
+            height={WALK_MAP_PX}
+            flood={flood}
+          />
+          {distance}
+        </div>
       ) : (
-        lost ? <p className="muted">Walk to the PENJARA pin on the map.</p> : <WaitingLine>Finding you</WaitingLine>
+        distance ?? (lost ? <p className="muted">Walk to the PENJARA pin on the map.</p> : <WaitingLine>Finding you</WaitingLine>)
       )}
     </div>
   )

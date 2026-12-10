@@ -13,7 +13,7 @@
 
 :root {
   --volt: #C6FF3D;
-  /* The LEPAS stamp's ink (Penjara toll ticket, `docs/superpowers/specs/2026-11-03-kejar-penjara-toll-ticket-design.md`). */
+  /* A stamp's red ink. */
   --ink: #B6291E;
   /* Dato Seri's legendary yellow (jail design §4a): the only colour besides lime, never on any other card. */
   --legendary-1: #FFF27A;
@@ -262,6 +262,10 @@ select.input option { background: #141614; color: var(--white); }
 .checkin-row span.ok { color: var(--volt); }
 .walk-guide { display: flex; flex-direction: column; gap: 8px; }
 .walk-distance { font: 600 12px var(--mono); letter-spacing: 0.12em; color: var(--volt); text-align: center; }
+/* The walk map, the Penjara screen's centre: the distance sits on the map, top middle, clear of its buttons. */
+.walk-map { position: relative; border-radius: 14px; overflow: hidden; }
+.walk-map .walk-distance { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; padding: 7px 12px; border-radius: 999px; background: rgba(10, 10, 11, 0.85); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.jail-free { margin: 0; font-weight: 800; font-size: 22px; color: var(--volt); }
 .viewfinder { position: absolute; inset: 14%; border: 2px solid var(--volt); border-radius: 12px; overflow: hidden; pointer-events: none; }
 .vf-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--volt); box-shadow: 0 0 10px var(--volt); animation: vf-sweep 1.8s ease-in-out infinite alternate; }
 @keyframes vf-sweep { from { top: 4%; } to { top: 94%; } }
@@ -671,39 +675,6 @@ body:has(.notif-bell) .sos-icon { right: 56px; }
 .legendary-line { margin: 0; max-width: 300px; font: 500 14px var(--font); color: var(--legendary-1); }
 
 /* The chasers' frozen snapshot shows on runners' maps; a chaser just sees that it happened. */
-
-/* The Penjara toll/parking entry ticket (`docs/superpowers/specs/2026-11-03-kejar-penjara-toll-ticket-design.md`).
-   A short, wide white card on the Black background -- deliberately not the usual dark card look, since a
-   printed ticket is paper. */
-.toll-ticket {
-  position: relative; background: var(--white); color: var(--black); border-radius: 10px;
-  padding: 16px 16px 16px 26px; box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45); overflow: hidden;
-}
-.toll-ticket-strip {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 16px; opacity: 0.18;
-  background: repeating-linear-gradient(135deg, var(--black) 0 2px, transparent 2px 6px);
-}
-.toll-ticket-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.toll-ticket-brand { margin: 0; font-weight: 800; font-size: 13px; letter-spacing: -0.01em; }
-.toll-ticket-kind, .toll-ticket-label { margin: 1px 0 0; font-size: 9px; letter-spacing: 0.08em; color: rgba(10, 10, 11, 0.5); }
-.toll-ticket-gate { margin: 0; font-size: 14px; font-weight: 800; }
-.toll-ticket-number { margin: 12px 0 2px; font-size: 32px; font-weight: 900; letter-spacing: -0.01em; line-height: 1; }
-.toll-ticket-fields { display: flex; gap: 22px; margin-top: 12px; }
-.toll-ticket-value { margin: 0; font-size: 13px; font-weight: 700; }
-.toll-ticket-status { margin-top: 12px; display: flex; flex-direction: column; align-items: flex-start; }
-.toll-ticket-status-value { margin: 0; font-size: 13px; font-weight: 800; }
-.toll-ticket-footer { margin: 12px 0 0; font-size: 9px; letter-spacing: 0.04em; color: rgba(10, 10, 11, 0.5); text-align: center; }
-.toll-ticket-barcode { display: flex; align-items: center; height: 26px; margin-top: 10px; gap: 2px; }
-.toll-ticket-barcode span { height: 100%; background: var(--black); display: block; }
-.toll-ticket-stamp {
-  position: absolute; top: 50%; left: 50%; pointer-events: none;
-  transform: translate(-50%, -50%) rotate(-10deg); opacity: 0.85;
-  color: var(--ink); font: 800 26px var(--mono); letter-spacing: 0.08em;
-  border: 4px double var(--ink); border-radius: 3px; padding: 3px 14px;
-  mix-blend-mode: multiply; animation: toll-stamp-land 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-@keyframes toll-stamp-land { from { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(0.5); } to { opacity: 0.85; transform: translate(-50%, -50%) rotate(-10deg) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .toll-ticket-stamp { animation: none; } }
 
 /* Settle at Penjara (jail design §4b, §4d): pick up to 2, then scan the Penjara code. */
 .settle { display: flex; flex-direction: column; gap: 10px; border-color: var(--legendary-3); }

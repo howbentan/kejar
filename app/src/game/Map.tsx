@@ -19,7 +19,7 @@ import { boardFeatures } from './boardMap'
 import type { TupperSide } from '../../shared/types.js'
 import type { Arena, LatLng } from '../../shared/types.js'
 import { CHASER_SNAPSHOT_FUZZ_M, FUZZ_RADIUS_M, type ChaserSnapshot, type MapDot } from '../../shared/views.js'
-import { MAP_FONT } from './mapStyle'
+import { MAP_FONT, MAP_NUMBER_FONT } from './mapStyle'
 import { isOwnTilesError, mapTiles, ownTilesFailed, styleFor } from './mapTiles'
 import { RIPPLE_MS } from './ripple'
 import { SlideTracker } from './slideOff'
@@ -192,7 +192,9 @@ function routeFeatures(route: { from: LatLng; to: LatLng } | null) {
 }
 
 /** Frames the camera on every point at once (at most street level), e.g. a marshal and the SOS they're walking to. */
-function fitTo(m: maplibregl.Map, points: LatLng[] | null, maxZoom = 17, padding = 40) {
+// Wide enough that neither end hides under the map's corner buttons (compass, 3D) or the legend.
+const FIT_PADDING = { top: 56, bottom: 64, left: 56, right: 72 }
+function fitTo(m: maplibregl.Map, points: LatLng[] | null, maxZoom = 17, padding: number | typeof FIT_PADDING = FIT_PADDING) {
   if (!points || points.length < 2) return
   const lngs = points.map((p) => p.lng)
   const lats = points.map((p) => p.lat)
@@ -410,12 +412,38 @@ export default function GameMap({
         })
       }
       m.addSource('route', { type: 'geojson', data: routeFeatures(latestRoute.current) })
+      // The walk to Penjara: a dark casing so the lime reads on any tile, a thick dash, and arrows towards Penjara.
+      m.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#0A0A0B', 'line-width': 9, 'line-opacity': 0.7 },
+      })
       m.addLayer({
         id: 'route',
         type: 'line',
         source: 'route',
         layout: { 'line-cap': 'round' },
-        paint: { 'line-color': VOLT, 'line-width': 3, 'line-dasharray': [2, 2] },
+        paint: { 'line-color': VOLT, 'line-width': 5, 'line-dasharray': [1.5, 1.5] },
+      })
+      m.addLayer({
+        id: 'route-arrows',
+        type: 'symbol',
+        source: 'route',
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': 60,
+          'text-field': '>',
+          'text-size': 20,
+          'text-transform': 'lowercase',
+          'text-keep-upright': false,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+          // Geist, not the handwriting: Kejar Hand has no '>'.
+          'text-font': MAP_NUMBER_FONT,
+        },
+        paint: { 'text-color': VOLT, 'text-halo-color': '#0A0A0B', 'text-halo-width': 2 },
       })
       // Lakes cut out of the park: outside the play area, so drawn like the boundary but dashed.
       m.addSource('holes', {

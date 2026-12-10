@@ -255,7 +255,6 @@ describe('Jail', () => {
     const view = testView({ caughtBy: null, jailReason: 'banjir', jailCheckins: null })
     const { container } = render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
     expect(screen.getByRole('heading', { name: 'The flood got you.' })).toBeInTheDocument()
-    expect(screen.getByText('CAUGHT IN THE FLOOD')).toBeInTheDocument()
     expect(container.querySelector('.checkin-row')).toBeNull()
   })
 
@@ -450,5 +449,24 @@ describe('Jail under PKP (endgame design §9.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scan Penjara to settle' }))
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'fake camera' })))
     expect(await screen.findByText('Penjara is closed (PKP)')).toBeInTheDocument()
+  })
+})
+
+// The entry ticket came out (owner, 2026-12-10): the walk map to Penjara is the screen's centre instead.
+describe('Penjara without the ticket', () => {
+  it.each([
+    ['caught', testView({ caughtBy: 'Ben', jailReason: 'caught' })],
+    ['missed check-ins', testView({ caughtBy: null, jailReason: 'missed-checkins' })],
+    ['the flood', testView({ caughtBy: null, jailReason: 'banjir' })],
+  ])('%s: no entry ticket', (_why, view) => {
+    const { container } = render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
+    expect(container.querySelector('.toll-ticket')).toBeNull()
+    expect(screen.queryByText('ENTRY TICKET')).toBeNull()
+  })
+
+  it("freed by someone else's Settle: says so while the screen stays up", () => {
+    const view = testView({ caughtBy: 'Ben', jailReason: 'caught' })
+    render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: false } }} />)
+    expect(screen.getByText('Free to go.')).toBeInTheDocument()
   })
 })

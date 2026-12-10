@@ -1,7 +1,13 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./Map', () => ({ default: () => <div data-testid="map" /> }))
+const mapProps = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }))
+vi.mock('./Map', () => ({
+  default: (p: Record<string, unknown>) => {
+    mapProps.current = p
+    return <div data-testid="map" />
+  },
+}))
 import { WalkGuide } from './WalkGuide'
 
 const JAIL = { lat: 3.0, lng: 101.0 }
@@ -62,5 +68,19 @@ describe('WalkGuide', () => {
     const { unmount } = render(<WalkGuide jail={JAIL} onArrived={() => {}} />)
     unmount()
     expect(clearWatch).toHaveBeenCalledWith(7)
+  })
+})
+
+// The walk map is the Penjara screen's centre (owner, 2026-12-10): big, framed on you and Penjara, with the path.
+describe('WalkGuide map', () => {
+  const ARENA = { start: JAIL, jail: JAIL, radiusM: 300 } as never
+
+  it('frames you and Penjara together on a big map, with the path from you to it', () => {
+    render(<WalkGuide jail={JAIL} arena={ARENA} onArrived={() => {}} />)
+    act(() => onFix!(north(160)))
+    const here = { lat: JAIL.lat + 160 / 111_195, lng: JAIL.lng }
+    expect(mapProps.current?.route).toEqual({ from: here, to: JAIL })
+    expect(mapProps.current?.fit).toEqual([here, JAIL])
+    expect(mapProps.current?.height).toBeGreaterThanOrEqual(360)
   })
 })

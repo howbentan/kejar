@@ -7,7 +7,6 @@ import HowToPlayLink from '../game/HowToPlayLink'
 import Marker from '../game/Marker'
 import PenjaraArrival from '../game/PenjaraArrival'
 import PenjaraReel, { useReelHold } from '../game/PenjaraReel'
-import PenjaraTicket from '../game/PenjaraTicket'
 import PenjaraGate from '../game/rescue/PenjaraGate'
 import RescueWatch from '../game/rescue/RescueWatch'
 import SettlePanel from '../game/SettlePanel'
@@ -98,7 +97,6 @@ const AUTO: Record<AutoReason, { plate: string; title: string; lines: string[] }
 function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; view: View; reason?: AutoReason }) {
   const copy = AUTO[reason]
   const [playing, setPlaying] = useState(() => shouldPlay('auto', view.me.caught_at, view.now, sessionStorage))
-  const [distanceM, setDistanceM] = useState<number | null>(null)
   const [localSettled, setLocalSettled] = useState(false)
   const holding = useReelHold()
   useEffect(() => {
@@ -107,12 +105,11 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
   if (playing) return <PenjaraArrival plate={<div className="stamp stamp-plate">{copy.plate}</div>} onDone={() => setPlaying(false)} />
 
   // Not jailed any more but GameScreen is still showing this screen: Settle just freed them (self-scanned or
-  // one of everyone in Penjara freed with the holder), and the SETTLE stamp is why it's still up.
+  // one of everyone in Penjara freed with the holder), and "Free to go." is why it's still up.
   const settled = localSettled || !view.me.jailed
   // Used their escape and still inside. Not once freed (by Settle or the reel), even for the beat the screen stays up.
   // Freed once: no rescue can free them again. A Dato Seri holder still can, by Settle (shown below), so isn't told otherwise.
   const outForGood = view.me.freed_once && view.me.jailed && !view.settle
-  const lastOk = view.jailCheckins?.filter((c) => c.ok).at(-1) ?? null
   // Opens the SOS sheet with Something else picked: a marshal can undo an auto-jail for a phone fault (§5b).
   const tellMarshal = () => window.dispatchEvent(new CustomEvent('kejar:sos', { detail: { reason: 'other' } }))
   return (
@@ -140,30 +137,21 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
         </>
       )}
       {reason === 'missed-checkins' && view.jailCheckins && view.jailCheckins.length > 0 && <CheckinRow checkins={view.jailCheckins} />}
-      {view.me.jailed && <PenjaraClosed view={view} />}
-      {view.me.jailed && <PenjaraLock view={view} />}
-      {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}
-      <PenjaraTicket
-        playerId={view.me.id}
-        variant={
-          reason === 'hijau' || reason === 'bail-revoked' || reason === 'banjir'
-            ? { kind: reason, caughtAtMs: view.me.caught_at ? Date.parse(view.me.caught_at) : null }
-            : { kind: 'auto', lastSeenMs: lastOk?.at ?? null }
-        }
-        distanceM={distanceM}
-        outForGood={outForGood}
-        settled={settled}
-      />
-      <Settle code={code} view={view} onSettled={() => setLocalSettled(true)} />
+      {/* The walk to Penjara is the centre of this screen (owner, 2026-12-10), straight under who got you and why. */}
       {outForGood ? (
         // Out for good: the map from the start, and the (all black) reel once they reach Penjara.
         <WalkThenWatch code={code} view={view} spectate />
       ) : view.me.jailed || holding ? (
         <>
           {!pkpClosed(view) && <p className="muted">A friend can free you once.</p>}
-          <WalkThenWatch code={code} view={view} onDistance={setDistanceM} />
+          <WalkThenWatch code={code} view={view} />
         </>
       ) : null}
+      {view.me.jailed && <PenjaraClosed view={view} />}
+      {view.me.jailed && <PenjaraLock view={view} />}
+      {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}
+      {settled && <p className="jail-free">Free to go.</p>}
+      <Settle code={code} view={view} onSettled={() => setLocalSettled(true)} />
       <button type="button" className="sos-link" style={{ alignSelf: 'flex-start' }} onClick={tellMarshal}>
         Phone died or no buzz? Tell a marshal →
       </button>
@@ -235,7 +223,6 @@ function WalkThenWatch({
 /** Caught by a chaser (motion design §5): the bars and the plated stamp, then who got you and the walk. */
 function Caught({ code, view }: { code: string; view: View }) {
   const [playing, setPlaying] = useState(() => shouldPlay('caught', view.me.caught_at, view.now, sessionStorage))
-  const [distanceM, setDistanceM] = useState<number | null>(null)
   const [localSettled, setLocalSettled] = useState(false)
   const holding = useReelHold()
   const name = useRef<HTMLSpanElement>(null)
@@ -245,7 +232,7 @@ function Caught({ code, view }: { code: string; view: View }) {
 
   if (playing) return <PenjaraArrival plate={<Stamp text="dikejar!" plate />} onDone={() => setPlaying(false)} />
   // Not jailed any more but GameScreen is still showing this screen: Settle just freed them (self-scanned or
-  // one of everyone in Penjara freed with the holder), and the SETTLE stamp is why it's still up.
+  // one of everyone in Penjara freed with the holder), and "Free to go." is why it's still up.
   const settled = localSettled || !view.me.jailed
   return (
     <Screen eyebrow="PENJARA">
@@ -269,18 +256,12 @@ function Caught({ code, view }: { code: string; view: View }) {
             ? 'Nobody gets out now.'
             : 'A friend can free you once.'}
       </p>
+      {(view.me.jailed || holding) && <WalkThenWatch code={code} view={view} />}
       {view.me.jailed && <PenjaraClosed view={view} />}
       {view.me.jailed && <PenjaraLock view={view} />}
       {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}
-      <PenjaraTicket
-        playerId={view.me.id}
-        variant={{ kind: 'catch', caughtBy: view.caughtBy ?? 'a chaser', caughtAtMs: view.me.caught_at ? Date.parse(view.me.caught_at) : null }}
-        distanceM={distanceM}
-        outForGood={view.me.freed_once && view.me.jailed}
-        settled={settled}
-      />
+      {settled && <p className="jail-free">Free to go.</p>}
       <Settle code={code} view={view} onSettled={() => setLocalSettled(true)} />
-      {(view.me.jailed || holding) && <WalkThenWatch code={code} view={view} onDistance={setDistanceM} />}
       <HowToPlayLink code={code} view={view} />
       <AlertsCard code={code} view={view} />
       <Feed view={view} />
