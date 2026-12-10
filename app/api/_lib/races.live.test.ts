@@ -185,4 +185,50 @@ describe.skipIf(!URL || !KEY)('races on a real Postgres', () => {
     const rs = await burst(BURST, () => run('pullReel', { code: g.code, token: g.people.Aina.token, ...fix(0) }))
     expect(oks(rs)).toBe(1)
   })
+  it('pause tapped several times at once pauses once, and resume resumes once', async () => {
+    const g = await chasing()
+    await burst(BURST, () => run('pause', { code: g.code, organiserToken: g.organiserToken }))
+    expect((await store.events(g.gameId)).filter((e) => e.type === 'paused')).toHaveLength(1)
+    await burst(BURST, () => run('resume', { code: g.code, organiserToken: g.organiserToken }))
+    expect((await store.events(g.gameId)).filter((e) => e.type === 'resumed')).toHaveLength(1)
+  })
+
+  it('an undo tapped several times at once frees the Dikejar once', async () => {
+    const g = await chasing()
+    await run('catch', { code: g.code, token: g.people.Ben.token, tagQr: tagQr(7), ...fix(10) })
+    const caught = (await store.events(g.gameId)).find((e) => e.type === 'caught')!
+    const rs = await burst(BURST, () => run('undoKejar', { code: g.code, organiserToken: g.organiserToken, eventId: caught.id }))
+    expect(oks(rs)).toBe(1)
+    const aina = (await store.players(g.gameId)).find((p) => p.id === g.people.Aina.playerId)!
+    expect(aina.caught_at).toBeNull()
+    expect(aina.freed_once).toBe(false)
+  })
+
+  it("two Kejar's Ah Long on the same Dikejar's only card: it lands in one hand", async () => {
+    const g = await chasing()
+    await g.give('Aina', 'decoy')
+    const longs = [await g.give('Ben', 'along'), await g.give('Kim', 'along')]
+    await burst(2, (i) => run('usePowerup', { code: g.code, token: g.people[i ? 'Kim' : 'Ben'].token, powerupId: longs[i].id, targetId: g.people.Aina.playerId }))
+    const cards = await store.powerUps(g.gameId)
+    expect(cards.filter((u) => u.kind === 'decoy' && !u.taken_at && !u.used_at && u.player_id === g.people.Aina.playerId)).toHaveLength(0)
+    expect(cards.filter((u) => u.kind === 'decoy' && !u.taken_at && !u.used_at).length).toBeLessThanOrEqual(1)
+  })
+
+  it('a catch and a jailbreak by the same Dikejar at once leave one story', async () => {
+    const g = await chasing()
+    await run('catch', { code: g.code, token: g.people.Ben.token, tagQr: tagQr(7), ...fix(10) })
+    now += 20_000
+    for (const p of ['Kim', 'Hafiz']) await run('location', { code: g.code, token: g.people[p].token, ...fix(0) })
+    await Promise.allSettled([
+      run('jailbreak', { code: g.code, token: g.people.Hafiz.token, qr: JAIL_QR, ...fix(0) }),
+      run('catch', { code: g.code, token: g.people.Kim.token, tagQr: tagQr(3), ...fix(0) }),
+    ])
+    // Each can pass its own check before the other lands, so for a moment the rescuer may be caught. The next poll
+    // must settle it: caught and still the rescuer is never what a phone sees.
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    const hafiz = (await store.players(g.gameId)).find((p) => p.id === g.people.Hafiz.playerId)!
+    const game = (await store.gameByCode(g.code))!
+    if (hafiz.caught_at) expect(game.rescue?.by ?? null).not.toBe(hafiz.id)
+    expect(hafiz.freed_once).toBe(false)
+  })
 })
