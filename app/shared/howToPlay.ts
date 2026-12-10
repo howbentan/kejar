@@ -16,6 +16,16 @@ export type SceneId =
   | 'stop-rescue'
   | 'chaser-powerups'
   | 'endgame'
+  // The check-in alerts guide (2026-12-10): a drawn phone, the thing to tap in lime.
+  | 'alerts-share'
+  | 'alerts-add'
+  | 'alerts-open'
+  | 'alerts-turn-on'
+  | 'alerts-ios-settings'
+  | 'alerts-ios-app'
+  | 'alerts-allow'
+  | 'alerts-address'
+  | 'alerts-permissions'
 
 export interface Card {
   scene: SceneId

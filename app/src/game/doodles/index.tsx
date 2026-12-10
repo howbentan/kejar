@@ -78,6 +78,15 @@ const burst = (x: number, y: number, r1: number, r2: number, n = 8, off = 0) =>
   }).join('')
 const ground = (y: number) => `<path d="M14 ${y} q30 -4 60 0 t60 0 t62 0" ${T}/>`
 
+// The alerts guide's kit: a phone to draw on, and a tap (a lime ring, a burst, a finger coming in from the lower right).
+const handset = `<rect x="58" y="14" width="94" height="182" rx="15" ${W}/><path d="M93 24 h24" ${T}/>`
+/** `r` grows the ring to circle something bigger than a fingertip (a switch) instead of covering it. */
+const tap = (x: number, y: number, r = 13) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" class="thick"/>${burst(x, y, r + 5, r + 12, 8, 0.2)}<path d="M${x + 30} ${y + 40} L${x + 7} ${y + 9}" class="w thick"/><path d="M${x + 38} ${y + 30} C${x + 30} ${y + 34} ${x + 26} ${y + 36} ${x + 22} ${y + 44}" ${W}/>`
+const rows = (ys: number[], x = 70, w = 66) => ys.map((y) => `<path d="M${x} ${y} h${w}" ${T}/>`).join('')
+const bell = (x: number, y: number, s = 1) =>
+  `<path d="M${x - 9 * s} ${y + 6 * s} C${x - 9 * s} ${y - 10 * s} ${x - 6 * s} ${y - 14 * s} ${x} ${y - 14 * s} C${x + 6 * s} ${y - 14 * s} ${x + 9 * s} ${y - 10 * s} ${x + 9 * s} ${y + 6 * s} L${x + 12 * s} ${y + 9 * s} H${x - 12 * s} Z" ${W}/><path d="M${x - 3 * s} ${y + 12 * s} q${3 * s} ${4 * s} ${6 * s} 0" ${W}/>`
+
 const MARKUP = {
   hide: `${ground(186)}
       <path d="M128 186 C132 150 128 120 132 96 M150 186 C146 150 150 120 146 96" ${W}/>
@@ -141,6 +150,34 @@ const MARKUP = {
       <path d="M130 88 h10 v10 h-10z M160 88 h10 v10 h-10z M130 106 h10 v10 h-10z M148 110 h6 M160 106 h10" ${T}/>
       ${fig(84, 182, 'phone', { band: true, phone: true })}<path d="M96 150 C108 140 116 124 122 112" stroke-dasharray="4 6"/>
       ${burst(150, 102, 34, 44, 9, 0.2)}`,
+  // Safari's Share: the square with an arrow, in the bar at the bottom.
+  share: `${handset}${rows([46, 58, 70, 82], 70, 60)}<path d="M58 160 H152" ${W}/>
+      <path d="M98 172 v12 h14 v-12" class="thick"/><path d="M105 178 V160 M99 166 l6 -6 l6 6" class="thick"/>${tap(105, 172)}`,
+  // The share sheet: Add to Home Screen, the row with the plus in a square.
+  add: `${handset}<rect x="64" y="64" width="82" height="124" rx="9" ${W}/>${rows([88, 112, 160], 92, 44)}
+      <rect x="72" y="129" width="14" height="14" rx="3" class="thick"/><path d="M79 132 v8 M75 136 h8"/><path d="M92 136 h40" class="thick"/>${tap(112, 136)}`,
+  // The Home Screen: kejar.'s new icon among the apps.
+  open: `${handset}${[70, 95, 120].flatMap((x) => [36, 64, 92].map((y) => `<rect x="${x}" y="${y}" width="20" height="20" rx="5" ${T}/>`)).join('')}
+      <rect x="93" y="122" width="24" height="24" rx="6" ${F}/><path d="M105 128 v10 q0 5 -5 4" class="w"/>${tap(105, 134)}`,
+  // In the game: the Turn on button, and the bell that will buzz.
+  'turn-on': `${handset}${bell(105, 66, 1.4)}${buzz(78, 52, -1)}${buzz(132, 52, 1)}${rows([100], 76, 58)}
+      <rect x="70" y="118" width="70" height="26" rx="13" ${F}/>${tap(105, 131)}`,
+  // The Settings app: the gear, then Notifications in its list.
+  'ios-settings': `${handset}<circle cx="105" cy="50" r="12" ${W}/>${burst(105, 50, 14, 20, 8)}${rows([92, 140, 164], 72, 64)}
+      ${bell(80, 116, 0.6)}<path d="M92 117 h44" class="thick"/>${tap(114, 117)}`,
+  // Notifications' list of apps: kejar.
+  'ios-app': `${handset}${[56, 84, 140, 168].map((y) => `<rect x="70" y="${y - 7}" width="14" height="14" rx="4" ${T}/><path d="M92 ${y} h42" ${T}/>`).join('')}
+      <rect x="70" y="105" width="14" height="14" rx="4" ${F}/><path d="M92 112 h42" class="thick"/>${tap(114, 112)}`,
+  // The switch, on.
+  allow: `${handset}${rows([56, 150, 170], 70, 66)}<path d="M70 100 h30" ${W}/>
+      <rect x="108" y="90" width="34" height="20" rx="10" ${F}/><circle cx="132" cy="100" r="7" class="w"/>${tap(125, 100, 24)}`,
+  // Chrome's address bar: the icon to the left of the web address.
+  address: `${handset}<rect x="64" y="30" width="82" height="20" rx="10" ${W}/><path d="M90 40 h46" ${T}/>
+      <rect x="71" y="38" width="9" height="7" rx="1" class="thick"/><path d="M73 38 v-3 a2.5 2.5 0 0 1 5 0 v3"/>${rows([72, 86, 100, 114, 128])}${tap(76, 40)}`,
+  // The menu under it: Permissions, then Notifications.
+  permissions: `${handset}<rect x="64" y="30" width="82" height="20" rx="10" ${W}/>
+      <rect x="64" y="56" width="82" height="104" rx="9" ${W}/>${rows([76, 124, 144], 74, 60)}
+      ${bell(80, 100, 0.6)}<path d="M92 101 h44" class="thick"/>${tap(114, 101)}`,
   // The endgame: one big question mark, drawn over the four logos (the scene puts them behind it), never naming one.
   mystery: `<path d="M76 76 C74 46 92 34 108 34 C128 34 140 48 138 66 C136 84 112 88 108 104 L106 126" class="w thick mystery"/>
       <circle cx="106" cy="152" r="7" ${F}/>${burst(106, 92, 70, 80, 10, 0.3)}`,
@@ -161,6 +198,15 @@ const SCENE_MARKUP: Record<SceneId, keyof typeof MARKUP> = {
   'stop-rescue': 'stop',
   'chaser-powerups': 'station',
   endgame: 'mystery',
+  'alerts-share': 'share',
+  'alerts-add': 'add',
+  'alerts-open': 'open',
+  'alerts-turn-on': 'turn-on',
+  'alerts-ios-settings': 'ios-settings',
+  'alerts-ios-app': 'ios-app',
+  'alerts-allow': 'allow',
+  'alerts-address': 'address',
+  'alerts-permissions': 'permissions',
 }
 
 /** Turn a scene's markup into shapes, once per scene. */

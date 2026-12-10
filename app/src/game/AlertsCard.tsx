@@ -1,9 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { View } from '../../shared/views.js'
+import AlertsGuide from './AlertsGuide'
+import { alertSteps } from './alertSteps'
 import { call } from './api'
+import { platformOf } from './device'
 import { currentPushEnv, NotificationsDeniedError, pushSupport, subscribe } from './push'
 import { loadSession } from './session'
 import { ErrorText } from './ui'
+
+/** This phone has seen the alerts guide once (it opens by itself only the first time). */
+const GUIDE_SEEN = 'kejar.alertsGuideSeen'
 
 /**
  * The "Turn on check-in alerts" prompt. Shown in the lobby, and in the game for a runner whose subscription is gone
@@ -12,9 +18,19 @@ import { ErrorText } from './ui'
 export default function AlertsCard({ code, view, onDone, onClose }: { code: string; view: View; onDone?: () => void; onClose?: () => void }) {
   const [message, setMessage] = useState('')
   const [done, setDone] = useState(false)
+  const [guide, setGuide] = useState(false)
   // Runners need alerts for push check-ins; marshals need them for SOS and reports in any mode.
-  if (done || (view.settings.checkinMode !== 'push' && view.me.role !== 'marshal') || view.me.push) return null
+  const hidden = done || (view.settings.checkinMode !== 'push' && view.me.role !== 'marshal') || !!view.me.push
   const support = pushSupport(currentPushEnv())
+  const steps = alertSteps(support, platformOf(navigator.userAgent))
+  // The doodled guide opens by itself the first time this phone sees the card with steps to follow, once.
+  const showSteps = !hidden && !!steps
+  useEffect(() => {
+    if (!showSteps || localStorage.getItem(GUIDE_SEEN)) return
+    localStorage.setItem(GUIDE_SEEN, '1')
+    setGuide(true)
+  }, [showSteps])
+  if (hidden) return null
   async function turnOn() {
     try {
       const subscription = await subscribe(import.meta.env.VITE_VAPID_PUBLIC_KEY)
@@ -56,7 +72,13 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
           Turn on
         </button>
       )}
+      {steps && (
+        <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => setGuide(true)}>
+          Show me how
+        </button>
+      )}
       <ErrorText>{message}</ErrorText>
+      {guide && steps && <AlertsGuide steps={steps} onClose={() => setGuide(false)} />}
     </div>
   )
 }

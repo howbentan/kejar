@@ -1384,3 +1384,21 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .gs-count-land { animation: gs-land 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
 @keyframes gs-land { 0% { scale: 1.5; opacity: 0 } 60% { opacity: 1 } 100% { scale: 1 } }
 @media (prefers-reduced-motion: reduce) { .gs, .gs *, .gs-count-land { animation: none !important; } }
+
+/* The doodled guide to turning on check-in alerts (design 2026-12-10), laid out like How to Play. */
+.alerts-guide { position: fixed; inset: 0; z-index: 50; background: #0A0A0B; color: #F5F5F3; display: flex; flex-direction: column; overflow: hidden; }
+.alerts-guide-segments { flex: none; margin: 12px 16px 0; display: flex; gap: 4px; }
+.alerts-guide-segments i { flex: 1; height: 3px; border-radius: 2px; background: #2a2a2a; }
+.alerts-guide-segments i[data-state="done"] { background: var(--volt); }
+.alerts-guide-top { flex: none; margin: 8px 16px 0; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 4; }
+.alerts-guide-x { all: unset; cursor: pointer; box-sizing: border-box; width: 32px; height: 32px; display: grid; place-items: center; font-size: 22px; opacity: 0.7; }
+.alerts-guide-body { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.alerts-guide-art { flex: 1 1 0%; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+.alerts-guide-words { flex: none; padding: 8px 18px 4px; }
+.alerts-guide-words h2 { margin: 0 0 12px; font-size: 38px; font-weight: 800; letter-spacing: -0.055em; line-height: 1; }
+.alerts-guide-words p { margin: 0; font-size: 21px; line-height: 1.4; opacity: 0.9; }
+.alerts-guide-taps { position: absolute; inset: 0; display: flex; z-index: 2; }
+.alerts-guide-taps button { all: unset; cursor: pointer; flex: 1; }
+.alerts-guide-taps button + button { flex: 2; }
+.alerts-guide-foot { flex: none; padding: 12px 16px 18px; text-align: center; position: relative; z-index: 5; }
+.alerts-guide-foot .muted { margin: 0; }

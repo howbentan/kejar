@@ -9,6 +9,8 @@ vi.mock('motion/react', async (orig) => ({ ...(await orig<typeof import('motion/
 const IDS: SceneId[] = [
   'runner-free', 'checkin', 'miss-two', 'tag-ripped', 'break-out', 'runner-powerups', 'sos',
   'chaser-start', 'ping-circles', 'rip-scan', 'snapshot', 'stop-rescue', 'chaser-powerups',
+  'alerts-share', 'alerts-add', 'alerts-open', 'alerts-turn-on', 'alerts-ios-settings', 'alerts-ios-app', 'alerts-allow',
+  'alerts-address', 'alerts-permissions',
 ]
 const root = (c: HTMLElement) => c.querySelector('svg.kd-doodle') as SVGSVGElement
 
