@@ -1,4 +1,5 @@
 import { routeFor } from './routes'
+import { CrashGuard } from './game/Crashed'
 import { MotionRoot } from './game/motion'
 import { Screen } from './game/ui'
 import GameScreen from './screens/GameScreen'
@@ -18,7 +19,9 @@ import WhatIsKejar from './screens/WhatIsKejar'
 export default function App() {
   return (
     <MotionRoot>
-      <Routed />
+      <CrashGuard>
+        <Routed />
+      </CrashGuard>
     </MotionRoot>
   )
 }

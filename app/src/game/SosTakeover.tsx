@@ -3,7 +3,6 @@ import { SOS_OUTCOME_LABEL, type Alert, type SosOutcome } from '../../shared/ale
 import { distanceM } from '../../shared/geo.js'
 import type { Arena, LatLng } from '../../shared/types.js'
 import GameMap from './Map'
-import { useServerNow } from './time'
 import { ErrorText } from './ui'
 
 const OUTCOMES = (Object.keys(SOS_OUTCOME_LABEL) as SosOutcome[]).map((value) => ({ value, text: SOS_OUTCOME_LABEL[value] }))
@@ -32,6 +31,7 @@ function parseSos(text: string): { sender: string; reason: string | null } {
  */
 export default function SosTakeover({
   alert,
+  now,
   arena,
   myPos,
   senderPos,
@@ -40,6 +40,8 @@ export default function SosTakeover({
   onDismiss,
 }: {
   alert: Alert
+  /** The game's time, ticking (the screen's `useServerNow(view.now)`), so SENT is right on a phone whose clock is off. */
+  now: number
   arena: Arena
   myPos: LatLng | null
   senderPos: LatLng | null
@@ -47,10 +49,6 @@ export default function SosTakeover({
   onClose: (outcome: SosOutcome) => Promise<unknown>
   onDismiss: () => void
 }) {
-  // No server-synced `now` is passed in (the brief's own prop signature has none); re-seeding the same
-  // ticking-clock hook every render with the local clock still ticks once a second, just without the
-  // phone-clock-skew correction that a real `view.now` would give it.
-  const now = useServerNow(Date.now())
   const [outcome, setOutcome] = useState<SosOutcome | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

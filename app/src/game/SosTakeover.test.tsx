@@ -58,6 +58,7 @@ function renderTakeover(over: Partial<ComponentProps<typeof SosTakeover>> = {}) 
   return render(
     <SosTakeover
       alert={baseAlert}
+      now={Date.now()}
       arena={arena}
       myPos={null}
       senderPos={null}
@@ -70,6 +71,13 @@ function renderTakeover(over: Partial<ComponentProps<typeof SosTakeover>> = {}) 
 }
 
 describe('SosTakeover', () => {
+  // Before: the SENT timer read the phone's own clock, so a phone a few minutes off showed 0:00 or a wrong age.
+  it("counts SENT on the game's clock, not the phone's", () => {
+    const at = '2020-01-01T10:00:00.000Z'
+    renderTakeover({ alert: { ...baseAlert, at }, now: Date.parse(at) + 90_000 })
+    expect(screen.getByText(/SENT 1:30/)).toBeInTheDocument()
+  })
+
   it("shows the sender, what's happening, and the arrow-and-distance readout", () => {
     renderTakeover({ alert: { ...baseAlert, text: 'SOS from Aina #07: Catch dispute' }, myPos: { lat: 3, lng: 101 }, senderPos: { lat: 3.001, lng: 101 } })
     expect(screen.getByText('sos')).toBeInTheDocument()
@@ -88,7 +96,7 @@ describe('SosTakeover', () => {
     // The marshal walks closer: the arena handed to the map is still the same one, only the framing moves.
     const closer = { lat: 3.004, lng: 101.002 }
     rerender(
-      <SosTakeover alert={baseAlert} arena={arena} myPos={closer} senderPos={senderPos} onRespond={vi.fn()} onClose={vi.fn()} onDismiss={vi.fn()} />,
+      <SosTakeover alert={baseAlert} now={Date.now()} arena={arena} myPos={closer} senderPos={senderPos} onRespond={vi.fn()} onClose={vi.fn()} onDismiss={vi.fn()} />,
     )
     const last = mapCalls.at(-1) as { arena: Arena; fit: unknown }
     expect(JSON.stringify(last.arena)).toBe(JSON.stringify(first.arena))
@@ -111,6 +119,7 @@ describe('SosTakeover', () => {
     rerender(
       <SosTakeover
         alert={{ ...baseAlert, respondingName: 'Hafiz' }}
+        now={Date.now()}
         arena={arena}
         myPos={null}
         senderPos={null}

@@ -11,6 +11,8 @@ export type LocationMode = 'always' | 'when-open' | 'never'
 const POLL_MS = 3_000
 /** A poll that hasn't answered in this long is given up, so the next one can go. */
 const POLL_TIMEOUT_MS = 10_000
+/** Polls failing for this long means no signal: the screen says what it shows may be old. A blip says nothing. */
+const NO_SIGNAL_AFTER_MS = 10_000
 const ALWAYS_EVERY_MS = 5_000
 const WHEN_OPEN_EVERY_MS = 15_000
 /** A check-in only re-sends the last fix if it is at most this old; otherwise the phone asks for a fresh one. */
@@ -25,6 +27,9 @@ export function useGameState(
   const [error, setError] = useState<string | null>(null)
   // True while the phone refuses or fails to give a position: with auto-jail, that means missed check-ins.
   const [locationOff, setLocationOff] = useState(false)
+  const [noSignal, setNoSignal] = useState(false)
+  // When a poll last got through (or the screen opened): no signal is judged from here.
+  const lastOk = useRef(Date.now())
   const lastSent = useRef(0)
   // The latest fix, and the check-in window it was last re-sent for (one send per window, even if the phone is still).
   const lastFix = useRef<GeolocationPosition | null>(null)
@@ -52,6 +57,8 @@ export function useGameState(
       // Re-express "now" on this phone's clock, corrected for network delay, so every device's timers agree.
       setView({ ...v, now: receivedAt + clockOffset(samples.current) })
       setError(null)
+      lastOk.current = receivedAt
+      setNoSignal(false)
       // A still phone may give no new fix for a long while, so send a position once at each moment the server must judge
       // where this phone is: when a check-in window opens (60 s to check in), and when Banjir Kilat's 30 s in the water
       // runs out. The last fix if it is fresh, otherwise a new one from the phone.
@@ -91,6 +98,8 @@ export function useGameState(
       if (status === 429) return
       if (status === 401 || status === 403 || status === 404 || status === 410) stopped.current = true
       setError(e instanceof Error ? e.message : String(e))
+      // Status 0 (api.call's "No connection"): the request never got an answer, offline or timed out.
+      if ((status === 0 || status === undefined) && Date.now() - lastOk.current > NO_SIGNAL_AFTER_MS) setNoSignal(true)
     } finally {
       polling.current = false
     }
@@ -100,7 +109,11 @@ export function useGameState(
   useEffect(() => {
     void refresh()
     const id = setInterval(() => void refresh(), POLL_MS)
-    const onVisible = () => void refresh()
+    const onVisible = () => {
+      // Back from the pocket: the phone wasn't polling, so the count towards "no signal" starts again.
+      if (document.visibilityState === 'visible') lastOk.current = Date.now()
+      void refresh()
+    }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       clearInterval(id)
@@ -129,12 +142,34 @@ export function useGameState(
         accuracy_m: p.coords.accuracy,
       }).catch(() => undefined)
     }
-    const watch = navigator.geolocation.watchPosition(send, () => setLocationOff(true), {
-      enableHighAccuracy: true,
-      maximumAge: 5_000,
-    })
-    return () => navigator.geolocation.clearWatch(watch)
+    // A watch the phone refused stays refused, even once location is turned back on. So when the player comes back
+    // to the game (from the browser's settings, say) after a failure, ask again.
+    let failed = false
+    const start = () =>
+      navigator.geolocation.watchPosition(
+        (p) => {
+          failed = false
+          send(p)
+        },
+        () => {
+          failed = true
+          setLocationOff(true)
+        },
+        { enableHighAccuracy: true, maximumAge: 5_000 },
+      )
+    let watch = start()
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || !failed) return
+      navigator.geolocation.clearWatch(watch)
+      failed = false
+      watch = start()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      navigator.geolocation.clearWatch(watch)
+    }
   }, [code, mode, session.token])
 
-  return { view, error, refresh, locationOff }
+  return { view, error, refresh, locationOff, noSignal }
 }

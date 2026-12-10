@@ -76,6 +76,7 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
           // One instance per alert: a new SOS starts with no outcome chosen and nothing in flight.
           key={openSos.id}
           alert={openSos}
+          now={now}
           arena={view.arena}
           myPos={myPos ? { lat: myPos.lat, lng: myPos.lng } : null}
           senderPos={senderPos}

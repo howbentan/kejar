@@ -47,7 +47,7 @@ export default function GameScreen({ code }: { code: string }) {
     if (!signedIn) window.location.assign(`/join/${code}`)
   }, [signedIn, code])
 
-  const { view: current, error, refresh, locationOff } = useGameState(code, { sendLocation: locationMode })
+  const { view: current, error, refresh, locationOff, noSignal } = useGameState(code, { sendLocation: locationMode })
   // Opened with no game yet: show the loading screen, and when the game arrives let the j clear it first.
   const gate = useLoaderGate(!!current)
   const hostInLobby = current?.phase === 'lobby' && current.me.id === 'host'
@@ -108,6 +108,7 @@ export default function GameScreen({ code }: { code: string }) {
       <>
         <MarshalLive code={code} view={current} refresh={refresh} />
         {takeover}
+        {noSignal && <NoSignal />}
         <Moments view={current} />
       </>
     )
@@ -130,6 +131,7 @@ export default function GameScreen({ code }: { code: string }) {
   return (
     <>
       {screen}
+      {noSignal && <NoSignal />}
       {/* Paused: today's pause screen over the game, shaded instead of plain black (design 2026-11-24 §4). */}
       {current.paused && (
         <div className="paused-over">
@@ -142,5 +144,14 @@ export default function GameScreen({ code }: { code: string }) {
       {/* Hang Hebat's chosen runner: their own wanted poster, over the rule card. */}
       <SosIcon code={code} view={current} />
     </>
+  )
+}
+
+/** Polls have failed for a while: what's on screen may be old. Over everything but SOS, which still takes taps. */
+function NoSignal() {
+  return (
+    <p className="no-signal" role="status" aria-label="No signal">
+      No signal. What you see may be old. Still trying.
+    </p>
   )
 }

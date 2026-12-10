@@ -129,6 +129,70 @@ describe('useGameState', () => {
     expect(result.current.locationOff).toBe(false)
   })
 
+  // Before: a refused watch was never started again, so a player who turned location on (as the warning says) and
+  // came back to the game stayed "off" until they reloaded.
+  it('asks for location again when the player comes back to the game after refusing it', async () => {
+    const watches: { ok: (p: unknown) => void; bad: (e: unknown) => void }[] = []
+    const clearWatch = vi.fn()
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        watchPosition: (ok: (p: unknown) => void, bad: (e: unknown) => void) => watches.push({ ok, bad }),
+        clearWatch,
+      },
+    })
+    const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'when-open' }))
+    await act(async () => {})
+    act(() => watches[0].bad({ code: 1, message: 'denied' }))
+    expect(result.current.locationOff).toBe(true)
+    // Off to the browser's settings and back.
+    visibility = 'hidden'
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    visibility = 'visible'
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(watches).toHaveLength(2)
+    expect(clearWatch).toHaveBeenCalledWith(1)
+    act(() => watches[1].ok({ coords: { latitude: 3, longitude: 101, accuracy: 8 } }))
+    expect(result.current.locationOff).toBe(false)
+  })
+
+  it('does not restart a watch that is working when the player comes back', async () => {
+    const watchPosition = vi.fn((ok: (p: unknown) => void) => {
+      ok({ coords: { latitude: 3, longitude: 101, accuracy: 8 } })
+      return 1
+    })
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition, clearWatch: () => {} } })
+    renderHook(() => useGameState('ABC234', { sendLocation: 'when-open' }))
+    await act(async () => {})
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(watchPosition).toHaveBeenCalledTimes(1)
+  })
+
+  // Before: once the game had loaded, failed polls were dropped silently, so a phone without signal kept showing an
+  // old game with nothing to say so.
+  it('says the phone has no signal once polls have failed for over 10 s, and clears it when one gets through', async () => {
+    const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
+    await act(async () => {})
+    expect(result.current.noSignal).toBe(false)
+    // What api.call throws for a request that never got an answer (offline, or timed out).
+    call.mockRejectedValue(Object.assign(new Error('No connection. Check your signal.'), { status: 0 }))
+    await act(async () => void vi.advanceTimersByTime(9_000))
+    expect(result.current.noSignal).toBe(false) // a blip says nothing
+    await act(async () => void vi.advanceTimersByTime(3_000))
+    expect(result.current.noSignal).toBe(true)
+    call.mockResolvedValue({ phase: 'lobby' })
+    await act(async () => void vi.advanceTimersByTime(3_000))
+    expect(result.current.noSignal).toBe(false)
+  })
+
+  it('a limited poll (429) is not "no signal"', async () => {
+    const { result } = renderHook(() => useGameState('ABC234', { sendLocation: 'never' }))
+    await act(async () => {})
+    call.mockRejectedValue(Object.assign(new Error('Too many'), { status: 429 }))
+    await act(async () => void vi.advanceTimersByTime(15_000))
+    expect(result.current.noSignal).toBe(false)
+  })
+
   it('retries quietly on the next poll when a poll is limited (429)', async () => {
     const limited = Object.assign(new Error('Too many requests. Wait a moment and try again.'), { status: 429 })
     call.mockRejectedValueOnce(limited)

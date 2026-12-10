@@ -230,6 +230,11 @@ select.input option { background: #141614; color: var(--white); }
 }
 .chase-warning { border: 2px solid var(--white); border-radius: 16px; padding: 10px 12px; background: rgba(10, 10, 11, 0.92); }
 .chase-warning p { margin: 0; font-size: 13px; }
+/* No signal: a strip across the top, clear of the Help and SOS icon on the right; under the SOS sheet (71). */
+.no-signal {
+  position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 64px; z-index: 70; margin: 0;
+  padding: 8px 12px; border-radius: 12px; background: var(--volt); color: var(--black); font: 600 13px var(--font);
+}
 
 /* Check-in banner: drops over the top of the map; the map stays visible underneath. */
 /* Full-screen moments (motion design §4, §5, §7). */

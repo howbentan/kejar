@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { View } from '../../shared/views.js'
 import { testView } from './testView'
 
-const state = vi.hoisted(() => ({ view: null as View | null }))
-vi.mock('../game/useGameState', () => ({ useGameState: () => ({ view: state.view, error: '', refresh: vi.fn() }) }))
+const state = vi.hoisted(() => ({ view: null as View | null, noSignal: false }))
+vi.mock('../game/useGameState', () => ({ useGameState: () => ({ view: state.view, error: '', refresh: vi.fn(), noSignal: state.noSignal }) }))
 vi.mock('../game/api', () => ({ call: vi.fn(), ApiError: class extends Error {} }))
 vi.mock('../game/Map', () => ({ default: () => null }))
 // jsdom has no matchMedia, which the marshal alerts card checks.
@@ -25,6 +25,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.useRealTimers()
+  state.noSignal = false
 })
 
 describe('GameScreen loading', () => {
@@ -44,6 +45,25 @@ describe('GameScreen loading', () => {
     // Without a measured screen (jsdom) the run-off finishes at once.
     expect(screen.getByText('Game paused')).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: /LOADING GAME/ })).toBeNull()
+  })
+})
+
+describe('GameScreen with no signal', () => {
+  it.each([
+    ['a Dikejar mid-chase', {}],
+    ['a Kejar', { me: { ...testView().me, role: 'chaser' as const } }],
+    ['a marshal', { me: { ...testView().me, role: 'marshal' as const } }],
+  ])('tells %s their screen may be old', (_, over) => {
+    state.view = testView(over as Partial<View>)
+    state.noSignal = true
+    render(<GameScreen code="ABC234" />)
+    expect(screen.getByRole('status', { name: 'No signal' })).toHaveTextContent('No signal. What you see may be old. Still trying.')
+  })
+
+  it('says nothing while polls get through', () => {
+    state.view = testView()
+    render(<GameScreen code="ABC234" />)
+    expect(screen.queryByRole('status', { name: 'No signal' })).toBeNull()
   })
 })
 
