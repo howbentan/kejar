@@ -1067,26 +1067,32 @@ const join: Action = async (ctx, body) => {
   const name = str(body.name).trim()
   if (name.length < 1 || name.length > 24) throw new ActionError(400, 'Name must be 1–24 characters')
   const token = newToken()
-  const p = await ctx.store.addPlayer({
-    game_id: game.id,
-    name,
-    role: null,
-    tag_id: null,
-    accepted_at: iso(ctx.now),
-    caught_at: null,
-    caught_by: null,
-    jailed: false,
-    freed_once: false,
-    freed_at: null,
-    reel_pulled_at: null,
-    push: null,
-    removed_at: null,
-    outside: false,
-    left_start: false,
-    brief_opened_at: null,
-    brief_ready_at: null,
-    token_hash: hashToken(token),
-  })
+  const p = await ctx.store
+    .addPlayer({
+      game_id: game.id,
+      name,
+      role: null,
+      tag_id: null,
+      accepted_at: iso(ctx.now),
+      caught_at: null,
+      caught_by: null,
+      jailed: false,
+      freed_once: false,
+      freed_at: null,
+      reel_pulled_at: null,
+      push: null,
+      removed_at: null,
+      outside: false,
+      left_start: false,
+      brief_opened_at: null,
+      brief_ready_at: null,
+      token_hash: hashToken(token),
+    })
+    // The database holds the cap too (0032): a join that would make 41 is refused there with 'game-full'.
+    .catch((e: unknown) => {
+      if (e instanceof Error && e.message.includes('game-full')) throw new ActionError(409, 'This game is full')
+      throw e
+    })
   // Two joining at the same moment can both pass the count above. Re-count with the newcomer in: whoever lands past
   // the cap, in the store's own join order, steps back out.
   const everyone = await ctx.store.players(game.id)

@@ -239,6 +239,17 @@ describe('lobby cap, location gap and accuracy', () => {
     await rejects(run('join', { code, name: 'Forty-one', accepted: true }), 409, 'This game is full')
   })
 
+  // The database holds the cap too (0032): its trigger refuses an insert past 40 with 'game-full', which a phone must
+  // see as the usual This game is full, not a 500.
+  it("the database's game-full refusal reads as This game is full", async () => {
+    const organiserToken = await createOrganiser()
+    const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken })
+    store.addPlayer = async () => {
+      throw new Error('game-full')
+    }
+    await rejects(run('join', { code, name: 'Late', accepted: true }), 409, 'This game is full')
+  })
+
   it("two joining at once at 39 can't make 41: one gets in, the other gets This game is full", async () => {
     const organiserToken = await createOrganiser()
     const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken })

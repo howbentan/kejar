@@ -150,7 +150,7 @@ git commit -m "feat: ALIFF rules: tables, orders, food menu, order status, stati
 - Modify: `app/shared/types.ts` (GameMode, Settings, Game, Player, GameEvent types)
 - Modify: `app/shared/penjara.ts` (`confirmedHeldMs`, `rescueSuccessAt` take a hold length; `holdPatch` moves here from `actions.ts`)
 - Modify: `app/shared/ids.ts` (pass QR)
-- Create: `supabase/migrations/0032_aliff.sql`
+- Create: `supabase/migrations/0033_aliff.sql`
 - Modify: `app/api/_lib/store.ts`, `app/api/_lib/supabaseStore.ts`
 - Test: `app/api/_lib/store.test.ts`, `app/api/_lib/supabaseStore.test.ts`, `app/shared/penjara.test.ts`, `app/shared/ids.test.ts`
 
@@ -232,7 +232,7 @@ it('aliffDrop spends a removed player’s cards and ends their handover (Review 
 Run: `cd app && npx vitest run api/_lib/store.test.ts api/_lib/supabaseStore.test.ts shared/penjara.test.ts shared/ids.test.ts`
 Expected: FAIL on the new tests (missing methods and exports).
 
-- [ ] **Step 3: Write `supabase/migrations/0032_aliff.sql`**
+- [ ] **Step 3: Write `supabase/migrations/0033_aliff.sql`**
 
 - `games.aliff jsonb`, `players.meja smallint`, `players.kenyang_until timestamptz`.
 - Table `aliff_cards` with the `AliffCard` columns; `game_id` references `games(id) on delete cascade`; `letter` checked against `^[a-z]$`; a unique index on `(game_id, station) where station is not null`; row-level security on, no policies.
@@ -252,7 +252,7 @@ Expected: PASS; full suite green; no type errors.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add app/shared/types.ts app/shared/penjara.ts app/shared/penjara.test.ts app/shared/ids.ts app/shared/ids.test.ts supabase/migrations/0032_aliff.sql app/api/_lib/store.ts app/api/_lib/store.test.ts app/api/_lib/supabaseStore.ts app/api/_lib/supabaseStore.test.ts app/api/_lib/actions.ts
+git add app/shared/types.ts app/shared/penjara.ts app/shared/penjara.test.ts app/shared/ids.ts app/shared/ids.test.ts supabase/migrations/0033_aliff.sql app/api/_lib/store.ts app/api/_lib/store.test.ts app/api/_lib/supabaseStore.ts app/api/_lib/supabaseStore.test.ts app/api/_lib/actions.ts
 git commit -m "feat: ALIFF data: mode setting, cards table, store methods, hold length"
 ```
 

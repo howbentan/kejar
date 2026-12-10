@@ -287,6 +287,16 @@ Supabase pg_cron (migration `0030_tick.sql`) while a game is in play. Until set 
 Testing with a faked browser location: a jump bigger than about 15 m/s since the last fix is ignored, so after
 moving the fake pin far, wait (500 m needs about 30 s) before scanning.
 
+## Join cap and race tests (2026-12-10)
+
+**Supabase → SQL editor:** run `supabase/migrations/0032_join_cap.sql`. It makes the database hold the 40-player cap:
+46 phones joining at once used to let 42 in. Safe to run again; until it runs, the app's own check still catches
+joins that aren't simultaneous. The ALIFF plan's migration is now `0033_aliff.sql`.
+
+`app/api/_lib/races.live.test.ts` fires simultaneous requests at a real database (one catch from two scans, one
+rescuer, one card use, one deal, one SOS alert, the cap). It is skipped unless `LIVE_SUPABASE_URL` and
+`LIVE_SUPABASE_KEY` point at a throwaway local Supabase (`supabase start`); never point it at the live project.
+
 ## Setting up a new machine
 1. Install Node 20+ and Git, then clone: `git clone https://github.com/howbentan/kejar.git`
 2. `cd kejar/app && npm install`
