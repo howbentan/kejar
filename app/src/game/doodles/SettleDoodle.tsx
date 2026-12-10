@@ -47,7 +47,7 @@ export default function SettleDoodle({ size = 150, className }: { size?: number;
             <path d="M95 88 L99 76 L90 82 Z" fill="#C9A8F0" stroke="#141414" strokeWidth="2.2" strokeLinejoin="round" />
           </g>
           {/* the identity card */}
-          <g transform="rotate(-8 46 44)">
+          <g className="sd-card" transform="rotate(-8 46 44)">
             <rect x="6" y="18" width="78" height="50" rx="7" fill="#7FB3E8" stroke={S} strokeWidth="3" strokeLinejoin="round" />
             <path d="M8 52 Q46 40 82 50 L82 61 Q82 66 77 66 L13 66 Q8 66 8 61 Z" fill="#5C97D6" />
             <path d="M8 26 Q40 20 82 28" stroke="#B5D6F5" strokeWidth="3" fill="none" strokeLinecap="round" />
@@ -59,8 +59,8 @@ export default function SettleDoodle({ size = 150, className }: { size?: number;
             <path d="M38 47 h36 M38 54 h28 M38 60 h32" stroke="#F5F5F3" strokeWidth="3" strokeLinecap="round" />
             <rect x="6" y="18" width="78" height="50" rx="7" fill="none" stroke={S} strokeWidth="3" strokeLinejoin="round" />
           </g>
-          <path d="M90 12 L92 17 L97 19 L92 21 L90 26 L88 21 L83 19 L88 17 Z" fill="#FFF3B0" stroke={S} strokeWidth="2" strokeLinejoin="round" />
-          <path d="M8 88 h8 M4 96 h10" stroke={S} strokeWidth="3" strokeLinecap="round" />
+          <path className="sd-deco" d="M90 12 L92 17 L97 19 L92 21 L90 26 L88 21 L83 19 L88 17 Z" fill="#FFF3B0" stroke={S} strokeWidth="2" strokeLinejoin="round" />
+          <path className="sd-deco" d="M8 88 h8 M4 96 h10" stroke={S} strokeWidth="3" strokeLinecap="round" />
         </g>
       </g>
     </svg>

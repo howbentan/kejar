@@ -1069,6 +1069,34 @@ html { -webkit-tap-highlight-color: transparent; }
 .rescue-red { color: var(--danger); }
 .rescue-big { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.05; }
 .rescue-line { margin: 0; font-size: 14px; line-height: 1.4; color: var(--dim); max-width: 280px; }
+/* The jailbreak pop (design 2026-12-11): a token twists up to the padlock (115, 141 on a 230 px gate) and pops. */
+.jb-stage { position: relative; width: 230px; height: 238px; }
+.jb-token, .jb-bits { position: absolute; left: 115px; top: 141px; width: 0; height: 0; }
+.jb-token > svg { position: absolute; translate: -50% -50%; animation: jb-twist 1.25s cubic-bezier(.2,.7,.25,1) .3s both; }
+@keyframes jb-twist { 0% { opacity: 0; transform: translateY(380px) scale(.2) rotateY(0deg) rotate(-24deg); } 10% { opacity: 1; } 72% { transform: translateY(0) scale(1) rotateY(900deg) rotate(8deg); } 80% { transform: scale(.82, 1.12) rotateY(1000deg); } 90% { opacity: 1; transform: scale(2) rotateY(1060deg); } 100% { opacity: 0; transform: scale(3.2) rotateY(1080deg); } }
+.jb-key { filter: drop-shadow(0 0 18px rgba(198, 255, 61, .35)); }
+.jb-card .sd-note, .jb-card .sd-deco, .jb-note .sd-card, .jb-note .sd-deco { display: none; }
+.jb-note { position: absolute; left: 115px; top: 141px; translate: -30% -50%; animation: jb-flutter 1.5s cubic-bezier(.25,.6,.4,1) 1.4s both; }
+@keyframes jb-flutter { 0% { opacity: 0; transform: scale(.6) rotate(10deg); } 8% { opacity: 1; transform: scale(1.1) rotate(14deg); } 35% { transform: translate(70px, -90px) rotate(-18deg); } 60% { opacity: 1; transform: translate(40px, -170px) rotate(26deg); } 100% { opacity: 0; transform: translate(110px, -290px) rotate(-30deg) scale(.8); } }
+.jb-flash { position: absolute; left: -5px; top: 21px; width: 240px; height: 240px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(198,255,61,.95) 0%, rgba(198,255,61,.35) 45%, rgba(198,255,61,0) 70%); animation: jb-flash .7s ease-out 1.42s both; }
+@keyframes jb-flash { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(2.6); } }
+.jb-bit { position: absolute; left: -14px; top: -14px; animation: jb-bit 1.1s cubic-bezier(.15,.8,.3,1) 1.45s both; }
+@keyframes jb-bit { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1); } }
+.jb-pop { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.jb-stamp {
+  margin: 0; padding: 4px 22px 9px; background: var(--volt); color: #0A0A0B; font: 400 56px/1 var(--font); white-space: nowrap;
+  border: 4px solid #0A0A0B; outline: 3px solid #F5F5F3; box-shadow: 6px 7px 0 #000; rotate: -6deg;
+  animation: jb-stamp .45s cubic-bezier(.3,1.5,.5,1) 1.75s both;
+}
+.jb-stamp-settle { background: var(--legendary-2); color: var(--legendary-ink); }
+@keyframes jb-stamp { 0% { opacity: 0; transform: scale(2.8) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
+.jb-pop ~ .rescue-big, .jb-pop ~ .rescue-line { animation: jb-line .5s ease-out 2.1s both; }
+@keyframes jb-line { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.jb-still .jb-token, .jb-still .jb-note, .jb-still .jb-flash, .jb-still .jb-bits { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .jb-token, .jb-note, .jb-flash, .jb-bits { display: none; }
+  .jb-stamp, .jb-pop ~ .rescue-big, .jb-pop ~ .rescue-line { animation: none; }
+}
 .rescue-count { font: 800 64px var(--font); letter-spacing: -0.06em; color: var(--volt); line-height: 1; font-variant-numeric: tabular-nums; transition: color 0.2s; }
 .rescue-count small { font-size: 22px; margin-left: 2px; }
 .rescue-count.dim { color: rgba(198, 255, 61, 0.35); }

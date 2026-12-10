@@ -53,15 +53,16 @@ describe('rescueEndingFrom: how the watched rescue ended, read from the feed', (
 const ending = (e: Partial<RescueEnding> & Pick<RescueEnding, 'kind'>) => ({ at: '2026-11-17T10:00:00.000Z', rescuer: false, heldMs: 9_000, ...e }) as RescueEnding
 
 describe('RescueEnd', () => {
-  it('freed, for the rescuer: LEPAS!, how many and their head start', () => {
+  it('freed, for the rescuer: jailbreak!, how many and their head start', () => {
     render(<RescueEnd ending={ending({ kind: 'freed', freed: 2, rescuer: true, meFree: true })} onDone={() => {}} />)
-    expect(screen.getByText('LEPAS!')).toBeInTheDocument()
+    expect(screen.getByText('jailbreak!')).toHaveClass('jb-stamp')
     expect(screen.getByText('2 freed.')).toBeInTheDocument()
     expect(screen.getByText('They have a 10 s head start. Now you run too.')).toBeInTheDocument()
   })
 
   it('freed, for a runner it freed: their own head start', () => {
     render(<RescueEnd ending={ending({ kind: 'freed', freed: 2, meFree: true })} onDone={() => {}} />)
+    expect(screen.getByText('lepas!')).toHaveClass('jb-stamp')
     expect(screen.getByText("You're free.")).toBeInTheDocument()
     expect(screen.getByText('Run. 10 s head start: nobody can catch you yet.')).toBeInTheDocument()
   })

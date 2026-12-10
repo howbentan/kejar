@@ -328,7 +328,7 @@ describe('GameScreen: how a rescue ended (rules §9a)', () => {
   const feedLine = (text: string) => ({ at: new Date(100_500).toISOString(), text, means: null, act: false, label: 'RESCUE' })
   const rescue = (by: string) => ({ by, byName: by === 'r1' ? 'Aina' : 'Hafiz', heldMs: 18_000, holdSince: 99_000, resetAt: null })
 
-  it('a runner in Penjara it freed sees the gate open: LEPAS! and their head start', () => {
+  it('a runner in Penjara it freed sees the gate open: lepas! and their head start', () => {
     state.view = testView({ rescue: rescue('r3'), me: { ...base.me, jailed: true, caught_at: new Date(10_000).toISOString() } })
     const { rerender } = render(<GameScreen code="ABC234" />)
     state.view = testView({
@@ -338,7 +338,7 @@ describe('GameScreen: how a rescue ended (rules §9a)', () => {
       me: { ...base.me, jailed: false, freed_once: true, freed_at: new Date(100_500).toISOString(), caught_at: new Date(10_000).toISOString() },
     })
     rerender(<GameScreen code="ABC234" />)
-    expect(screen.getByText('LEPAS!')).toBeInTheDocument()
+    expect(screen.getByText('lepas!')).toBeInTheDocument()
     expect(screen.getByText("You're free.")).toBeInTheDocument()
   })
 
@@ -359,7 +359,7 @@ describe('GameScreen: how a rescue ended (rules §9a)', () => {
     const { rerender } = render(<GameScreen code="ABC234" />)
     state.view = testView({ now: 101_000, rescue: null, feed: [feedLine('Jailbreak! 2 Dikejar free.')] })
     rerender(<GameScreen code="ABC234" />)
-    expect(screen.queryByText('LEPAS!')).toBeNull()
+    expect(screen.queryByText('lepas!')).toBeNull()
   })
 })
 

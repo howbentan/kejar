@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RESCUE_HOLD_MS } from '../../../shared/penjara'
 import { rescueFailedText, type View } from '../../../shared/views.js'
 import { shouldPlay } from '../moments'
-import Stamp from '../Stamp'
-import PenjaraGate from './PenjaraGate'
+import JailbreakPop from './JailbreakPop'
 import RescueLock, { type RescueLockMode } from './RescueLock'
 import { heldAt } from './rescueTime'
 import { useRescueSounds } from './useRescueSounds'
@@ -92,8 +91,8 @@ function failLine(e: Extract<RescueEnding, { kind: 'failed' }>): string {
 }
 
 /**
- * How a rescue ended (rules §9a), over everything for a few seconds; a tap ends it early. Freed: the gate swings open
- * and LEPAS! stamps down, with the head start for the rescuer or for the runner it freed. Failed: the key snaps, with
+ * How a rescue ended (rules §9a), over everything for a few seconds; a tap ends it early. Freed: the jailbreak pop
+ * (JailbreakPop), with the head start for the rescuer or for the runner it freed. Failed: the key snaps, with
  * why. Reset: the key spins back. The rescuer's phone plays the unlock or the spin-back.
  */
 export default function RescueEnd({ ending, onDone }: { ending: RescueEnding; onDone: () => void }) {
@@ -119,8 +118,7 @@ export default function RescueEnd({ ending, onDone }: { ending: RescueEnding; on
     <div className="moment rescue-end" role="status" onClick={onDone}>
       {ending.kind === 'freed' ? (
         <>
-          <PenjaraGate state="open" size={230} />
-          <Stamp text="LEPAS!" />
+          <JailbreakPop kind="rescue" word={ending.rescuer ? 'jailbreak!' : 'lepas!'} />
           {ending.rescuer || !ending.meFree ? (
             <>
               <p className="rescue-big">{`${ending.freed} freed.`}</p>

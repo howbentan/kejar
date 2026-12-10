@@ -22,6 +22,7 @@ import Cancelled from './Cancelled'
 import Results from './Results'
 import RunnerChase from './RunnerChase'
 import RescueEnd, { useRescueEnding } from '../game/rescue/RescueEnd'
+import SettlePop, { useSettlePop } from '../game/rescue/SettlePop'
 import type { View } from '../../shared/views.js'
 
 // A disqualified (Luar Garisan) runner deliberately keeps sending location while the app is open: it only feeds
@@ -96,6 +97,8 @@ export default function GameScreen({ code }: { code: string }) {
 
   // How a rescue this player was part of ended: over whichever screen comes next (a freed runner leaves Penjara).
   const rescueEnd = useRescueEnding(current)
+  // Settle freed this runner (the holder too): the same pop, with Dato Seri's card.
+  const settlePop = useSettlePop(current)
 
   if (!current || gate.show) return <GameLoading code={code} error={error} {...gate.loader} />
   if (current.cancelled) return <Cancelled code={code} organiser={current.me.id === 'host'} />
@@ -140,6 +143,7 @@ export default function GameScreen({ code }: { code: string }) {
       )}
       {!current.paused && <Moments view={current} />}
       {rescueEnd.ending && <RescueEnd key={rescueEnd.ending.at} ending={rescueEnd.ending} onDone={rescueEnd.done} />}
+      {settlePop.pop && <SettlePop key={settlePop.pop.at} onDone={settlePop.done} />}
       {takeover}
       {/* Hang Hebat's chosen runner: their own wanted poster, over the rule card. */}
       <SosIcon code={code} view={current} />
