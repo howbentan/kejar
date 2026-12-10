@@ -369,7 +369,7 @@ export default function MarshalTools({
           {players.map((p) => (
             <tr key={p.id}>
               <td>{p.name}</td>
-              <td>{p.role}</td>
+              <td>{p.role === 'runner' ? 'Dikejar' : p.role === 'chaser' ? 'Kejar' : p.role === 'marshal' ? 'Marshal' : 'No side yet'}</td>
               <td className="mono">{p.role === 'runner' ? tagText(p.tag_id) : ''}</td>
               <td>{p.disqualified_at ? <LuarGarisanStatus /> : p.jailed && <JailStatus p={p} now={view.now} />}</td>
               <td style={{ textAlign: 'right' }}>

@@ -57,7 +57,7 @@ beforeEach(() => {
   call.mockReset()
   call.mockImplementation(async (action: string) => {
     if (action === 'state') return lobbyView
-    if (action === 'start') throw new ApiError(409, 'Need at least 1 chaser')
+    if (action === 'start') throw new ApiError(409, 'Need at least 1 Kejar')
     if (action === 'setRoles') return { roles: {}, problems: [] }
     return {}
   })
@@ -155,7 +155,7 @@ describe('HostLobby', () => {
   it('shows the start problem from the server verbatim', async () => {
     render(<HostLobby code="ABC234" />)
     fireEvent.click(await screen.findByRole('button', { name: /^start$/i }))
-    expect(await screen.findByText('Need at least 1 chaser')).toBeInTheDocument()
+    expect(await screen.findByText('Need at least 1 Kejar')).toBeInTheDocument()
   })
 
   it('sides are random by default: no per-player picker, a draw button that draws the new ones', async () => {

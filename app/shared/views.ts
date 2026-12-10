@@ -1059,7 +1059,7 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
     case 'ping':
       return `Ping: ${count(Number(e.data.seen ?? 0), 'runner')} seen`
     case 'caught':
-      return target && actor ? `${tagLabel(target)} caught by ${actor.name}` : 'A runner was caught'
+      return target && actor ? `${tagLabel(target)} caught by ${actor.name}` : 'A Dikejar was caught'
     case 'jailbreak':
       return `Jailbreak! ${Number(e.data.freed ?? 0)} Dikejar free.`
     case 'reel-free':
@@ -1077,7 +1077,7 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
       if (e.data.kind === 'toll') return 'A Kejar used Tee And Gee'
       return null
     case 'frozen':
-      return target ? `A Dikejar froze ${target.name}'s power-up` : 'A Dikejar froze a chaser power-up'
+      return target ? `A Dikejar froze ${target.name}'s power-up` : "A Dikejar froze a Kejar's power-up"
     case 'shielded':
       return target ? `${tagLabel(target)} blocked a catch with Durian` : 'A Dikejar blocked a catch with Durian'
     case 'paused':
@@ -1089,7 +1089,7 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
     case 'restored':
       return `${String(e.data.name ?? 'A player')} is back in`
     case 'auto-jail-undone':
-      return target ? `${tagLabel(target)} is back in the game (marshal)` : 'A runner is back in the game (marshal)'
+      return target ? `${tagLabel(target)} is back in the game (marshal)` : 'A Dikejar is back in the game (marshal)'
     case 'kejar-undone':
       // An undone house arrest names nobody: the feed never said who Super Ring saved.
       if (e.data.arrest === true) return 'A marshal undid a kejar.'
@@ -1104,10 +1104,10 @@ function feedText(e: GameEvent, byId: Map<string, Player>): string | null {
     case 'arrested':
       return 'Something legendary saved a Dikejar.'
     case 'auto-jailed':
-      if (e.data.cause === 'revoked') return target ? `${tagLabel(target)} sent to Penjara` : 'A runner was sent to Penjara'
-      if (e.data.cause === 'hijau') return target ? `${tagLabel(target)} missed Mak kau hijau, sent to Penjara` : 'A runner missed Mak kau hijau, sent to Penjara'
-      if (e.data.cause === 'banjir') return target ? `${tagLabel(target)} got caught in the flood, sent to Penjara` : 'A runner got caught in the flood, sent to Penjara'
-      return target ? `${tagLabel(target)} missed 2 check-ins, sent to Penjara` : 'A runner missed 2 check-ins, sent to Penjara'
+      if (e.data.cause === 'revoked') return target ? `${tagLabel(target)} sent to Penjara` : 'A Dikejar was sent to Penjara'
+      if (e.data.cause === 'hijau') return target ? `${tagLabel(target)} missed Mak kau hijau, sent to Penjara` : 'A Dikejar missed Mak kau hijau, sent to Penjara'
+      if (e.data.cause === 'banjir') return target ? `${tagLabel(target)} got caught in the flood, sent to Penjara` : 'A Dikejar got caught in the flood, sent to Penjara'
+      return target ? `${tagLabel(target)} missed 2 check-ins, sent to Penjara` : 'A Dikejar missed 2 check-ins, sent to Penjara'
     default:
       return null
   }

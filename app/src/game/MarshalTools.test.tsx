@@ -47,6 +47,15 @@ afterEach(() => {
 })
 
 describe('MarshalTools', () => {
+  it('the roster names each side as the game does: Dikejar and Kejar, not runner and chaser', () => {
+    render(<MarshalTools code="ABC234" view={testView({ roster: roster as never })} refresh={refresh} />)
+    expect(screen.getByRole('row', { name: /Aina/ })).toHaveTextContent('Dikejar')
+    expect(screen.getByRole('row', { name: /Ben/ })).toHaveTextContent('Kejar')
+    expect(screen.queryByText('runner')).toBeNull()
+    expect(screen.queryByText('chaser')).toBeNull()
+  })
+
+
   it('Pause calls pause with the organiser key and then refreshes', async () => {
     render(<MarshalTools code="ABC234" view={testView()} refresh={refresh} />)
     fireEvent.click(screen.getByRole('button', { name: 'Pause game' }))
