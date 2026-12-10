@@ -8,10 +8,10 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MIN, T0 } from '../../shared/fixtures.js'
-import { JAIL_QR, stationQr, tagQr } from '../../shared/ids.js'
+import { JAIL_QR, slipQr, stationQr, tagQr } from '../../shared/ids.js'
 import { slotCapacity, slotsUsed } from '../../shared/powerups.js'
 import { seeded } from '../../shared/testing.js'
-import type { PowerUpKind, Role } from '../../shared/types.js'
+import type { LegendaryKind, PowerUpKind, Role } from '../../shared/types.js'
 import type { View } from '../../shared/views.js'
 import { ActionError, actions, type ActionName } from './actions.js'
 import { hashToken } from './secrets.js'
@@ -41,7 +41,7 @@ beforeEach(() => {
 type P = { name: string; token: string; playerId: string; role: Role; tagId?: number }
 
 /** A Full (or Core) game: Ben, Kim and Lee chase; Aina #07, Hafiz #03 and Wei #09 run; Siti marshals. Not started. */
-async function lobby(mode: 'core' | 'full' = 'full') {
+async function lobby(mode: 'core' | 'full' = 'full', settings: object = {}) {
   const org = await store.createOrganisation({ name: 'kejar.', created_at: new Date(now).toISOString() })
   const organiserToken = `sweep-organiser-${++seq}`
   await store.createOrganiser({
@@ -51,7 +51,7 @@ async function lobby(mode: 'core' | 'full' = 'full') {
     session_token_hash: hashToken(organiserToken),
     session_created_at: new Date(now).toISOString(),
   })
-  const { code } = await run('create', { arenaId: 'around-me', center: CENTER, settings: { mode }, organiserToken, stations: STATIONS })
+  const { code } = await run('create', { arenaId: 'around-me', center: CENTER, settings: { mode, ...settings }, organiserToken, stations: STATIONS })
   const people: P[] = []
   const roles: Record<string, Role> = {}
   for (const [name, role, tagId] of [
@@ -200,11 +200,34 @@ describe('sweep 2: every card used where it should work, then again', () => {
 })
 
 /** Seeded random players through a whole game. Returns what went wrong, if anything. */
-async function playOut(seed: number) {
+/** One seeded random game. `slow`: Full, and Kejar mostly hold back from catching, so the game reaches its endgame. */
+async function playOut(seed: number, slow = false) {
   const dice = seeded(seed)
   const pick = <T>(xs: T[]) => xs[Math.floor(dice() * xs.length)]
-  const mode = seed % 2 ? 'full' : 'core'
-  const g = await lobby(mode)
+  const mode = slow || seed % 2 ? 'full' : 'core'
+  // Full games take each endgame in turn (the roll draws from one seeded source, so left to it they'd all match).
+  const endgame = (['hebat', 'pkp', 'banjir', 'bomba'] as const)[(slow ? seed : Math.floor(seed / 2)) % 4]
+  const endgames = { bomba: 'off', hebat: 'off', pkp: 'off', banjir: 'off', [endgame]: 'on' }
+  const g = await lobby(mode, mode === 'full' ? { legendaries: { dato: 'stash', bomoh: 'stash', ring: 'stash', hijau: 'stash' }, endgames } : {})
+  // Full games hide all four legendaries, one Tupperware each, a little way out from the middle.
+  const boxes = new Map<LegendaryKind, { n: number; e: number; qr: string }>()
+  if (mode === 'full') {
+    const game = (await store.gameByCode(g.code))!
+    const org = (await store.organiserById(game.organiser_id))!.organisation_id
+    const spots: [LegendaryKind, number, number][] = [['dato', 60, 60], ['ring', -60, 60], ['bomoh', 60, -60], ['hijau', -60, -60]]
+    for (const [kind, n, e] of spots) {
+      const side = kind === 'dato' || kind === 'ring' ? 'dikejar' : 'kejar'
+      const taken = new Set([...boxes.values()].map((b) => b.qr))
+      let free = (await store.slips(org)).filter((x) => x.side === side && !x.used_at && !x.bound_game_id && !taken.has(slipQr(x.token)))
+      if (!free.length) {
+        await store.makeSlipSheet(org)
+        free = (await store.slips(org)).filter((x) => x.side === side && !x.used_at && !x.bound_game_id && !taken.has(slipQr(x.token)))
+      }
+      const at = spot(n, e)
+      await store.updateGame(game.id, { [`${kind}_stash`]: { lat: at.lat, lng: at.lng, claimedBy: null, claimedAt: null } })
+      boxes.set(kind, { n, e, qr: slipQr(free[0].token) })
+    }
+  }
   const problems: string[] = []
   const where = new Map<string, { n: number; e: number }>()
   for (const [i, p] of g.people.entries()) where.set(p.playerId, { n: 20 + i * 5, e: 0 })
@@ -256,7 +279,7 @@ async function playOut(seed: number) {
       const prey = pick(g.people.filter((x) => x.role === 'runner'))
       const at = walk(p.playerId, dt, where.get(prey.playerId))
       const d = Math.hypot(where.get(prey.playerId)!.n - where.get(p.playerId)!.n, where.get(prey.playerId)!.e - where.get(p.playerId)!.e)
-      if (d < 15) await call('catch', { code: g.code, token: p.token, tagQr: tagQr(prey.tagId!), ...at })
+      if (d < 15 && !(slow && dice() < 0.85)) await call('catch', { code: g.code, token: p.token, tagQr: tagQr(prey.tagId!), ...at })
       else await call('location', { code: g.code, token: p.token, ...at })
     } else if (roll < 0.6) {
       const s = pick(stationsNE)
@@ -322,6 +345,35 @@ async function playOut(seed: number) {
         now += 20_000
         await call('restorePlayer', { code: g.code, token: g.siti.token, playerId: who.playerId })
       }
+    } else if (roll < 0.96 && boxes.size) {
+      // Go for a Tupperware: Dikejar for Dato Seri and Super Ring, Kejar for Bomoh and Mak Kau Hijau. Walk the whole
+      // way, a fix every 5 s, then scan the slip.
+      const mine = [...boxes.entries()].filter(([k]) => (k === 'dato' || k === 'ring') === (p.role === 'runner'))
+      const [, box] = pick(mine)
+      let at = walk(p.playerId, dt, box)
+      for (let t = 0; t < 12 && Math.hypot(box.n - where.get(p.playerId)!.n, box.e - where.get(p.playerId)!.e) >= 10; t++) {
+        await call('location', { code: g.code, token: p.token, ...at })
+        now += 5_000
+        at = walk(p.playerId, 5, box)
+      }
+      const r = await call('claim', { code: g.code, token: p.token, qr: box.qr, ...at })
+      if (r?.ok && r.deal) await call('pickCard', { code: g.code, token: p.token, dealId: r.deal.id, index: 0 })
+    } else if (roll < 0.99 && p.role === 'runner') {
+      // Dato Seri: settle at Penjara for up to two of the jailed; Mak Kau Hijau: tap green while it runs.
+      const game = (await store.gameByCode(g.code))!
+      const here = where.get(p.playerId)!
+      if (game.hijau && dice() < 0.8) await call('touchGreen', { code: g.code, token: p.token, ...fix(here.n, here.e) })
+      else {
+        // Walk all the way to Penjara, a fix every 5 s, then settle.
+        let at = walk(p.playerId, dt, { n: 0, e: 0 })
+        for (let t = 0; t < 12 && Math.hypot(where.get(p.playerId)!.n, where.get(p.playerId)!.e) >= 10; t++) {
+          await call('location', { code: g.code, token: p.token, ...at })
+          now += 5_000
+          at = walk(p.playerId, 5, { n: 0, e: 0 })
+        }
+        const jailed = (await store.players(g.gameId)).filter((x) => x.jailed && x.id !== p.playerId).map((x) => x.id)
+        await call('settle', { code: g.code, token: p.token, qr: JAIL_QR, targetIds: jailed.slice(0, Math.floor(dice() * 4)), ...at })
+      }
     } else {
       await call('state', { code: g.code, token: p.token })
     }
@@ -358,10 +410,15 @@ async function playOut(seed: number) {
   if (!problems.length && !ended) problems.push(`seed ${seed}: the game never ended`)
   if (process.env.SWEEP_STATS) {
     const tally: Record<string, number> = {}
-    for (const e of await store.events(g.gameId)) tally[e.type] = (tally[e.type] ?? 0) + 1
+    for (const e of await store.events(g.gameId)) {
+      const k = e.type === 'endgame' || e.type === 'legendary' ? `${e.type}:${e.data.kind}` : e.type
+      tally[k] = (tally[k] ?? 0) + 1
+    }
     const kinds: Record<string, number> = {}
     for (const u of await store.powerUps(g.gameId)) if (u.used_at) kinds[u.kind] = (kinds[u.kind] ?? 0) + 1
-    console.log(`seed ${seed}`, JSON.stringify(tally), 'used', JSON.stringify(kinds))
+    const game = (await store.gameByCode(g.code))! as unknown as Record<string, { claimedBy?: string | null } | null>
+    const claimed = [...boxes.keys()].filter((k) => game[`${k}_stash`]?.claimedBy)
+    console.log(`seed ${seed} ${((now - T0) / MIN).toFixed(0)}min`, JSON.stringify(tally), 'used', JSON.stringify(kinds), 'claimed', claimed.join(','))
   }
   return problems
 }
@@ -370,4 +427,10 @@ describe('sweep 3: whole games played out by random players', () => {
   it.each(Array.from({ length: Number(process.env.SWEEP_SEEDS ?? 30) }, (_, i) => i + 1))('seed %i: nothing crashes and the rules hold', async (seed) => {
     expect(await playOut(seed)).toEqual([])
   }, 60_000)
+})
+
+describe('sweep 4: slow Full games that reach their endgame, all four legendaries hidden', () => {
+  it.each(Array.from({ length: Number(process.env.SWEEP_SEEDS ?? 12) }, (_, i) => i + 101))('seed %i: nothing crashes and the rules hold', async (seed) => {
+    expect(await playOut(seed, true)).toEqual([])
+  }, 120_000)
 })
