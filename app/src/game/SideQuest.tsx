@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import Decrypt from './Decrypt'
 
 /** Android buzzes while the card is up: 300 ms on, 200 ms off, 300 ms on, every 2 s. */
 const BUZZ = [300, 200, 300]
@@ -8,7 +7,7 @@ const BUZZ_EVERY_MS = 2000
 /** The Tupperware, drawn plainly: a frosted tub, a red lid with clip tabs, a slip peeking out. */
 function Tupper() {
   return (
-    <svg viewBox="-8 -6 116 116" width="150" height="150" className="sq-tub" aria-hidden="true" overflow="visible">
+    <svg viewBox="-8 -6 116 116" width="200" height="200" className="sq-tub" aria-hidden="true" overflow="visible">
       <g stroke="#141414" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
         <path d="M14 46 L86 46 L80 90 Q79 96 72 96 L28 96 Q21 96 20 90 Z" fill="#EAF6FB" />
         <path d="M18 66 L82 66 L80 90 Q79 96 72 96 L28 96 Q21 96 20 90 Z" fill="#CFE9F5" stroke="none" />
@@ -24,7 +23,8 @@ function Tupper() {
 
 /**
  * The private side quest card: it shows while this side's Tupperware is still out there and the player is near it.
- * It never says where (the server never tells the phone). On Android it buzzes until the player taps Found.
+ * It never says where (the server never tells the phone). On Android it buzzes until the player taps the box, which
+ * opens the slip scan (legendary redesign: no Found button, no words beyond the quest).
  */
 /** The card fades by itself after this long; the chip stays so it can be reopened. */
 export const QUEST_SHOW_MS = 8_000
@@ -51,20 +51,11 @@ export default function SideQuest({ onFound, onClose, onTimeout }: { onFound: ()
         <button type="button" className="sq-close" aria-label="Close" onClick={onClose}>
           ×
         </button>
-        <p className="sq-eyebrow">
-          <Decrypt text="TUPPERWARE" delay={250} duration={700} />
-        </p>
-        <h2 className="sq-cipher">
-          <Decrypt text="Find the Tupperware" delay={0} duration={900} />
-        </h2>
-        <div className="sq-art">
+        <p className="sq-eyebrow">SIDE QUEST</p>
+        <h2 className="sq-title">find the tupperware</h2>
+        {/* The box is the button: tap it to scan the slip inside. */}
+        <button type="button" className="sq-art" aria-label="Scan the slip" onClick={onFound}>
           <Tupper />
-        </div>
-        <p className="sq-buzz" aria-hidden="true">
-          <span className="dot" aria-hidden="true" />
-        </p>
-        <button type="button" className="btn sq-found" onClick={onFound}>
-          Found
         </button>
       </div>
     </div>

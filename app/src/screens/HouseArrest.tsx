@@ -1,5 +1,6 @@
 import type { LocationTrouble } from '../game/useGameState'
 import { ARREST_MS, ARREST_RADIUS_M } from '../../shared/arrest.js'
+import { distanceM } from '../../shared/geo.js'
 import type { View } from '../../shared/views.js'
 import GameMap from '../game/Map'
 import { clock, useServerNow } from '../game/time'
@@ -7,6 +8,7 @@ import { Screen } from '../game/ui'
 import { useWakeLock } from '../game/useWakeLock'
 import { Feed, useLocationPings } from './RunnerChase'
 import LocationOff from './LocationOff'
+import RingPop from '../game/rescue/RingPop'
 
 /**
  * How often a phone under house arrest sends a fresh fix. The release check wants one from the last 20 s, and a still
@@ -17,9 +19,10 @@ export const ARREST_PING_MS = 5_000
 
 /**
  * Super Ring's house arrest (new power-ups §6.2), in place of the chase screen while `view.arrest` is set: the 26 m
- * circle and my dot, the countdown (held still while paused), and a reminder to keep Kejar open. While it waits for a
+ * circle and my dot, a big countdown in a ring of the time left (held still while paused), how far I am from the edge,
+ * and the one rule that sends them to Penjara (legendary redesign G). While it waits for a
  * fresh fix (after an auto-jail or Mak Kau Hijau) it asks them to open Kejar, with the seconds left. `released` is
- * the moment after it ends free: `Free! Super Ring is spent.` (bail revoked goes to the normal Penjara screen).
+ * the moment after it ends free: the Super Ring pop (bail revoked goes to the normal Penjara screen).
  */
 export default function HouseArrest({ code, view, released = false, locationOff = false }: { code: string; view: View; released?: boolean; locationOff?: LocationTrouble | true }) {
   const ticking = useServerNow(view.now)
@@ -31,12 +34,9 @@ export default function HouseArrest({ code, view, released = false, locationOff 
 
   if (!arrest) {
     return (
-      <Screen eyebrow="SUPER RING">
-        <h1 className="jail-title">
-          Free! Super Ring is spent<span className="arrest-stop">.</span>
-        </h1>
-        <p className="muted">Back to the chase.</p>
-      </Screen>
+      <div className="moment rescue-end rp-end" role="status" aria-label="Free! Super Ring is spent.">
+        <RingPop />
+      </div>
     )
   }
 
@@ -60,24 +60,32 @@ export default function HouseArrest({ code, view, released = false, locationOff 
     )
   }
 
+  const left = Math.max(0, arrest.endsAt - now)
+  const me = view.dots.find((d) => d.kind === 'me')
+  const toEdge = arrest.center && me ? Math.max(0, Math.round(ARREST_RADIUS_M - distanceM(arrest.center, me))) : null
   return (
     <Screen eyebrow="HOUSE ARREST">
-      <div className="arrest-count" role="timer">
-        {clock(Math.max(0, arrest.endsAt - now))}
+      <div className="arrest-head">
+        <svg className="arrest-ring" viewBox="0 0 120 120" data-left={(left / ARREST_MS).toFixed(3)} aria-hidden="true">
+          <circle cx="60" cy="60" r="54" className="arrest-ring-track" />
+          <circle cx="60" cy="60" r="54" className="arrest-ring-left" pathLength={1} strokeDasharray={`${left / ARREST_MS} 1`} transform="rotate(-90 60 60)" />
+        </svg>
+        <div className="arrest-count" role="timer">
+          {clock(left)}
+        </div>
       </div>
-      <h1 className="jail-title" style={{ fontSize: 22 }}>
-        {`House arrest: stay within ${ARREST_RADIUS_M} m for ${clock(ARREST_MS)}.`}
-      </h1>
+      <p className="arrest-line">stay inside. then you're free.</p>
       <LocationOff off={locationOff} />
-      <GameMap
-        arena={view.arena}
-        dots={view.dots}
-        height={260}
-        circle={arrest.center ? { ...arrest.center, radiusM: ARREST_RADIUS_M } : null}
-      />
-      <span className="arrest-chip">{`${ARREST_RADIUS_M} M · STAY INSIDE`}</span>
-      <p className="muted">Keep Kejar open.</p>
-      <Feed view={view} />
+      <GameMap arena={view.arena} dots={view.dots} height={250} circle={arrest.center ? { ...arrest.center, radiusM: ARREST_RADIUS_M } : null} />
+      {toEdge !== null && (
+        <div className="arrest-edge">
+          <div className="arrest-edge-bar">
+            <span style={{ width: `${(toEdge / ARREST_RADIUS_M) * 100}%` }} />
+          </div>
+          <span>{`${toEdge} m to the edge`}</span>
+        </div>
+      )}
+      <p className="arrest-rule">step out or lose gps = penjara</p>
     </Screen>
   )
 }

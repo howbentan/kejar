@@ -717,6 +717,23 @@ describe("Bomoh's team-wide reveal (jail design §2e)", () => {
     expect(v.dots.find((d) => d.id === 'r2')).toMatchObject({ exact: true, revealedBy: 'bomoh' })
   })
 
+  it("tells a free Dikejar when Pontianak put them at their true spot this ping (for her jumpscare)", () => {
+    const game = { ...g, bomoh_stash: bomohStash(T0 + 12 * MIN) }
+    expect(view(aina, { game }).pingByPontianak).toBe(true)
+    // Without her, an ordinary ping.
+    expect(view(aina).pingByPontianak).toBe(false)
+    // A Kejar never gets it; nor a Dikejar the ping didn't show.
+    expect(view(chaser, { game }).pingByPontianak).toBe(false)
+    expect(view(wei, { game }).pingByPontianak).toBe(false)
+    // Gostan put the dot somewhere else: she didn't see the real them.
+    const decoy: PowerUp = {
+      id: 'u2', game_id: 'g1', player_id: 'r1', kind: 'decoy', station: 1,
+      claimed_at: iso(T0 + 13 * MIN), used_at: iso(T0 + 14 * MIN),
+      consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null,
+    }
+    expect(view(aina, { game, powerUps: [decoy] }).pingByPontianak).toBe(false)
+  })
+
   it('stays active through exactly the second ping-reveal after the claim', () => {
     // Claimed before the chase's first reveal (10 min): both the 10 min and 15 min reveals count, so the
     // most recent (15 min, the 2nd since the claim) is still the card's last active reveal.

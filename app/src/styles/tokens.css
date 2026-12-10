@@ -194,13 +194,12 @@ select.input option { background: #141614; color: var(--white); }
 .map-compass:focus-visible { outline: 2px solid var(--volt); outline-offset: 3px; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .map-compass .needle.wiggle { animation: none; } }
 .view-btn {
-  position: absolute; z-index: 3; right: 14px; bottom: 20px; width: 44px; height: 44px; border-radius: 50%; padding: 0;
-  display: grid; place-items: center; cursor: pointer; appearance: none; color: var(--white);
-  background: rgba(10, 10, 11, 0.78); border: 1px solid rgba(245, 245, 243, 0.16); backdrop-filter: blur(8px);
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s;
+  position: absolute; z-index: 3; right: 10px; bottom: 16px; width: 52px; height: 52px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center; cursor: pointer; appearance: none; background: none; border: 0;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45)); transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .view-btn:active { transform: scale(0.9); }
-.view-btn.on { color: var(--black); background: var(--white); border-color: var(--white); }
+.view-btn.on { transform: rotate(8deg); }
 .map-me span { color: var(--volt); font-size: 14px; line-height: 1; }
 
 /* Centre marker for the play-area picker */
@@ -955,13 +954,16 @@ html { -webkit-tap-highlight-color: transparent; }
 .sq { position: fixed; inset: 0; z-index: 30; background: rgba(5, 5, 5, 0.55); display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box; }
 .sq-card { position: relative; width: 100%; max-width: 360px; background: var(--white); color: #0A0A0B; border-radius: 26px; padding: 20px 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); animation: sq-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes sq-pop { from { transform: scale(0.7) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
-.sq-eyebrow { margin: 0; font: 500 10px var(--mono); letter-spacing: 0.22em; color: var(--legendary-ink); background: var(--legendary-2); padding: 4px 9px; border-radius: 999px; }
+.sq-eyebrow { margin: 0; font: 700 11px var(--mono); letter-spacing: 0.22em; color: var(--white); background: #E63946; padding: 5px 11px; border-radius: 999px; }
+.sq-title { margin: 4px 0 0; font: 400 30px/1.05 var(--font); letter-spacing: 0; }
+.sq-art { all: unset; cursor: pointer; padding: 6px 0 2px; border-radius: 20px; }
+.sq-art:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; }
 .sq-card h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.05; }
 .sq-cipher { min-height: 2.1em; display: grid; place-items: center; }
 .decrypt { font-variant-ligatures: none; }
 .sq-art { padding: 4px 0; }
-.sq-tub { animation: sq-wob 1.4s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes sq-wob { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-7deg); } 82% { transform: rotate(6deg); } 89% { transform: rotate(-3deg); } }
+.sq-tub { animation: sq-wob 1.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes sq-wob { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-9deg); } 20% { transform: rotate(8deg); } 30% { transform: rotate(-6deg); } 40% { transform: rotate(4deg); } 50% { transform: rotate(0); } }
 .sq-buzz { margin: 2px 0 4px; font: 500 10.5px var(--mono); letter-spacing: 0.06em; color: #555; display: flex; align-items: center; gap: 6px; }
 .sq-buzz .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tupper-2); animation: sq-blink 1.4s infinite; }
 @keyframes sq-blink { 50% { opacity: 0.25; } }
@@ -972,18 +974,17 @@ html { -webkit-tap-highlight-color: transparent; }
 
 /* The Tupperware unlock (spec §5.6), ported from the Tupperware mockup: dark, doodly, in the legendary's own colour; the
    card back rises out of the red box and flips. Every animation runs on one 7 s timeline (TAKEOVER_MS in
-   TupperwareTakeover.tsx; FLIP_AT_MS and BUTTON_AT_MS are percentages of it). `.to-end` is the still end state, for a tap
+   TupperwareTakeover.tsx; FLIP_AT_MS is a percentage of it). `.to-end` is the still end state, for a tap
    to skip and for reduced motion (the component sets it at once when the phone asks for less movement). */
 .to {
   position: fixed; inset: 0; z-index: 48; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   padding: 24px; box-sizing: border-box; text-align: center; overflow: hidden; background: var(--black); color: var(--white);
 }
-.to.leg-dato { --leg: var(--legendary-2); }
-.to.leg-ring, .to.leg-hijau, .to.leg-bomoh { --leg: var(--legendary-2); }
-.to-doodles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.to-doodles .dd { stroke-dasharray: 1; stroke-dashoffset: 1; animation: to-draw 0.5s ease-out forwards; }
-@keyframes to-draw { to { stroke-dashoffset: 0; } }
-.to-eyebrow { position: relative; margin: 0; font: 500 11px var(--mono); letter-spacing: 0.24em; color: var(--leg); animation: to-fadein 7s both; }
+.to.leg-dato { --leg: #FFD60A; }
+.to.leg-ring { --leg: #FFA94D; }
+.to.leg-hijau { --leg: #3FA86B; }
+.to.leg-bomoh { --leg: #E63946; }
+.to-doodles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .to-stage { position: relative; width: 230px; height: 400px; flex: none; }
 /* the card back in the legendary's colour, then the flip */
 .to .flip { width: 150px; height: 234px; perspective: 900px; }
@@ -1017,26 +1018,12 @@ html { -webkit-tap-highlight-color: transparent; }
   44% { transform: translateY(-130px) rotate(-5deg) scale(1.04); opacity: 1; } 50% { transform: translateY(-120px) rotate(-3deg) scale(1); }
   64%, 100% { transform: translateY(-58px) rotate(-2deg) scale(1.06); opacity: 1; }
 }
-.to-card .pc-scribbles path { stroke-dasharray: 400; stroke-dashoffset: 400; animation: to-draw2 0.9s ease-out forwards; animation-delay: 4.1s; }
-@keyframes to-draw2 { to { stroke-dashoffset: 0; } }
-.to-sub { position: relative; margin: 0; max-width: 360px; font-size: 14px; color: rgba(245, 245, 243, 0.75); animation: to-fadein2 7s both; }
-/* The button mounts at BUTTON_AT_MS, so it rises in on its own short clock. */
-.to .btn.to-btn { position: relative; width: 100%; max-width: 360px; background: var(--leg); color: var(--black); animation: to-up 0.7s both; }
-.to-skip {
-  all: unset; position: absolute; bottom: 18px; padding: 6px 10px; cursor: pointer; font: 500 10px var(--mono); letter-spacing: 0.18em;
-  text-transform: uppercase; color: rgba(245, 245, 243, 0.4); animation: to-skipfade 7s both;
-}
-.to-skip:focus-visible { outline: 2px solid var(--leg); outline-offset: 2px; border-radius: 6px; }
-@keyframes to-skipfade { 0%, 50% { opacity: 1; } 58%, 100% { opacity: 0; } }
-@keyframes to-fadein { 0% { opacity: 0; } 8%, 100% { opacity: 1; } }
-@keyframes to-fadein2 { 0%, 55% { opacity: 0; transform: translateY(10px); } 65%, 100% { opacity: 1; transform: none; } }
-@keyframes to-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-/* The end state, still: the box gone, the card face up where it landed, every doodle drawn, the words and button in. */
-.to.to-end *, .to.to-end *::before { animation: none !important; }
+/* The end state: the box gone, the card face up where it landed. The doodles and the card's sketch border keep moving. */
+.to.to-end .to-stage *, .to.to-end .to-stage *::before { animation: none !important; }
+.to.to-end .to-stage .legend-fx *, .to.to-end .to-stage .legend-fx { animation: revert !important; }
 .to.to-end .flip-inner { transform: rotateY(180deg); }
 .to.to-end .to-card { transform: translateY(-58px) rotate(-2deg) scale(1.06); }
 .to.to-end .to-tub { opacity: 0; }
-.to.to-end .dd, .to.to-end .pc-scribbles path { stroke-dashoffset: 0; }
 
 /* The Penjara rescue lock (RescueLock): the key in the lock, four click marks, a rattle that grows with the hold. */
 .flock { display: block; overflow: visible; }
@@ -1435,3 +1422,140 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .alerts-guide-taps button + button { flex: 2; }
 .alerts-guide-foot { flex: none; padding: 12px 16px 18px; text-align: center; position: relative; z-index: 5; }
 .alerts-guide-foot .muted { margin: 0; }
+
+/* Legendary redesign (2026-12-11): a legendary's frame is three hand-drawn strokes over each other, jittering, with its own
+   doodles floating round it (LegendFx). The card's and slot's own border goes. */
+.power-card.legendary { border-color: transparent; }
+.power-card.legendary::before { border-color: transparent; }
+.legend-fx { position: absolute; inset: 0; pointer-events: none; z-index: 3; color: var(--leg); }
+.legend-fx .sketch { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); overflow: visible; }
+.legend-fx .sketch path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; animation: leg-sk 0.36s steps(1) infinite; }
+.legend-fx .sketch path:nth-child(1) { stroke-width: 4.5; opacity: 0.95; }
+.legend-fx .sketch path:nth-child(2) { stroke-width: 2.6; opacity: 0.7; animation-delay: -0.12s; }
+.legend-fx .sketch path:nth-child(3) { stroke-width: 1.6; opacity: 0.55; animation-delay: -0.24s; }
+.slot-fx .sketch { inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); }
+.slot-fx .sketch path:nth-child(1) { stroke-width: 3; }
+.slot-fx .sketch path:nth-child(2) { stroke-width: 2; }
+.slot-fx .sketch path:nth-child(3) { stroke-width: 1.4; }
+@keyframes leg-sk { 0% { transform: translate(0, 0); } 33% { transform: translate(1.4px, -1.2px); } 66% { transform: translate(-1.2px, 0.8px); } }
+.ldd { position: absolute; animation: leg-float 2.6s ease-in-out infinite; }
+.ldd svg { display: block; overflow: visible; animation: leg-jit 0.36s steps(1) infinite; }
+.ldd path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes leg-float { 0%, 100% { transform: translate(0, 0) rotate(-8deg); } 50% { transform: translate(3px, -9px) rotate(9deg); } }
+@keyframes leg-jit { 0% { transform: rotate(0); } 33% { transform: rotate(4deg) translate(0.6px, -0.6px); } 66% { transform: rotate(-3deg) translate(-0.6px, 0.4px); } }
+.slot.legendary { border-color: transparent; position: relative; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .legend-fx .sketch path, .ldd, .ldd svg { animation: none; } }
+
+/* A held legendary, tapped (legendary redesign D, E): the big card in its doodly frame, centred, with three steps. */
+.legend-pop.leg-dato { --leg: #FFD60A; }
+.legend-pop.leg-ring { --leg: #FFA94D; }
+.legend-pop-x { all: unset; position: absolute; top: max(14px, env(safe-area-inset-top)); right: 18px; width: 44px; height: 44px; display: grid; place-items: center; font-size: 34px; line-height: 1; color: var(--white); cursor: pointer; z-index: 2; }
+.legend-pop-x:focus-visible { outline: 2px solid var(--lime); border-radius: 12px; }
+.legend-pop-body { display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
+.legend-pop-body .power-card { margin: 40px 0 0; }
+.legend-steps { list-style: none; margin: 56px 0 0; padding: 0; display: flex; gap: 14px; justify-content: center; }
+.legend-steps li { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 92px; font: 400 16px/1.1 var(--font); color: var(--white); }
+.legend-steps b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--leg); color: var(--black); font-size: 18px; }
+.legend-pop-body .btn-legendary { margin-top: 22px; width: auto; padding: 14px 22px; }
+.legend-pop-body .btn-legendary:disabled { opacity: 0.45; box-shadow: none; }
+.legend-pop-note { margin: 10px 0 0; font: 400 15px var(--font); color: #8a8a86; }
+
+/* House arrest (legendary redesign G): the countdown in a ring of the time left, the circle, the distance, one rule. */
+.arrest-head { position: relative; width: 168px; height: 168px; align-self: center; display: grid; place-items: center; }
+.arrest-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arrest-ring circle { fill: none; stroke-width: 9; }
+.arrest-ring-track { stroke: rgba(255, 169, 77, 0.18); }
+.arrest-ring-left { stroke: var(--ring-2); stroke-linecap: round; transition: stroke-dasharray 1s linear; }
+.arrest-head .arrest-count { font-size: 40px; }
+.screen:has(> .arrest-head) > .eyebrow { align-self: center; text-align: center; }
+.arrest-line { margin: 0; text-align: center; font: 400 20px var(--font); color: var(--white); }
+.arrest-edge { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 16px var(--font); color: var(--ring-2); }
+.arrest-edge-bar { width: 220px; height: 12px; border-radius: 999px; border: 2px solid var(--ring-2); overflow: hidden; }
+.arrest-edge-bar span { display: block; height: 100%; background: var(--ring-2); }
+.arrest-rule { align-self: center; margin: 0; padding: 10px 18px; border-radius: 999px; border: 2px solid #E63946; color: #FF6B6B; font: 400 18px var(--font); text-align: center; }
+
+/* Mak Kau Hijau on a Dikejar (legendary redesign L): dark, the big sticker on a wobbling green splat that is the button. */
+.hijau-takeover.hijau-dark { background: #08130C; color: var(--white); gap: 6px; overflow: hidden; justify-content: center; }
+.hijau-wash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 46%, rgba(63, 168, 107, 0.33), transparent 60%); animation: hijau-wash 1.2s ease-in-out infinite; }
+@keyframes hijau-wash { 50% { opacity: 0.55; } }
+.hijau-fx { position: absolute; inset: 0; }
+.hijau-dark .hijau-title { position: relative; margin: 0; font: 400 46px/1 var(--font); color: #5FD08A; animation: hijau-shake 0.5s steps(2) infinite; }
+@keyframes hijau-shake { 0% { transform: translate(0, 0) rotate(-1deg); } 50% { transform: translate(2px, -1px) rotate(1deg); } }
+.hijau-tap { all: unset; position: relative; width: min(84vw, 340px); aspect-ratio: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hijau-tap:focus-visible { outline: 3px solid var(--lime); outline-offset: 6px; border-radius: 50%; }
+.hijau-tap:disabled { cursor: default; }
+.hijau-tap:active:not(:disabled) .hijau-splat { transform: scale(0.94); }
+.hijau-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hijau-splat { transform-origin: 170px 170px; animation: hijau-blob 1.1s ease-in-out infinite; }
+@keyframes hijau-blob { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.06) rotate(3deg); } }
+.hijau-leaf:not(.on) { opacity: 0.5; }
+.hijau-sticker { position: absolute; inset: 0; display: grid; place-items: center; animation: hijau-bob 1.4s ease-in-out infinite; pointer-events: none; }
+.hijau-sticker svg { width: 58%; height: auto; }
+@keyframes hijau-bob { 50% { transform: translateY(-5px) rotate(4deg); } }
+.hijau-say { position: relative; margin: 14px 0 0; font: 400 40px/1 var(--font); color: #5FD08A; animation: hijau-shake 0.5s steps(2) infinite; }
+.hijau-dark .hijau-count { position: relative; margin: 4px 0 0; font: 400 58px/1 var(--font); color: var(--white); }
+.hijau-rule { position: relative; margin: 2px 0 0; font: 400 20px var(--font); color: #FF6B6B; }
+@media (prefers-reduced-motion: reduce) { .hijau-wash, .hijau-dark .hijau-title, .hijau-splat, .hijau-sticker, .hijau-say { animation: none; } }
+
+/* Pontianak's jumpscare (legendary redesign M): one 4 s run over the whole screen, then the chase comes back. */
+.pt-scare { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: auto; animation: pt-shake 4s steps(1) both; }
+@keyframes pt-shake { 0%, 13% { transform: none; } 15% { transform: translate(-8px, 5px); } 16% { transform: translate(7px, -6px); } 17% { transform: translate(-5px, -3px); } 18% { transform: translate(4px, 6px); } 19%, 100% { transform: none; } }
+.pt-dark { position: absolute; inset: 0; background: #000; animation: pt-dark 4s linear both; }
+@keyframes pt-dark { 0%, 9% { opacity: 0; } 10%, 11% { opacity: 1; } 12% { opacity: 0.2; } 13%, 80% { opacity: 1; } 90%, 100% { opacity: 0; } }
+.pt-flash { position: absolute; inset: 0; background: #E63946; mix-blend-mode: screen; animation: pt-flash 4s linear both; }
+@keyframes pt-flash { 0%, 13% { opacity: 0; } 14% { opacity: 0.85; } 18% { opacity: 0; } 30% { opacity: 0.25; } 32%, 100% { opacity: 0; } }
+.pt-hair { position: absolute; left: -20px; right: -20px; top: -40px; width: calc(100% + 40px); height: 60%; animation: pt-hair 4s ease-out both; }
+@keyframes pt-hair { 0%, 14% { transform: translateY(-120%); opacity: 0; } 22%, 76% { transform: translateY(0); opacity: 0.9; } 84%, 100% { transform: translateY(-120%); opacity: 0; } }
+.pt-her { position: absolute; left: 50%; top: 46%; width: min(84vw, 330px); aspect-ratio: 1; transform-origin: 50% 50%; translate: -50% -50%; animation: pt-her 4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes pt-her { 0%, 13% { transform: scale(0.05); opacity: 0; } 15% { transform: scale(1.35); opacity: 1; } 18% { transform: scale(1.12) rotate(-3deg); opacity: 1; } 21% { transform: scale(1.18) rotate(3deg); opacity: 1; } 24%, 74% { transform: scale(1.15) rotate(0); opacity: 1; } 80%, 100% { transform: scale(1.6); opacity: 0; } }
+.pt-her > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pt-eyes { animation: pt-eyes 0.25s steps(2) infinite; }
+@keyframes pt-eyes { 50% { opacity: 0.3; } }
+.pt-splash { animation: pt-splash 0.36s steps(1) infinite; }
+@keyframes pt-splash { 33% { transform: rotate(1.5deg) translate(1px, -1px); } 66% { transform: rotate(-1deg) translate(-1px, 1px); } }
+.pt-splash .pt-splat, .pt-splash .pt-drop { transform-box: fill-box; transform-origin: 50% 50%; animation: pt-splat 4s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+@keyframes pt-splat { 0%, 14% { transform: scale(0); } 18%, 76% { transform: scale(1); } 82%, 100% { transform: scale(0); } }
+.pt-splash .pt-drip { transform-box: fill-box; transform-origin: 50% 0; animation: pt-drip 4s ease-in both; }
+@keyframes pt-drip { 0%, 18% { transform: scaleY(0); } 40%, 76% { transform: scaleY(1); } 82%, 100% { transform: scaleY(0); } }
+.pt-hihi { position: absolute; margin: 0; font: 400 30px var(--font); color: #E63946; animation: pt-hihi 4s ease-out both; }
+.pt-hihi-1 { left: 7%; top: 17%; rotate: -12deg; }
+.pt-hihi-2 { right: 7%; top: 66%; rotate: 10deg; animation-delay: 0.2s; }
+@keyframes pt-hihi { 0%, 20% { opacity: 0; } 24% { opacity: 1; } 70% { opacity: 0.8; } 78%, 100% { opacity: 0; } }
+.pt-say { position: absolute; left: 0; right: 0; bottom: 12%; text-align: center; animation: pt-say 4s ease-out both; }
+@keyframes pt-say { 0%, 26% { opacity: 0; transform: translateY(10px); } 32%, 74% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; } }
+.pt-say-big { margin: 0; font: 400 40px/1 var(--font); color: #E63946; }
+.pt-say-small { margin: 6px 0 0; font: 400 20px var(--font); color: #d7d7d2; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-scare, .pt-flash, .pt-hair, .pt-eyes, .pt-splash, .pt-splash * { animation: none; }
+  .pt-flash { opacity: 0; }
+  .pt-dark { animation: none; opacity: 1; }
+  .pt-her, .pt-hihi, .pt-say { animation: none; opacity: 1; }
+}
+
+/* Super Ring's release pop (legendary redesign J): the circle spins tight, the packet twists in, the circle breaks,
+   the photo bursts out as a taped polaroid, bebas! stamps in Super Ring orange. Same clock as the jailbreak pop. */
+.rp-pop { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.rp-stage { position: relative; width: 240px; height: 260px; }
+.rp-circle { position: absolute; left: 10px; top: 20px; width: 220px; height: 220px; overflow: visible; animation: rp-spin 1.45s ease-in both; }
+@keyframes rp-spin { from { transform: rotate(0) scale(1.12); } to { transform: rotate(140deg) scale(0.86); } }
+.rp-arc { fill: none; stroke: #FFA94D; stroke-width: 6; stroke-linecap: round; animation: rp-arc 0.9s cubic-bezier(0.15, 0.8, 0.3, 1) 1.45s both; }
+@keyframes rp-arc { 0% { transform: none; opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(40deg); opacity: 0; } }
+.rp-flash { position: absolute; left: 0; top: 10px; width: 240px; height: 240px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,169,77,.95) 0%, rgba(255,169,77,.35) 45%, rgba(255,169,77,0) 70%); animation: jb-flash .7s ease-out 1.42s both; }
+.rp-bits, .rp-token { position: absolute; left: 120px; top: 130px; width: 0; height: 0; }
+.rp-bit { position: absolute; left: -14px; top: -14px; animation: jb-bit 1.1s cubic-bezier(.15,.8,.3,1) 1.45s both; }
+.rp-token > svg { position: absolute; translate: -50% -50%; animation: jb-twist 1.25s cubic-bezier(.2,.7,.25,1) .3s both; }
+.rp-photo { position: absolute; left: 34px; top: 14px; width: 172px; padding: 10px 10px 34px; background: #F5F5F3; border: 2px solid #141414; box-shadow: 6px 7px 0 #000; rotate: -5deg; animation: rp-photo .6s cubic-bezier(.3,1.6,.5,1) 1.5s both; }
+.rp-photo img { display: block; width: 100%; height: 178px; object-fit: cover; object-position: 50% 28%; border: 2px solid #141414; }
+.rp-tape { position: absolute; left: 50%; top: -12px; width: 64px; height: 22px; translate: -50% 0; rotate: 4deg; background: rgba(255, 233, 160, 0.85); border: 1px solid rgba(0,0,0,.25); }
+.rp-rings { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 26px; width: calc(100% - 20px); }
+.rp-rings path { fill: #FFA94D; stroke: #141414; stroke-width: 1.6; fill-rule: evenodd; }
+@keyframes rp-photo { 0% { opacity: 0; transform: scale(0.1) rotate(-30deg); } 100% { opacity: 1; transform: none; } }
+.rp-stamp { background: #FFA94D; color: #0A0A0B; animation-delay: 2s; }
+.rp-line, .rp-small { margin: 0; font: 400 24px/1.1 var(--font); color: var(--white); animation: jb-line .5s ease-out 2.35s both; }
+.rp-small { font-size: 17px; color: var(--dim); }
+.rp-still .rp-token, .rp-still .rp-flash, .rp-still .rp-bits, .rp-still .rp-circle { display: none; }
+.rp-still .rp-photo, .rp-still .rp-stamp, .rp-still ~ *, .rp-still .rp-line, .rp-still .rp-small { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rp-token, .rp-flash, .rp-bits, .rp-circle { display: none; }
+  .rp-photo, .rp-stamp, .rp-line, .rp-small { animation: none; }
+}

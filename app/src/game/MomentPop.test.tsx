@@ -77,6 +77,21 @@ describe('one-off moments (design 2026-11-24 §4)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('kena ping!')
   })
 
+  it("Pontianak's ping is her jumpscare over the whole screen, in place of kena ping, for that Dikejar only", () => {
+    const at = NOW - 500
+    const runner = testView({ now: NOW, phase: 'chasing', lastRevealAt: at })
+    const free = { ...runner.me, role: 'runner' as const, jailed: false }
+    expect(momentsIn({ ...runner, me: free, pingShowedMe: true, pingByPontianak: true }).map((c) => c.m.kind)).toEqual(['pontianak'])
+    render(<Moments view={{ ...runner, me: free, pingShowedMe: true, pingByPontianak: true }} />)
+    const scare = screen.getByRole('alert')
+    expect(scare).toHaveClass('pt-scare')
+    expect(scare).toHaveTextContent('pontianak sees you.')
+    expect(scare).toHaveTextContent('kejar got your exact spot. lari!')
+    expect(screen.getByRole('img', { name: 'Pontianak' })).toBeInTheDocument()
+    expect(scare.querySelectorAll('.pt-splat')).toHaveLength(6)
+    expect(screen.queryByText('kena ping!')).toBeNull()
+  })
+
   it('plays each only once, and never an old one', () => {
     const v = testView({ now: NOW, feed: [item('jailbreak')] })
     const { unmount } = render(<Moments view={v} />)

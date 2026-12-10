@@ -36,12 +36,26 @@ const running = testView({ arrest: { endsAt: 231_000, center: centre, openBy: nu
 const waiting = testView({ arrest: { endsAt: null, center: null, openBy: 148_000 } })
 
 describe('HouseArrest (new power-ups §6.2)', () => {
-  it('shows the countdown, the rule and Keep Kejar open', () => {
-    render(<HouseArrest code="ABC234" view={running} />)
+  it('shows the big countdown, one line, and the one rule; no feed', () => {
+    const { container } = render(<HouseArrest code="ABC234" view={running} />)
     expect(screen.getByText('2:11')).toBeInTheDocument()
-    expect(screen.getByText('House arrest: stay within 26 m for 2:36.')).toBeInTheDocument()
-    expect(screen.getByText('26 M · STAY INSIDE')).toBeInTheDocument()
-    expect(screen.getByText('Keep Kejar open.')).toBeInTheDocument()
+    expect(screen.getByText("stay inside. then you're free.")).toBeInTheDocument()
+    expect(screen.getByText('step out or lose gps = penjara')).toBeInTheDocument()
+    expect(screen.queryByText('Keep Kejar open.')).toBeNull()
+    expect(container.querySelector('.feed')).toBeNull()
+  })
+
+  it('the ring round the countdown shows the time left', () => {
+    const { container } = render(<HouseArrest code="ABC234" view={running} />)
+    // 131 s of 156 s left.
+    expect(container.querySelector('.arrest-ring')).toHaveAttribute('data-left', (131 / 156).toFixed(3))
+  })
+
+  it('a bar says how far I am from the edge of the circle', () => {
+    // About 11 m north of the centre: 15 m to the edge.
+    const me = { id: 'r1', kind: 'me' as const, lat: 3.1001, lng: 101.1, at: '', revealedBy: null }
+    render(<HouseArrest code="ABC234" view={{ ...running, dots: [me] }} />)
+    expect(screen.getByText('15 m to the edge')).toBeInTheDocument()
   })
 
   it('draws the 26 m circle on the map with my own dot', () => {
@@ -61,7 +75,6 @@ describe('HouseArrest (new power-ups §6.2)', () => {
     render(<HouseArrest code="ABC234" view={waiting} />)
     expect(screen.getByRole('heading', { name: 'Open Kejar to start house arrest' })).toBeInTheDocument()
     expect(screen.getByText('48 s')).toBeInTheDocument()
-    expect(screen.getByText('Keep Kejar open.')).toBeInTheDocument()
     expect(mapProps.last?.circle ?? null).toBeNull()
   })
 
@@ -91,8 +104,12 @@ describe('HouseArrest (new power-ups §6.2)', () => {
     expect(screen.queryByText(/^\d+ s$/)).toBeNull()
   })
 
-  it('released: Free! Super Ring is spent.', () => {
-    render(<HouseArrest code="ABC234" view={testView()} released />)
-    expect(screen.getByRole('heading', { name: 'Free! Super Ring is spent.' })).toBeInTheDocument()
+  it('released: the Super Ring pop, with the photo, bebas!, and the two lines', () => {
+    const { container } = render(<HouseArrest code="ABC234" view={testView()} released />)
+    expect(container.querySelector('.rp-pop')).not.toBeNull()
+    expect(container.querySelector('.rp-photo img')).not.toBeNull()
+    expect(screen.getByText('bebas!')).toBeInTheDocument()
+    expect(screen.getByText('house arrest over. lari!')).toBeInTheDocument()
+    expect(screen.getByText('super ring spent.')).toBeInTheDocument()
   })
 })

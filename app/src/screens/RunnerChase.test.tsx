@@ -16,9 +16,11 @@ vi.mock('../game/Map', () => ({
 const here = vi.hoisted(() => ({ coords: {} as Record<string, number>, pending: null as null | Promise<Record<string, number>>, last: null as null | Record<string, number> }))
 vi.mock('../game/here', () => ({ currentCoords: () => here.pending ?? Promise.resolve(here.coords), lastCoords: () => here.last }))
 vi.mock('../game/Scanner', () => ({
-  default: ({ onResult, hint, numberFallback }: { onResult: (t: string) => void; hint?: string; numberFallback?: { label: string } }) => (
+  default: ({ onResult, hint, numberFallback, cancelLabel, viewfinder }: { onResult: (t: string) => void; hint?: string; numberFallback?: { label: string }; cancelLabel?: string; viewfinder?: boolean }) => (
     <>
       <p>{hint}</p>
+      {viewfinder && <p>viewfinder</p>}
+      <p>{cancelLabel ?? 'Cancel'}</p>
       {numberFallback && <p>{numberFallback.label}</p>}
       <button type="button" onClick={() => onResult(scanned.text)}>
         fake camera
@@ -563,9 +565,9 @@ describe('RunnerChase: alerts after New phone', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.getByRole('button', { name: 'Tupperware' })).toBeInTheDocument()
     })
-    it('Found hides the card for now but does not remember it: a remount shows it again', () => {
+    it('Tapping the box hides the card for now but does not remember it: a remount shows it again', () => {
       const { unmount } = render(<RunnerChase code="ABC234" view={quest()} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Found' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Scan the slip' }))
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(localStorage.getItem('sidequest-closed:ABC234')).toBeNull()
       unmount()
@@ -588,10 +590,12 @@ describe('RunnerChase: alerts after New phone', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Tupperware' })).toBeNull()
     })
-    it('the slip scanner has no station-number fallback, the usual scanner does', () => {
+    it('tapping the box opens a bare slip scanner: the viewfinder and Not now, no words, no station-number fallback', () => {
       render(<RunnerChase code="ABC234" view={quest()} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Found' }))
-      expect(screen.getByText('Scan the slip inside')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Scan the slip' }))
+      expect(screen.getByText('viewfinder')).toBeInTheDocument()
+      expect(screen.getByText('Not now')).toBeInTheDocument()
+      expect(screen.queryByText('Scan the slip inside')).toBeNull()
       expect(screen.queryByText('Or type the station number')).toBeNull()
     })
     it('the usual scan button keeps the station-number fallback', () => {
@@ -599,12 +603,11 @@ describe('RunnerChase: alerts after New phone', () => {
       fireEvent.click(screen.getByRole('button', { name: /scan/i }))
       expect(screen.getByText('Or type the station number')).toBeInTheDocument()
     })
-    it('Found opens the scanner with the slip hint, and a wrong slip answers in plain words', async () => {
+    it('the box opens the slip scanner, and a wrong slip answers in plain words', async () => {
       call.mockResolvedValue({ ok: false, reason: 'wrong' })
       scanned.text = 'KEJAR:SLIP:tok'
       render(<RunnerChase code="ABC234" view={quest()} />)
-      fireEvent.click(screen.getByRole('button', { name: 'Found' }))
-      expect(screen.getByText('Scan the slip inside')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Scan the slip' }))
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'fake camera' }))
       })

@@ -22,9 +22,9 @@ describe('Bomoh becomes Pontianak (design 2026-12-01)', () => {
     expect(screen.getAllByText('Pontianak').length).toBeGreaterThan(0)
   })
 
-  it('her sticker is the pontianak: black hair and red eyes', () => {
-    expect(ART.bomoh).toContain('#1E1E24')
-    expect(ART.bomoh).toContain('#E63946')
+  it('her sticker is the pontianak on a red blood moon: dark hair, red eyes, arms out (legendary redesign N)', () => {
+    expect(ART.bomoh).toContain('#2B2033')
+    expect(ART.bomoh).toMatch(/^<circle cx="50" cy="38" r="38" fill="#E63946"/)
   })
 
   it('no player-facing text still says Bomoh', () => {

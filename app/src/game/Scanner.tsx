@@ -7,11 +7,16 @@ export default function Scanner({
   onCancel,
   numberFallback,
   hint,
+  viewfinder,
+  cancelLabel = 'Cancel',
 }: {
   onResult: (text: string) => void
   onCancel: () => void
   /** Shown over a lime viewfinder with a sweeping scan line (motion design §7). */
   hint?: string
+  /** The viewfinder with no words under it (the side quest's slip). */
+  viewfinder?: boolean
+  cancelLabel?: string
   /** `buttons`: one button per meaning of the number (a Kejar's number may be a tag or a station); otherwise "Use". */
   numberFallback?: { label: string; onNumber: (n: number) => void; buttons?: { label: string; onNumber: (n: number) => void }[] }
 }) {
@@ -40,7 +45,7 @@ export default function Scanner({
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ position: 'relative' }}>
         <video ref={video} style={{ width: '100%', borderRadius: 14, background: '#000' }} muted playsInline />
-        {hint && (
+        {(hint || viewfinder) && (
           <div className="viewfinder" aria-hidden="true">
             <span className="vf-line" />
           </div>
@@ -68,7 +73,7 @@ export default function Scanner({
         </div>
       )}
       <button className="btn btn-ghost" onClick={onCancel}>
-        Cancel
+        {cancelLabel}
       </button>
     </div>
   )

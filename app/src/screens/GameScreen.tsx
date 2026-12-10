@@ -11,6 +11,7 @@ import GameLoading from './GameLoading'
 import { useLoaderGate } from '../game/useLoaderGate'
 import Hide from './Hide'
 import HouseArrest from './HouseArrest'
+import { RING_POP_MS } from '../game/rescue/RingPop'
 import { useReelHold } from '../game/PenjaraReel'
 import Jail from './Jail'
 import Lobby from './Lobby'
@@ -91,7 +92,7 @@ export default function GameScreen({ code }: { code: string }) {
   }
   useEffect(() => {
     if (!released) return
-    const t = window.setTimeout(() => setReleased(false), FREED_MOMENT_MS)
+    const t = window.setTimeout(() => setReleased(false), RING_POP_MS)
     return () => window.clearTimeout(t)
   }, [released])
 

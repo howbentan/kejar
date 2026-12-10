@@ -98,7 +98,7 @@ export default function ChaseLayout(props: {
 }) {
   const { code, view, side, describe, momentFor, onScanned } = props
   // The scanner's hint: the usual one, or the side quest's while the player is looking for the slip.
-  const [scanning, setScanning] = useState<{ hint?: string } | null>(null)
+  const [scanning, setScanning] = useState<{ hint?: string; slip?: boolean } | null>(null)
   const [questClosed, setQuestClosed] = useState(() => wasClosed(code))
   // Found hides the card for now only: after a reload it shows again while the side quest is on.
   const [questAside, setQuestAside] = useState(false)
@@ -141,6 +141,8 @@ export default function ChaseLayout(props: {
   )
 
   const openScanner = (hint?: string) => setScanning({ hint })
+  // The side quest's slip: just the viewfinder and Not now, no words (legendary redesign).
+  const openSlipScanner = () => setScanning({ slip: true })
   const closeQuest = () => {
     setQuestClosed(true)
     try {
@@ -213,7 +215,7 @@ export default function ChaseLayout(props: {
           onTimeout={() => setQuestAside(true)}
           onFound={() => {
             setQuestAside(true)
-            openScanner('Scan the slip inside')
+            openSlipScanner()
           }}
         />
       )}
@@ -222,11 +224,13 @@ export default function ChaseLayout(props: {
           <Scanner
             onResult={onScan}
             onCancel={() => setScanning(null)}
-            hint={scanning.hint ?? (side === 'runner' ? 'Point at the station or Penjara card' : 'Point at the tag or station card')}
+            hint={scanning.slip ? undefined : (scanning.hint ?? (side === 'runner' ? 'Point at the station or Penjara card' : 'Point at the tag or station card'))}
+            viewfinder={scanning.slip}
+            cancelLabel={scanning.slip ? 'Not now' : undefined}
             // No camera (blocked or broken): type the number printed on the card. The server still checks reach.
             // The side quest's slip has no number to type, so it gets no fallback.
             numberFallback={
-              scanning.hint
+              scanning.hint || scanning.slip
                 ? undefined
                 : side === 'runner'
                   ? { label: 'Or type the station number', onNumber: (n) => onScan(stationQr(n)) }

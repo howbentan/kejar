@@ -132,6 +132,11 @@ export interface View {
    * hid me (Ponteng's cloak, house arrest, no check-in), so the "kena ping!" moment only plays when it's true.
    */
   pingShowedMe: boolean
+  /**
+   * A free runner only: whether that last ping showed me to the Kejar at my true spot because of Pontianak (not a
+   * Gostan decoy). Her jumpscare plays on my phone when it's true (legendary redesign M).
+   */
+  pingByPontianak: boolean
   /** When the final whistle blew and the 60 s hold began; null if it never did, or was called off (someone freed). */
   finalWhistleAt: number | null
   chaserNearby: boolean
@@ -1119,7 +1124,7 @@ export function viewFor(i: ViewInput): View {
   // anything either, and no results.
   const cancelled = !!i.game.cancelled_at
   if (i.me.removed_at || cancelled) {
-    return { ...v, ...(cancelled ? { cancelled: true as const, results: null } : {}), dots: [], feed: [], alerts: [], sosPositions: {}, roster: [], reportable: [], stations: [], hand: [], deal: null, chaserNearby: false, sideQuest: false, caughtBy: null, jailReason: null, arrest: null, endgame: null, hijau: null, penjaraLockedUntil: null, activeEndsAt: null, flareReadyAt: null, jailCheckins: null, checkin: null, chaserSnapshot: null, snapshotted: false, deckLeft: null, activePowerUp: null, activePowerUps: [], settle: null, rescue: null, reel: null, freezeTargets: null, frozenUntil: null, comboReady: false, tollGates: [], datoStash: undefined, bomohStash: undefined, ringStash: undefined, hijauStash: undefined, kit: undefined, briefing: null, reports: [], ratings: [] }
+    return { ...v, ...(cancelled ? { cancelled: true as const, results: null } : {}), dots: [], feed: [], alerts: [], sosPositions: {}, roster: [], reportable: [], stations: [], hand: [], deal: null, chaserNearby: false, pingShowedMe: false, pingByPontianak: false, sideQuest: false, caughtBy: null, jailReason: null, arrest: null, endgame: null, hijau: null, penjaraLockedUntil: null, activeEndsAt: null, flareReadyAt: null, jailCheckins: null, checkin: null, chaserSnapshot: null, snapshotted: false, deckLeft: null, activePowerUp: null, activePowerUps: [], settle: null, rescue: null, reel: null, freezeTargets: null, frozenUntil: null, comboReady: false, tollGates: [], datoStash: undefined, bomohStash: undefined, ringStash: undefined, hijauStash: undefined, kit: undefined, briefing: null, reports: [], ratings: [] }
   }
   return v
 }
@@ -1204,6 +1209,10 @@ function fullView(input: ViewInput): View {
   }
 
   const lastReveal = revealedPings(i.pings).at(-1)
+  // What the Kejar's map showed of me at the last ping (a free runner only), and where I really was then.
+  const seenDot =
+    phase === 'chasing' && role === 'runner' && !i.me.jailed && !isOut(i.me) && !!lastReveal ? (chaserDots(i).dots.find((d) => d.id === i.me.id) ?? null) : null
+  const seenTruth = seenDot && lastReveal ? latestAtOrBefore(i.positions[i.me.id], Date.parse(lastReveal.reveal_at)) : null
   const upcoming = phase === 'hiding' || phase === 'chasing' ? nextReveal(i.game, i.pings, i.now) : null
 
   const runnersNow = i.players.filter((p) => p.role === 'runner')
@@ -1263,8 +1272,8 @@ function fullView(input: ViewInput): View {
     nextRevealAt: upcoming?.revealAt ?? null,
     nextAlertAt: upcoming?.alertAt ?? null,
     lastRevealAt: lastReveal ? Date.parse(lastReveal.reveal_at) : null,
-    pingShowedMe:
-      phase === 'chasing' && role === 'runner' && !i.me.jailed && !isOut(i.me) && !!lastReveal && chaserDots(i).dots.some((d) => d.id === i.me.id),
+    pingShowedMe: !!seenDot,
+    pingByPontianak: !!seenDot && seenDot.revealedBy === 'bomoh' && !!seenTruth && seenDot.lat === seenTruth.lat && seenDot.lng === seenTruth.lng,
     finalWhistleAt: i.game.final_whistle_at ? Date.parse(i.game.final_whistle_at) : null,
     chaserNearby,
     sideQuest: sideQuestOn(i, phase),

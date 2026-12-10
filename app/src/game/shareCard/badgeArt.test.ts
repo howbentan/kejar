@@ -18,7 +18,7 @@ describe('badge doodles (share card v2)', () => {
     expect(badgeSvg('kawkaw', 100)).toContain('sd-note') // the Settle doodle's RM100 note
     expect(badgeSvg('paus', 100)).toContain('#F5A524') // orange packet
     expect(badgeSvg('paus', 100)).toContain('#7A45E0') // purple rings
-    expect(badgeSvg('hihihi', 100)).toContain('#1E1E24') // the pontianak's hair
+    expect(badgeSvg('hihihi', 100)).toContain('#2B2033') // the pontianak's hair
     expect(badgeSvg('makaku', 100)).toContain('#7BCB4F')
     expect(badgeSvg('bounty', 100).match(/clip-path=/g)?.length).toBe(2) // the poster torn in two
   })

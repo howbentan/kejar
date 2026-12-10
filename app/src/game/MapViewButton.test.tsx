@@ -14,3 +14,12 @@ it('offers 3D while flat and flat while in 3D, and toggles on click', () => {
   rerender(<MapViewButton threeD onToggle={onToggle} />)
   expect(screen.getByRole('button', { name: 'Show buildings flat' }).classList.contains('on')).toBe(true)
 })
+
+it('is the doodle cube on a white sticker, lime with a top in black once 3D is on', () => {
+  const { container, rerender } = render(<MapViewButton threeD={false} onToggle={() => {}} />)
+  expect(container.querySelector('svg.cube-doodle')).not.toBeNull()
+  expect(container.querySelector('.cube-face')).toHaveAttribute('fill', '#16161a')
+  rerender(<MapViewButton threeD onToggle={() => {}} />)
+  expect(container.querySelector('.cube-face')).toHaveAttribute('fill', '#C6FF3D')
+  expect(container.querySelector('.cube-spark')).not.toBeNull()
+})

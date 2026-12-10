@@ -41,6 +41,7 @@ export function testView(over: Partial<View> = {}): View {
     pingShowedMe: false,
     finalWhistleAt: null,
     chaserNearby: false,
+    pingByPontianak: false,
     sideQuest: false,
     caughtBy: null,
     outWarned: false,

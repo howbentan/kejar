@@ -254,20 +254,20 @@ describe('Super Ring house arrest routing (new power-ups §6.2)', () => {
   it('a runner under house arrest gets the house-arrest screen, not the chase', () => {
     state.view = testView({ arrest })
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByText('House arrest: stay within 26 m for 2:36.')).toBeInTheDocument()
+    expect(screen.getByText("stay inside. then you're free.")).toBeInTheDocument()
     expect(screen.queryByText(/DIKEJAR #07/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Help and SOS' })).toBeInTheDocument()
   })
 
-  it('released: says Free! Super Ring is spent, then goes back to the chase', () => {
+  it('released: the Super Ring pop, then back to the chase', () => {
     vi.useFakeTimers()
     state.view = testView({ arrest })
     const { rerender } = render(<GameScreen code="ABC234" />)
     state.view = testView({ arrest: null })
     rerender(<GameScreen code="ABC234" />)
-    expect(screen.getByRole('heading', { name: 'Free! Super Ring is spent.' })).toBeInTheDocument()
-    act(() => vi.advanceTimersByTime(3_000))
-    expect(screen.queryByRole('heading', { name: 'Free! Super Ring is spent.' })).toBeNull()
+    expect(screen.getByRole('status', { name: 'Free! Super Ring is spent.' })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(4_500))
+    expect(screen.queryByRole('status', { name: 'Free! Super Ring is spent.' })).toBeNull()
   })
 
   it('an undone arrest gives Super Ring back, so no "spent" line', () => {
@@ -276,7 +276,7 @@ describe('Super Ring house arrest routing (new power-ups §6.2)', () => {
     const ring = { id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'ring' as const, station: null, claimed_at: '', used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null }
     state.view = testView({ arrest: null, hand: [ring] })
     rerender(<GameScreen code="ABC234" />)
-    expect(screen.queryByRole('heading', { name: 'Free! Super Ring is spent.' })).toBeNull()
+    expect(screen.queryByRole('status', { name: 'Free! Super Ring is spent.' })).toBeNull()
   })
 
   it('bail revoked goes to the normal Penjara screen', () => {

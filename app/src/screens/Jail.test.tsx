@@ -231,14 +231,14 @@ describe('Jail', () => {
     expect(screen.getByText('3 min delayed')).toBeInTheDocument()
   })
 
-  it('auto-jailed: says why, gives a line, and points to a marshal', () => {
+  it('auto-jailed: says why and gives a line, with no tell-a-marshal link (SOS does that)', () => {
     const view = testView({ caughtBy: null, jailReason: 'missed-checkins' })
     render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
     expect(screen.getByText('PENJARA · AUTO')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Missed two check-ins.' })).toBeInTheDocument()
     const lines = ['Your phone went ponteng, bro.', 'Signal hilang, bossku?', 'Kena check in lah, boss.', 'Phone in your pocket too deep.']
     expect(lines.some((l) => screen.queryByText(l))).toBe(true)
-    expect(screen.getByRole('button', { name: 'Phone died or no buzz? Tell a marshal →' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tell a marshal/ })).toBeNull()
   })
 
   it('Mak Kau Hijau: says it got you, with no check-ins list', () => {
@@ -248,7 +248,7 @@ describe('Jail', () => {
     expect(screen.getByRole('heading', { name: 'Mak kau hijau got you.' })).toBeInTheDocument()
     expect(screen.queryByText(/Missed two/)).toBeNull()
     expect(container.querySelector('.checkin-row')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Phone died or no buzz? Tell a marshal →' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Tell a marshal/ })).toBeNull()
   })
 
   it('Banjir Kilat: says the flood got you, with its ticket line and no check-ins list', () => {
@@ -297,17 +297,6 @@ describe('Jail', () => {
     expect(screen.getByText('3:30')).toBeInTheDocument()
     expect(screen.getByText('3:35')).toBeInTheDocument()
     expect(container.querySelector('.marker')).not.toBeNull()
-  })
-
-  it('Tell a marshal opens the SOS sheet with Something else picked', () => {
-    const heard = vi.fn()
-    window.addEventListener('kejar:sos', heard)
-    const view = testView({ caughtBy: null, jailReason: 'missed-checkins' })
-    render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Phone died or no buzz? Tell a marshal →' }))
-    window.removeEventListener('kejar:sos', heard)
-    expect(heard).toHaveBeenCalledTimes(1)
-    expect((heard.mock.calls[0][0] as CustomEvent).detail).toEqual({ reason: 'other' })
   })
 
   it('auto-jailed after already being freed once: out for good', () => {

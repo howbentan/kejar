@@ -91,7 +91,7 @@ const AUTO: Record<AutoReason, { plate: string; title: string; lines: string[] }
 }
 
 /**
- * Sent to Penjara without a catch: says why, and points to a marshal for a phone fault. Missed check-ins also show
+ * Sent to Penjara without a catch: says why (a phone fault goes through the SOS button). Missed check-ins also show
  * the check-ins it was judged on; Mak Kau Hijau and a revoked house arrest have none to show.
  */
 function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; view: View; reason?: AutoReason }) {
@@ -110,8 +110,6 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
   // Used their escape and still inside. Not once freed (by Settle or the reel), even for the beat the screen stays up.
   // Freed once: no rescue can free them again. A Dato Seri holder still can, by Settle (shown below), so isn't told otherwise.
   const outForGood = view.me.freed_once && view.me.jailed && !view.settle
-  // Opens the SOS sheet with Something else picked: a marshal can undo an auto-jail for a phone fault (§5b).
-  const tellMarshal = () => window.dispatchEvent(new CustomEvent('kejar:sos', { detail: { reason: 'other' } }))
   return (
     <Screen eyebrow="PENJARA · AUTO">
       {!outForGood && reason === 'missed-checkins' ? (
@@ -152,9 +150,6 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
       {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}
       {settled && <p className="jail-free">Free to go.</p>}
       <Settle code={code} view={view} onSettled={() => setLocalSettled(true)} />
-      <button type="button" className="sos-link" style={{ alignSelf: 'flex-start' }} onClick={tellMarshal}>
-        Phone died or no buzz? Tell a marshal →
-      </button>
       <HowToPlayLink code={code} view={view} />
       <AlertsCard code={code} view={view} />
       <Feed view={view} />

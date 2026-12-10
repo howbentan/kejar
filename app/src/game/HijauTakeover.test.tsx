@@ -19,21 +19,23 @@ afterEach(() => {
 const running = (over: Partial<NonNullable<ReturnType<typeof testView>['hijau']>> = {}) =>
   testView({ hijau: { claimedAt: 90_000, startsAt: 90_000, deadline: 110_000, tapped: false, ...over } })
 
-const lit = (c: HTMLElement) => c.querySelectorAll('.hijau-seg.on').length
+const lit = (c: HTMLElement) => c.querySelectorAll('.hijau-leaf.on').length
 
 describe('HijauTakeover (new power-ups §6.3, tap screen A)', () => {
-  it('fills the screen flat green: the sticker, the title, the countdown panel and one black pill', () => {
+  it('the big sticker on the green splat is the button, ringed by ten leaves, with the time and the one rule', () => {
     const { container } = render(<HijauTakeover view={running()} onTap={vi.fn()} />)
     expect(screen.getByRole('alertdialog', { name: 'Mak kau hijau!' })).toBeInTheDocument()
-    expect(screen.getByText('MAK KAU HIJAU · LEGENDARY')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Mak Kau Hijau' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'mak kau hijau!' })).toBeInTheDocument()
-    expect(screen.getByText('TAP IN')).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: 'Tap the green' })
+    expect(button).toBeEnabled()
+    expect(button.querySelector('.hijau-splat')).not.toBeNull()
+    expect(screen.getByRole('img', { name: 'Mak Kau Hijau' })).toHaveAttribute('width', '196')
+    expect(screen.getByText('tap the green!')).toBeInTheDocument()
     expect(screen.getByText('0:10')).toBeInTheDocument()
-    expect(screen.getByText('Miss it: Penjara. Tap it: Kejar see you.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tap the green' })).toBeEnabled()
-    // Ten segments, half lit with 10 of the 20 s left.
-    expect(container.querySelectorAll('.hijau-seg')).toHaveLength(10)
+    expect(screen.getByText('miss it = penjara')).toBeInTheDocument()
+    expect(screen.queryByText('TAP IN')).toBeNull()
+    // Ten leaves, half still on with 10 of the 20 s left.
+    expect(container.querySelectorAll('.hijau-leaf')).toHaveLength(10)
     expect(lit(container)).toBe(5)
   })
 

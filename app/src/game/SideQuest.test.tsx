@@ -16,17 +16,13 @@ afterEach(() => {
 })
 
 describe('SideQuest', () => {
-  it('settles into its words after the decode, and Found calls onFound', () => {
+  it('says only SIDE QUEST and find the tupperware; tapping the wiggling box opens the scan', () => {
     const onFound = vi.fn()
     render(<SideQuest onFound={onFound} onClose={() => {}} />)
-    act(() => {
-      vi.advanceTimersByTime(2000)
-    })
-    // The real words are always there for a screen reader; the glyph copy is hidden from it and has settled too.
-    expect(screen.getAllByText('Find the Tupperware')).toHaveLength(2)
-    expect(screen.getAllByText('TUPPERWARE')).toHaveLength(2)
-    expect(screen.queryByText('BUZZING')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Found' }))
+    expect(screen.getByText('SIDE QUEST')).toBeInTheDocument()
+    expect(screen.getByText('find the tupperware')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Found' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Scan the slip' }))
     expect(onFound).toHaveBeenCalledTimes(1)
   })
 

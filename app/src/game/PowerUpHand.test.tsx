@@ -85,6 +85,24 @@ describe('PowerUpHand', () => {
     expect(call).not.toHaveBeenCalled()
   })
 
+  it('tapping Dato Seri shows the full card, its three steps, and Settle lit only at Penjara', () => {
+    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'dato' }] })} />)
+    fireEvent.click(screen.getByRole('button', { name: /dato seri/i }))
+    const pop = screen.getByRole('dialog', { name: 'Dato Seri' })
+    expect(within(pop).getByTestId('scribbles')).toHaveAttribute('data-kind', 'dato')
+    for (const step of ['get caught', 'walk to penjara', 'scan the code']) expect(within(pop).getByText(step)).toBeInTheDocument()
+    expect(within(pop).getByRole('button', { name: 'scan penjara to settle' })).toBeDisabled()
+    expect(within(pop).getByText("lights up once you're in penjara")).toBeInTheDocument()
+  })
+
+  it('tapping Super Ring shows the full card and its steps, with nothing to press but close', () => {
+    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'ring', station: null }] })} />)
+    fireEvent.click(screen.getByRole('button', { name: /super ring/i }))
+    const pop = screen.getByRole('dialog', { name: 'Super Ring' })
+    for (const step of ['get caught', 'no penjara: stay put', '2:36 later, free']) expect(within(pop).getByText(step)).toBeInTheDocument()
+    expect(within(pop).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close'])
+  })
+
   it('the pop-up has a ? that shows the questions and answers for that card', () => {
     render(<PowerUpHand code="ABC234" view={testView({ hand: [decoy] })} />)
     fireEvent.click(screen.getByRole('button', { name: /gostan/i }))

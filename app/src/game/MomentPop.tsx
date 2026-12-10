@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../../shared/views.js'
 import { shouldPlay } from './moments'
+import PontianakScare, { SCARE_MS } from './PontianakScare'
 
 /**
  * The one-off moments (design 2026-11-24 §4): a pop in Kejar Hand inside a doodled burst sized to its words, which
@@ -10,8 +11,8 @@ import { shouldPlay } from './moments'
  * The whistle blows the moment nobody is left free (the `final-whistle` event), before the 60 s hold for undos; it
  * only blows at the end when time ran out with no hold. Pings pop for a free Dikejar (you were seen) and for Kejar.
  */
-type Moment = { key: string; kind: 'caught' | 'jailbreak' | 'five' | 'whistle' | 'ping'; who?: string | null; side?: 'runner' | 'chaser' }
-const LENGTH_MS: Record<Moment['kind'], number> = { caught: 2300, jailbreak: 2500, five: 2100, whistle: 2600, ping: 1900 }
+type Moment = { key: string; kind: 'caught' | 'jailbreak' | 'five' | 'whistle' | 'ping' | 'pontianak'; who?: string | null; side?: 'runner' | 'chaser' }
+const LENGTH_MS: Record<Moment['kind'], number> = { caught: 2300, jailbreak: 2500, five: 2100, whistle: 2600, ping: 1900, pontianak: SCARE_MS }
 
 /** What should pop for this view, oldest first (keys are unique per event). */
 export function momentsIn(view: View): { key: string; at: string; m: Moment }[] {
@@ -26,7 +27,9 @@ export function momentsIn(view: View): { key: string; at: string; m: Moment }[] 
   const role = view.me.role
   if (view.phase === 'chasing' && view.lastRevealAt !== null && (role === 'chaser' || (role === 'runner' && view.pingShowedMe))) {
     const at = new Date(view.lastRevealAt).toISOString()
-    out.push({ key: 'pop-ping', at, m: { key: `ping-${at}`, kind: 'ping', side: role } })
+    // Pontianak put this Dikejar on the map at their true spot: her jumpscare, in place of kena ping.
+    const scare = role === 'runner' && view.pingByPontianak
+    out.push({ key: 'pop-ping', at, m: { key: `ping-${at}`, kind: scare ? 'pontianak' : 'ping', side: role } })
   }
   // Time ran out: the whistle blows at the end. After a hold it already blew when the last Dikejar went out.
   if (view.phase === 'ended' && view.endsAt && view.finalWhistleAt === null) {
@@ -49,11 +52,18 @@ export default function Moments({ view }: { view: View }) {
   const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
   useEffect(() => {
     if (!now) return
-    if (now.kind === 'whistle' || now.kind === 'caught' || now.kind === 'ping') navigator.vibrate?.([120, 60, 120])
+    if (now.kind === 'pontianak') navigator.vibrate?.([60, 40, 60, 40, 400])
+    else if (now.kind === 'whistle' || now.kind === 'caught' || now.kind === 'ping') navigator.vibrate?.([120, 60, 120])
     const t = window.setTimeout(() => setQueue((q) => q.slice(1)), reduce ? 1400 : LENGTH_MS[now.kind])
     return () => window.clearTimeout(t)
   }, [now, reduce])
   if (!now) return null
+  if (now.kind === 'pontianak')
+    return (
+      <div key={now.key} onClick={() => setQueue((q) => q.slice(1))}>
+        <PontianakScare />
+      </div>
+    )
   return (
     <div className="moment-pop" key={now.key} role="status" aria-live="polite" onClick={() => setQueue((q) => q.slice(1))}>
       <MomentArt m={now} />
