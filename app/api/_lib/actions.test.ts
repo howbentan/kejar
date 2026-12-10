@@ -216,6 +216,48 @@ describe('joining', () => {
   })
 })
 
+describe('one name per game (2026-12-10)', () => {
+  const lobby = async () => {
+    const organiserToken = await createOrganiser()
+    const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken })
+    await run('join', { code, name: 'Aina', accepted: true })
+    return { code, organiserToken }
+  }
+
+  it.each(['Aina', 'aina', '  AINA '])('a second %j is refused: two of the same name look alike in the lobby', async (name) => {
+    const { code } = await lobby()
+    await rejects(run('join', { code, name, accepted: true }), 409, 'Someone here is already called Aina. Pick another name.')
+  })
+
+  it('a name that only shares letters is fine', async () => {
+    const { code } = await lobby()
+    expect((await run('join', { code, name: 'Aina K', accepted: true })).token).toBeTruthy()
+  })
+
+  it("a marshal can't take a player's name either", async () => {
+    const { code, organiserToken } = await lobby()
+    const { inviteToken } = await run('createMarshalInvite', { code, organiserToken })
+    await rejects(run('redeemMarshalInvite', { code, inviteToken, name: 'aina' }), 409, 'Someone here is already called Aina. Pick another name.')
+  })
+
+  it("a removed player's name is free again", async () => {
+    const { code, organiserToken } = await lobby()
+    const game = (await store.gameByCode(code))!
+    const aina = (await store.players(game.id))[0]
+    await run('removePlayer', { code, organiserToken, playerId: aina.id })
+    expect((await run('join', { code, name: 'Aina', accepted: true })).token).toBeTruthy()
+  })
+
+  it('two joining with the same name at the same moment: one gets in', async () => {
+    const organiserToken = await createOrganiser()
+    const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken })
+    const rs = await Promise.allSettled([run('join', { code, name: 'Ben', accepted: true }), run('join', { code, name: 'ben', accepted: true })])
+    expect(rs.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    const game = (await store.gameByCode(code))!
+    expect((await store.players(game.id)).map((p) => p.name.toLowerCase())).toEqual(['ben'])
+  })
+})
+
 describe('lobby cap, location gap and accuracy', () => {
   const fill = async (gameId: string, n: number) => {
     const ids: string[] = []
@@ -373,7 +415,7 @@ describe('organiser controls', () => {
     const a = await run('join', { code, name: 'Aina', accepted: true })
     const b = await run('join', { code, name: 'Hafiz', accepted: true })
     await run('setRoles', { code, organiserToken, roles: { [a.playerId]: 'runner', [b.playerId]: 'runner' } })
-    await rejects(run('start', { code, organiserToken }), 409, 'Need at least 1 chaser')
+    await rejects(run('start', { code, organiserToken }), 409, 'Need at least 1 Kejar')
   })
 
   it("start refuses when a runner has no tag (409 'Runner Aina has no tag')", async () => {
@@ -404,7 +446,7 @@ describe('organiser controls', () => {
     const g = await readyGame()
     const r = await run('setRoles', { code: g.code, organiserToken: g.organiserToken, roles: { [g.hafiz.playerId]: 'chaser' } })
     expect(r.roles).toMatchObject({ [g.hafiz.playerId]: 'chaser', [g.aina.playerId]: 'runner' })
-    expect(r.problems).toEqual(['Need at least 2 runners', 'More chasers than runners'])
+    expect(r.problems).toEqual(['Need at least 2 Dikejar', 'More Kejar than Dikejar'])
   })
 
   it('a player can only be Dikejar or Kejar: marshals come from the invite link', async () => {
@@ -2701,7 +2743,7 @@ describe('game mode', () => {
     await rejects(
       run('create', { arenaId: 'around-me', center: CENTER, settings: { chaserSnapshot: 'yes' }, organiserToken }),
       400,
-      'Chaser snapshot must be on or off',
+      'Kejar snapshot must be on or off',
     )
   })
 

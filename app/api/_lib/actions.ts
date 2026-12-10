@@ -332,7 +332,7 @@ function settingsFrom(input: unknown, pick?: () => number, fresh = false): Setti
   if (!inRange(s.spectatorDelayMin, 0, 5)) throw new ActionError(400, 'Spectator delay must be 0–5 minutes')
   if (s.checkinMode !== 'push' && s.checkinMode !== 'schedule') throw new ActionError(400, 'Unknown check-in mode')
   if (s.mode !== 'core' && s.mode !== 'full') throw new ActionError(400, 'Unknown game mode')
-  if (typeof s.chaserSnapshot !== 'boolean') throw new ActionError(400, 'Chaser snapshot must be on or off')
+  if (typeof s.chaserSnapshot !== 'boolean') throw new ActionError(400, 'Kejar snapshot must be on or off')
   // The check-in switch is a Full-mode extra: always off in Core (rules §3).
   if (s.mode === 'core') s.chaserSnapshot = false
   if (![20, 30, 40].includes(s.playersBand)) throw new ActionError(400, 'Expected players must be 20, 30 or 40')
@@ -1054,6 +1054,27 @@ export { MAX_PLAYERS_PER_GAME }
 /** A player's streamed location is stored at most once this often; scans always record their own fix. */
 export const LOCATION_MIN_GAP_MS = 2_000
 
+/** A name as people read it in a lobby: case and extra spaces don't make two names different. */
+const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** Refuses a name someone in the game already has (one name per game: two alike can't be told apart in the lobby). */
+async function requireFreeName(ctx: Ctx, gameId: string, name: string) {
+  const taken = (await ctx.store.players(gameId)).find((p) => nameKey(p.name) === nameKey(name))
+  if (taken) throw new ActionError(409, `Someone here is already called ${taken.name}. Pick another name.`)
+}
+
+/**
+ * Two joining with the same name at the same moment can both pass `requireFreeName`. Once in, whoever came second in
+ * the store's join order steps back out.
+ */
+async function keepFirstOfName(ctx: Ctx, gameId: string, me: Player) {
+  const first = (await ctx.store.players(gameId)).find((p) => nameKey(p.name) === nameKey(me.name))
+  if (first && first.id !== me.id) {
+    await ctx.store.removePlayer(me.id)
+    throw new ActionError(409, `Someone here is already called ${first.name}. Pick another name.`)
+  }
+}
+
 const join: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   if (body.token) {
@@ -1066,6 +1087,7 @@ const join: Action = async (ctx, body) => {
   if ((await ctx.store.players(game.id)).length >= MAX_PLAYERS_PER_GAME) throw new ActionError(409, 'This game is full')
   const name = str(body.name).trim()
   if (name.length < 1 || name.length > 24) throw new ActionError(400, 'Name must be 1–24 characters')
+  await requireFreeName(ctx, game.id, name)
   const token = newToken()
   const p = await ctx.store
     .addPlayer({
@@ -1100,6 +1122,7 @@ const join: Action = async (ctx, body) => {
     await ctx.store.removePlayer(p.id)
     throw new ActionError(409, 'This game is full')
   }
+  await keepFirstOfName(ctx, game.id, p)
   await ctx.store.addEvent({ game_id: game.id, type: 'joined', actor_id: p.id, target_id: null, data: {} })
   return { token, playerId: p.id }
 }
@@ -1193,7 +1216,7 @@ const linkTag: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   const me = await requirePlayer(ctx, game, body)
   requireLobby(game, ctx.now)
-  if (me.role !== 'runner') throw new ActionError(403, 'Only runners have tags')
+  if (me.role !== 'runner') throw new ActionError(403, 'Only Dikejar have tags')
   const tagId = Number(body.tagId)
   if (!Number.isInteger(tagId) || tagId < 1 || tagId > 99) throw new ActionError(400, 'Tag number must be 1–99')
   const taken = (await ctx.store.players(game.id)).find((p) => p.tag_id === tagId && p.id !== me.id)
@@ -1926,6 +1949,8 @@ const redeemMarshalInvite: Action = async (ctx, body) => {
     const existing = await ctx.store.playerByToken(game.id, hashToken(str(body.token)))
     if (existing && !existing.removed_at) throw new ActionError(409, 'This phone is already in this game. Open the marshal link on another phone.')
   }
+  // Before the invite is claimed, so a taken name doesn't use up the link.
+  await requireFreeName(ctx, game.id, name)
   const result = await ctx.store.redeemMarshalInvite(hashToken(inviteToken), ctx.now, game.id)
   if (!result.ok) {
     if (result.reason === 'invalid') throw new ActionError(404, 'That invite link is not valid')
@@ -1967,7 +1992,7 @@ const createPhoneMove: Action = async (ctx, body) => {
   if (phaseAt(game, ctx.now).phase === 'ended') throw new ActionError(409, 'The game has ended')
   const target = (await ctx.store.players(game.id)).find((p) => p.id === str(body.playerId))
   if (!target || target.removed_at || (target.role !== 'runner' && target.role !== 'chaser')) {
-    throw new ActionError(400, 'Pick a runner or a chaser who is still in the game')
+    throw new ActionError(400, 'Pick a Dikejar or a Kejar who is still in the game')
   }
   const inviteToken = newToken()
   await ctx.store.createPhoneMove({
