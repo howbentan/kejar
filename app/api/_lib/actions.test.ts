@@ -1386,7 +1386,8 @@ describe('power-up stations', () => {
     const g = await chasingWithStation()
     const seed = (await store.gameByCode(g.code))!.deck_seed
     expect(seed).toMatch(/^.{16,}$/)
-    expect(seed).not.toContain(g.gameId)
+    // Not the game id. (A substring check flaked: a random seed contains a short test id like "g3" about 1 run in 20.)
+    expect(seed).not.toBe(g.gameId)
     for (const token of [g.aina.token, g.ben.token]) {
       expect(JSON.stringify(await run('state', { code: g.code, token }))).not.toContain(seed!)
     }
