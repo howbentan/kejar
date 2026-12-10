@@ -568,6 +568,11 @@ select.input option { background: #141614; color: var(--white); }
   font: 400 13px var(--font); box-shadow: 0 0 0 3px rgba(10, 10, 11, 0.88);
 }
 body:has(.notif-bell) .sos-icon { right: 56px; }
+/* Over a full-screen guide (How to Play, the alerts guide) SOS still takes a tap, but moves up into the guide's top bar,
+   which makes room for it, instead of sitting on the part of the doodle that's tapped for the next card. */
+body:has(.htp, .alerts-guide) .sos-icon { top: 10px; right: 12px; }
+body:has(.sos-icon) .htp-segments, body:has(.sos-icon) .htp-top,
+body:has(.sos-icon) .alerts-guide-segments, body:has(.sos-icon) .alerts-guide-top { margin-right: 58px !important; }
 .sos-shade { position: fixed; inset: 0; z-index: 71; background: rgba(10, 10, 11, 0.6); }
 .sos-sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 72; max-height: 88dvh; overflow-y: auto;

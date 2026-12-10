@@ -85,9 +85,10 @@ export default function HowToPlay({ side, mode, snapshot, endgame = false, onClo
       role="dialog"
       aria-modal="true"
       aria-label="How to play"
+      className="htp"
       style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#0A0A0B', color: '#F5F5F3', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}
     >
-      <div data-testid="segments" style={{ flex: 'none', margin: '12px 16px 0', display: 'flex', gap: 4 }}>
+      <div data-testid="segments" className="htp-segments" style={{ flex: 'none', margin: '12px 16px 0', display: 'flex', gap: 4 }}>
         {cards.map((_, n) => (
           <i key={n} data-state={n < i ? 'done' : n === i ? 'current' : 'todo'} style={{ flex: 1, height: 3, borderRadius: 2, background: '#2a2a2a', overflow: 'hidden', position: 'relative' }}>
             {n <= i && (
@@ -102,7 +103,7 @@ export default function HowToPlay({ side, mode, snapshot, endgame = false, onClo
           </i>
         ))}
       </div>
-      <div style={{ flex: 'none', margin: '8px 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 4 }}>
+      <div className="htp-top" style={{ flex: 'none', margin: '8px 16px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 4 }}>
         <button
           ref={closeRef}
           type="button"
