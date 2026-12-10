@@ -159,6 +159,15 @@ async function alertMarshals(ctx: Ctx, game: GameRow, text: string): Promise<num
 }
 
 /** Coordinates sent with a request, or null when missing or invalid. */
+/**
+ * `data` plus how many Dikejar are free and how many are in Penjara right now, for an event that changes (or is about)
+ * those counts: the feed line keeps the numbers from when it happened, not the ones of whenever it's read.
+ */
+async function withCounts(store: GameStore, gameId: string, data: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const runners = (await store.players(gameId)).filter((p) => p.role === 'runner')
+  return { ...data, free: runners.filter((p) => !isOut(p)).length, inside: runners.filter((p) => p.jailed).length }
+}
+
 function coordsOf(body: Body): LatLng | null {
   const { lat, lng } = body as { lat?: unknown; lng?: unknown }
   if (typeof lat !== 'number' || typeof lng !== 'number' || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
@@ -590,7 +599,7 @@ async function advance(ctx: Ctx, game: Game): Promise<void> {
             .filter((t) => t.alertAt >= since)
             .map((t) => ({ revealAt: t.revealAt, ok: countedCheckIn(t.alertAt, t.revealAt, t.lastAt, since) }))
           if ((await jailOrArrest(ctx, game, p, null, 'auto-jail', { seq, checkins })) === 'jailed') {
-            await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: p.id, data: { who: who(p), seq, checkins } })
+            await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: p.id, data: await withCounts(store, game.id, { who: who(p), seq, checkins }) })
           }
         }
       }
@@ -659,7 +668,7 @@ async function settleRescue(ctx: Ctx, game: Game, phase = phaseAt(game, ctx.now)
   const freedIds = players.filter((p) => p.role === 'runner' && p.jailed && !p.freed_once).map((p) => p.id)
   if (freedIds.length === 0) return
   await freeFromPenjara(ctx, freedIds)
-  await store.addEvent({ game_id: game.id, type: 'jailbreak', actor_id: r.by, target_id: null, data: { freed: freedIds.length } })
+  await store.addEvent({ game_id: game.id, type: 'jailbreak', actor_id: r.by, target_id: null, data: await withCounts(store, game.id, { freed: freedIds.length }) })
 }
 
 /**
@@ -855,7 +864,7 @@ async function arrestToPenjara(ctx: Ctx, game: Game, runner: Player, a: Arrest, 
   if (await store.catchRunner(runner.id, null)) {
     await dropFromWoki(ctx, game, runner.id)
     if (why === 'revoked') await notify(ctx, game, runner, 'Penjara', BAIL_REVOKED)
-    await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: runner.id, data: { who: who(runner), cause, ...extra } })
+    await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: runner.id, data: await withCounts(store, game.id, { who: who(runner), cause, ...extra }) })
   }
   await store.addEvent({ game_id: game.id, type: 'arrest-ended', actor_id: null, target_id: runner.id, data: { outcome: 'revoked', firedAt: a.firedAt } })
   return allOutCheck(ctx, game, 'auto-jail')
@@ -949,7 +958,7 @@ async function stepHijau(ctx: Ctx, game: Game): Promise<boolean> {
   for (const p of hijauTargets(await store.players(game.id)).filter((r) => pushedTo.has(r.id) && !settled.tapped.includes(r.id))) {
     if ((await jailOrArrest(ctx, game, p, null, 'hijau')) !== 'jailed') continue
     jailed++
-    await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: p.id, data: { who: who(p), cause: 'hijau' } })
+    await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: p.id, data: await withCounts(store, game.id, { who: who(p), cause: 'hijau' }) })
   }
   await done({ void: false, jailed })
   return allOutCheck(ctx, game, 'hijau')
@@ -1466,7 +1475,7 @@ async function floodFix(ctx: Ctx, game: Game, me: Player, fix: { lat: number; ln
   if (wetElapsed(game, since, now) < FLOOD_GRACE_MS) return
   await store.updatePlayers([{ id: me.id, patch: { flooded_at: null } }])
   if ((await jailOrArrest(ctx, game, me, null, 'banjir')) !== 'jailed') return
-  await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: me.id, data: { who: who(me), cause: 'banjir' } })
+  await store.addEvent({ game_id: game.id, type: 'auto-jailed', actor_id: null, target_id: me.id, data: await withCounts(store, game.id, { who: who(me), cause: 'banjir' }) })
   await allOutCheck(ctx, game, 'banjir')
 }
 
@@ -1599,7 +1608,12 @@ const catchAction: Action = async (ctx, body) => {
     type: 'caught',
     actor_id: me.id,
     target_id: verdict.runnerId,
-    data: { flagged: verdict.flagged, who: tagLabelOf(players, verdict.runnerId), chaser: me.name, ...(verdict.flagged ? { farFromLast: true } : {}) },
+    data: await withCounts(ctx.store, game.id, {
+      flagged: verdict.flagged,
+      who: tagLabelOf(players, verdict.runnerId),
+      chaser: me.name,
+      ...(verdict.flagged ? { farFromLast: true } : {}),
+    }),
   })
   await failRescue()
   // The last free runner caught: the final whistle, not the end (fair-play §1.4).
@@ -1649,7 +1663,7 @@ const jailbreak: Action = async (ctx, body) => {
   // The scan claims the rescue instead of freeing at once (rules §9a): the rescuer then holds the key
   // (`rescueHold`), and `advance` settles it.
   if (await ctx.store.startRescue(game.id, me.id, iso(ctx.now))) {
-    await ctx.store.addEvent({ game_id: game.id, type: 'rescue-started', actor_id: me.id, target_id: null, data: { who: who(me) } })
+    await ctx.store.addEvent({ game_id: game.id, type: 'rescue-started', actor_id: me.id, target_id: null, data: await withCounts(ctx.store, game.id, { who: who(me) }) })
     return { ok: true, rescue: 'started' }
   }
   // One rescuer at a time. Their own re-scan (a reload, a reopened app) resumes it as it was; anyone else is told
@@ -1776,7 +1790,7 @@ const settle: Action = async (ctx, body) => {
     await ctx.store.updatePowerUp(dato!.id, { used_at: null }) // give Dato Seri back
     throw e
   }
-  await ctx.store.addEvent({ game_id: game.id, type: 'settled', actor_id: me.id, target_id: null, data: { freed: verdict.freedIds.length } })
+  await ctx.store.addEvent({ game_id: game.id, type: 'settled', actor_id: me.id, target_id: null, data: await withCounts(ctx.store, game.id, { freed: verdict.freedIds.length }) })
   return verdict
 }
 

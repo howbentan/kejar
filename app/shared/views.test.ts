@@ -262,6 +262,16 @@ describe('two-part feed', () => {
     expect(runner).toMatchObject({ text: 'Ben caught #07.', means: '#07 is out. 3 still free.', label: 'CATCH' })
     expect(c).toMatchObject({ means: 'Nice. 3 left to find.' })
   })
+  // The counts are the ones from the moment it happened: two catches in a row used to both read today's count.
+  it('a line keeps the counts saved with its event, not the live ones', () => {
+    const { runner, chaser: c } = both('caught', { actor_id: 'c1', target_id: 'r1', data: { free: 5, inside: 1 } })
+    expect(runner.means).toBe('#07 is out. 5 still free.')
+    expect(c.means).toBe('Nice. 5 left to find.')
+    expect(line(aina, { actor_id: 'r2', data: { freed: 1, inside: 2 } }, 'jailbreak').means).toBe('2 still inside.')
+    expect(line(aina, { actor_id: 'r2', data: { freed: 1, inside: 0 } }, 'settled').means).toBe('Penjara is empty again.')
+    expect(line(aina, { actor_id: 'r2', data: { inside: 4 } }, 'rescue-started').means).toBe('Hold 20 s to free 4.')
+    expect(line(aina, { target_id: 'r1', data: { cause: 'revoked', free: 6 } }, 'auto-jailed').means).toBe('6 Dikejar still free.')
+  })
   it('catch: says which event it was and who it was about, and whether it was mine (for the one-off pops)', () => {
     const e = { actor_id: 'c1', target_id: 'r1' }
     expect(line(hafiz, e, 'caught')).toMatchObject({ kind: 'caught', who: '#07 Aina', mine: false })

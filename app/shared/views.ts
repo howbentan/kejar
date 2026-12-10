@@ -897,6 +897,9 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
     means: ctx.side === 'runner' ? dikejar : ctx.side === 'chaser' ? kejar : null,
     act: actFor !== null && ctx.side === actFor,
   })
+  // Counts saved with the event when it happened; older events have none, so they fall back on today's.
+  const free = typeof e.data.free === 'number' ? e.data.free : ctx.freeNow
+  const inside = typeof e.data.inside === 'number' ? e.data.inside : ctx.jailedNow
   switch (e.type) {
     case 'ping': {
       const seen = Number(e.data.seen ?? 0)
@@ -950,13 +953,13 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       return two(
         `Something legendary freed ${n} Dikejar!`,
         'FREE',
-        ctx.jailedNow === 0 ? 'Penjara is empty again.' : `${ctx.jailedNow} still inside.`,
+        inside === 0 ? 'Penjara is empty again.' : `${inside} still inside.`,
         `${n} Dikejar got out near Penjara.`,
       )
     }
     case 'caught':
       if (!actor || !target) return plain('A Dikejar was caught.')
-      return two(`${actor.name} caught ${tag}.`, 'CATCH', `${tag} is out. ${ctx.freeNow} still free.`, `Nice. ${ctx.freeNow} left to find.`)
+      return two(`${actor.name} caught ${tag}.`, 'CATCH', `${tag} is out. ${free} still free.`, `Nice. ${free} left to find.`)
     case 'shielded':
       return two(`${tag} blocked a catch with Durian.`, 'Durian', `${tag} is safe. Durian used up.`, `No catch. Their Durian is used up.`)
     case 'rescue-started':
@@ -964,7 +967,7 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       return two(
         'Rescue starting at Penjara!',
         'RESCUE',
-        ctx.jailedNow === 0 ? 'Hold for 20 s.' : `Hold 20 s to free ${ctx.jailedNow}.`,
+        inside === 0 ? 'Hold for 20 s.' : `Hold 20 s to free ${inside}.`,
         'Go! Catch them before 20 s.',
         'chaser',
       )
@@ -985,7 +988,7 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       return two(
         jailbreakText(n),
         'FREE',
-        ctx.jailedNow === 0 ? 'Penjara is empty again.' : `${ctx.jailedNow} still inside.`,
+        inside === 0 ? 'Penjara is empty again.' : `${inside} still inside.`,
         `${n} Dikejar got out near Penjara.`,
       )
     }
@@ -994,7 +997,7 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       return plain('Something legendary saved a Dikejar.')
     case 'auto-jailed': {
       // Out of Super Ring's house arrest: never says why, so the card stays a secret.
-      const revoked = two(`${tag} went to Penjara.`, 'PENJARA', `${ctx.freeNow} Dikejar still free.`, 'One less to find.')
+      const revoked = two(`${tag} went to Penjara.`, 'PENJARA', `${free} Dikejar still free.`, 'One less to find.')
       if (e.data.cause === 'revoked') return revoked
       // Mak Kau Hijau: players get its one count line (`hijau-done`); marshals see who, for the undo. A Super Ring
       // holder it sent to house arrest who never opened Kejar comes later, outside that count: players get the plain

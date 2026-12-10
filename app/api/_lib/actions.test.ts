@@ -539,6 +539,22 @@ describe('catching and jail', () => {
     })
   })
 
+  // Seen in a browser playtest: after two catches, both feed lines said "1 still free", the count of the moment you
+  // read it. Each event now keeps the counts from when it happened.
+  it('a catch keeps how many were free and inside at that moment, so older feed lines stay true', async () => {
+    const g = await chasing()
+    await run('catch', { code: g.code, token: g.ben.token, tagQr: tagQr(7) })
+    await run('location', { code: g.code, token: g.hafiz.token, ...at(10) })
+    await run('catch', { code: g.code, token: g.ben.token, tagQr: tagQr(3) })
+    const caught = (await store.events((await store.gameByCode(g.code))!.id)).filter((e) => e.type === 'caught')
+    expect(caught.map((e) => [e.data.free, e.data.inside])).toEqual([
+      [1, 1],
+      [0, 2],
+    ])
+    const v = await run<View>('state', { code: g.code, token: g.aina.token })
+    expect(v.feed.filter((l) => l.label === 'CATCH').map((l) => l.means)).toEqual(['#03 is out. 0 still free.', '#07 is out. 1 still free.'])
+  })
+
   it('jailbreak flow frees jailed runners once', async () => {
     const g = await chasing()
     await run('catch', { code: g.code, token: g.ben.token, tagQr: tagQr(7) })
