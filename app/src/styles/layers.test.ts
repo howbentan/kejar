@@ -13,4 +13,14 @@ describe('screen layers (tokens.css)', () => {
   it('keeps the SOS button above the pause screen, so SOS works while paused', () => {
     expect(zOf('.sos-icon')).toBeGreaterThan(zOf('.paused-over'))
   })
+
+  // Seen in a browser playtest: the button showed over the pause screen, but the sheet it opened sat under it, so
+  // "Hold to send SOS" took no taps. The sheet and its shade go over every screen a player can be stuck behind.
+  it.each(['.paused-over', '.hijau-takeover', '.endgame-takeover', '.endgame-sheet', '.notif-shade', '.sos-takeover', '.rv'])(
+    'opens the SOS sheet over %s',
+    (cover) => {
+      expect(zOf('.sos-shade')).toBeGreaterThan(zOf(cover))
+      expect(zOf('.sos-sheet')).toBeGreaterThan(zOf('.sos-shade'))
+    },
+  )
 })

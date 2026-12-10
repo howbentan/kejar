@@ -549,6 +549,7 @@ select.input option { background: #141614; color: var(--white); }
   font: 800 12px var(--font); letter-spacing: -0.06em; color: var(--volt); background: var(--black); position: relative;
 }
 
+/* The sheet and its shade sit over every other screen (pause, takeovers, the feed): SOS must always take a tap. */
 /* Help and SOS (motion design §6.0): a red "sos" on the status row, same spot on every player screen; beside the
    feed's bell where there is one. */
 .sos-icon {
@@ -558,9 +559,9 @@ select.input option { background: #141614; color: var(--white); }
   font: 400 13px var(--font); box-shadow: 0 0 0 3px rgba(10, 10, 11, 0.88);
 }
 body:has(.notif-bell) .sos-icon { right: 56px; }
-.sos-shade { position: fixed; inset: 0; z-index: 50; background: rgba(10, 10, 11, 0.6); }
+.sos-shade { position: fixed; inset: 0; z-index: 71; background: rgba(10, 10, 11, 0.6); }
 .sos-sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; max-height: 88dvh; overflow-y: auto;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 72; max-height: 88dvh; overflow-y: auto;
   background: #121312; border-top: 1px solid #2a2a2a; border-radius: 22px 22px 0 0;
   padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 10px;
