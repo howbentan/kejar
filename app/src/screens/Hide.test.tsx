@@ -44,3 +44,18 @@ describe('Hide: alerts after New phone', () => {
     expect(screen.queryByRole('button', { name: 'Turn on' })).toBeNull()
   })
 })
+
+describe('Hide: the last 3 seconds', () => {
+  it('the countdown panel slams 3, 2, 1 instead of the clock', () => {
+    const base = as('runner')
+    render(<Hide code="ABC234" view={{ ...base, endsAt: base.now + 2_500 }} />)
+    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.queryByText('0:02')).toBeNull()
+  })
+
+  it('marks that this phone saw the hide phase, so the chase start can play', () => {
+    sessionStorage.clear()
+    render(<Hide code="ABC234" view={as('runner')} />)
+    expect(sessionStorage.getItem('kejar.hid.ABC234')).toBe('1')
+  })
+})

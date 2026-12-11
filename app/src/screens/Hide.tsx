@@ -3,10 +3,12 @@ import type { View } from '../../shared/views.js'
 import AlertsCard from '../game/AlertsCard'
 import GameStart, { useGameStart } from '../game/GameStart'
 import GameMap from '../game/Map'
+import { useEffect } from 'react'
 import HowToPlayLink from '../game/HowToPlayLink'
 import { clock, useServerNow } from '../game/time'
 import { Screen } from '../game/ui'
 import { useWakeLock } from '../game/useWakeLock'
+import { markHid } from '../game/ChaseStart'
 import LocationOff from './LocationOff'
 
 /**
@@ -15,7 +17,14 @@ import LocationOff from './LocationOff'
  */
 export default function Hide({ code, view, locationOff = false }: { code: string; view: View; locationOff?: LocationTrouble | true }) {
   const now = useServerNow(view.now)
-  const left = clock((view.endsAt ?? now) - now)
+  const msLeft = (view.endsAt ?? now) - now
+  const left = clock(msLeft)
+  // The last 3 seconds slam 3, 2, 1 into the panel, each with a buzz (chase start v2).
+  const final = msLeft > 0 && msLeft <= 3_000 ? Math.ceil(msLeft / 1_000) : 0
+  useEffect(() => {
+    if (final) navigator.vibrate?.(60)
+  }, [final])
+  useEffect(() => markHid(code), [code])
   const chaser = view.me.role === 'chaser'
   useWakeLock(chaser && view.phase === 'hiding')
   const start = useGameStart(code)
@@ -23,7 +32,13 @@ export default function Hide({ code, view, locationOff = false }: { code: string
   const countdown = (
     <div className={`gs-count${start.playing ? ' gs-count-wait' : ' gs-count-land'}`} style={{ ['--c' as string]: chaser ? '#F5F5F3' : '#C6FF3D' }}>
       <span className="comic-cap">{chaser ? 'you go in' : 'kejar come in'}</span>
-      <span className="gs-clock">{left}</span>
+      {final ? (
+        <span key={final} className="gs-clock gs-final">
+          {final}
+        </span>
+      ) : (
+        <span className="gs-clock">{left}</span>
+      )}
     </div>
   )
   const pop = start.playing && <GameStart side={chaser ? 'chaser' : 'runner'} onSkip={start.skip} />

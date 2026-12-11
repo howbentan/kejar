@@ -1664,3 +1664,41 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .collect-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .alert-sos { position: relative; color: var(--danger); border-color: transparent; box-shadow: none; }
 .alert-sos > div, .alert-sos > button { color: var(--white); }
+
+/* Chase start v2 (2026-12-12): the hide panel's last 3 seconds, then the burst opens straight onto the chase screen. */
+.gs-final { display: inline-block; min-width: 1.6ch; text-align: center; animation: gs-slam 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes gs-slam { 0% { transform: scale(2.4) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(-4deg); opacity: 1; } }
+.cs { position: fixed; inset: 0; z-index: 70; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
+.cs-hole { position: absolute; left: 50%; top: 46%; width: 0; height: 0; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 220vmax var(--black); }
+.cs-dot .cs-hole { animation: cs-dot 0.55s cubic-bezier(0.5, 0, 0.3, 1) 1.3s forwards, cs-gone 0.01s linear 1.9s forwards; }
+.cs-eye .cs-hole { animation: cs-eye 0.6s cubic-bezier(0.5, 0, 0.3, 1) 1.25s forwards, cs-gone 0.01s linear 1.9s forwards; }
+@keyframes cs-dot { 0% { width: 0; height: 0; } 15% { width: 22px; height: 22px; } 100% { width: 300vmax; height: 300vmax; } }
+@keyframes cs-eye { 0% { width: 0; height: 0; } 20% { width: 70vw; height: 6px; } 45% { width: 85vw; height: 22vh; } 100% { width: 300vmax; height: 300vmax; } }
+@keyframes cs-gone { to { box-shadow: none; } }
+.cs-flash { position: absolute; inset: 0; opacity: 0; animation: cs-flash 0.5s ease-out both; }
+@keyframes cs-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+.cs-pop { position: absolute; animation: mo-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.cs-pop .mo-burst { filter: drop-shadow(9px 11px 0 #000); }
+.cs-dot .cs-pop { animation: mo-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, cs-shrink 0.4s cubic-bezier(0.6, 0, 0.8, 0.4) 0.95s forwards; }
+.cs-eye .cs-pop { animation: mo-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, cs-blow 0.4s ease-in 0.95s forwards; }
+@keyframes cs-shrink { to { transform: translateY(calc(46dvh - 50dvh)) scale(0.04); opacity: 0; } }
+@keyframes cs-blow { to { transform: scale(2.4); opacity: 0; } }
+.cs-tree { width: 104px; }
+.cs-peek { animation: cs-peek 1.4s ease-in-out infinite alternate; }
+@keyframes cs-peek { 0% { transform: translateX(-6px); } 100% { transform: translateX(6px); } }
+.cs-run { position: absolute; left: -50px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 34px; overflow: visible; opacity: 0; animation: cs-run 0.75s linear 2.2s both; }
+@keyframes cs-run { 0% { opacity: 1; transform: translateX(0); } 85% { opacity: 1; transform: translateX(min(86vw, 412px)); } 100% { opacity: 0; transform: translate(min(90vw, 432px), 40px) scale(0.3); } }
+.cs-j { transform-box: view-box; transform-origin: 168px 338px; animation: cs-bob 0.19s ease-in-out infinite alternate; }
+.cs-jl, .cs-jr { transform-box: view-box; transform-origin: 168px 338px; animation: cs-jl 0.38s ease-in-out infinite; }
+.cs-jr { animation-name: cs-jr; }
+@keyframes cs-bob { 0% { transform: translateY(0) rotate(5deg); } 100% { transform: translateY(-20px) rotate(5deg); } }
+@keyframes cs-jl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-58deg); } }
+@keyframes cs-jr { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(50deg); } }
+.cs-hint { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font: 30px/1 var(--font); opacity: 0; text-shadow: 2px 2px 0 var(--black); animation: cs-hint 1.3s ease both 2.3s; }
+@keyframes cs-hint { 0% { opacity: 0; transform: translateY(10px); } 20%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.chase-intro .chase-top { animation: cs-top 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 1.75s both; }
+.chase-intro .dock { animation: cs-dock 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 1.85s both; }
+.chase-intro .scan { animation: cs-scan 0.35s ease-out 2.85s both; }
+@keyframes cs-top { 0% { transform: translateY(-70px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes cs-dock { 0% { transform: translateY(130%); } 100% { transform: none; } }
+@keyframes cs-scan { 0%, 100% { transform: none; } 50% { transform: scale(1.2) rotate(-4deg); } }

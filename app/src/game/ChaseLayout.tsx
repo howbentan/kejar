@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import ChaseStart, { useChaseStart } from './ChaseStart'
 import { resumeDip } from './LuckyDip'
 import type { View } from '../../shared/views.js'
 import { call } from './api'
@@ -98,6 +99,7 @@ export default function ChaseLayout(props: {
   onScanned?: (s: Scanned, text: string, result: unknown) => void
 }) {
   const { code, view, side, describe, momentFor, onScanned } = props
+  const intro = useChaseStart(code)
   // The scanner's hint: the usual one, or the side quest's while the player is looking for the slip.
   const [scanning, setScanning] = useState<{ hint?: string; slip?: boolean } | null>(null)
   const [questClosed, setQuestClosed] = useState(() => wasClosed(code))
@@ -166,7 +168,8 @@ export default function ChaseLayout(props: {
   }
 
   return (
-    <main className="chase">
+    <main className={intro.playing ? 'chase chase-intro' : 'chase'}>
+      {intro.playing && <ChaseStart side={side} onSkip={intro.skip} />}
       <header className="chase-top">
         {/* The left of the status row stays empty: no role/name label over the map. */}
         <span />
