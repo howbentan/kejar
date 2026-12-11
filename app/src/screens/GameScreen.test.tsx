@@ -254,7 +254,7 @@ describe('Super Ring house arrest routing (new power-ups §6.2)', () => {
   it('a runner under house arrest gets the house-arrest screen, not the chase', () => {
     state.view = testView({ arrest })
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByText("stay inside. then you're free.")).toBeInTheDocument()
+    expect(screen.getByText('step out or lose gps = penjara')).toBeInTheDocument()
     expect(screen.queryByText(/DIKEJAR #07/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Help and SOS' })).toBeInTheDocument()
   })
