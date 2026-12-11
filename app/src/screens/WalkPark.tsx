@@ -100,7 +100,8 @@ function SlipLine({ side, number }: { side: 'dikejar' | 'kejar'; number: number 
       </span>
     )
   }
-  return <span>{number === undefined ? `Any ${name} slip inside` : `${name} slip ${number} inside`}</span>
+  // Never a number: any unused slip of the side works, so the organiser just grabs one (2026-12-11).
+  return <span>{`Any ${name} slip inside`}</span>
 }
 
 const cardStyle = (here: boolean, tone: SecretTone | null) => ({
@@ -147,8 +148,7 @@ export default function WalkPark({
   const isHere = !secret && metres !== null && metres <= WALK_HERE_M
   // The server only sends a secret place to the organiser, so a step shows up here only when it's theirs to see.
   const hideLineFor = (id: string) => `Hide the ${boxName(id)} box`
-  // A side's second box this game (both legendaries of one side are on): it gets the next slip, not the same number.
-  // Which slip goes in this box: a side's first box takes its lowest unused slip, its second box the next one.
+  // Whether a slip is left for this box: a side's second box needs a second unused slip (null when there isn't one).
   const slipFor = (id: string): number | null | undefined => {
     if (!slipNo) return undefined
     const side = sideOfBox(id)

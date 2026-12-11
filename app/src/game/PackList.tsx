@@ -152,8 +152,9 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
 /** A side's slips for its boxes: `Dikejar slips 3 and 4`, with how many more to print when there aren't enough. */
 function slipsLine(side: 'dikejar' | 'kejar', numbers: number[], boxes: number): string {
   const name = sideName(side)
+  // How many, never which: any unused slip of the side works (2026-12-11).
   if (!numbers.length) return `No ${name} slip left, print more`
-  const named = numbers.length === 1 ? `${name} slip ${numbers[0]}` : `${name} slips ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`
+  const named = `${numbers.length} ${name} slip${numbers.length === 1 ? '' : 's'}`
   const short = boxes - numbers.length
-  return short > 0 ? `${named}, ${short} more ${name} slip${short === 1 ? '' : 's'} to print` : named
+  return short > 0 ? `${named}, ${short} more to print` : named
 }

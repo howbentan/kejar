@@ -250,6 +250,15 @@ describe('MarshalLive after the game', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
   })
 
+  it('tells the organiser, after the game, which Tupperware slips to bin and which to keep (2026-12-11)', () => {
+    const tupperware = { dato: { legendary: 'dato', side: 'dikejar', suggested: { lat: 3, lng: 101 }, dropped: { lat: 3, lng: 101 }, claimed: true } }
+    render(<MarshalLive code="ABC234" view={organiser({ phase: 'ended', results, roster, tupperware } as never)} refresh={refresh} />)
+    expect(screen.getByText('Dikejar box: found. Bin its slip.')).toBeInTheDocument()
+    cleanup()
+    render(<MarshalLive code="ABC234" view={organiser({ results, roster, tupperware } as never)} refresh={refresh} />)
+    expect(screen.queryByText('Collect your Tupperware')).toBeNull()
+  })
+
   it('shows no results while the game is still on', () => {
     render(<MarshalLive code="ABC234" view={organiser({ results, roster })} refresh={refresh} />)
     expect(screen.queryByText('Game over')).toBeNull()

@@ -142,16 +142,17 @@ describe('WalkPark', () => {
     expect(document.body.textContent).not.toMatch(/null/)
   })
 
-  it("a side's second box names the next slip, not the first one again", async () => {
+  it("a side's second box says any slip too, never a number (slips without numbers, 2026-12-11)", async () => {
     const DATO = { id: 'tupper-dato', label: 'Dato', lat: 3.002, lng: 101.0, tone: 'red' as const }
     const RING = { id: 'tupper-ring', label: 'Ring', lat: 3.003, lng: 101.0, tone: 'red' as const }
     open(view([S1, DATO, RING], { 'station-1': true }))
     act(() => onFix!(at(DATO, 0, 100)))
-    expect(await screen.findByText('Dikejar slip 2 inside')).toBeInTheDocument()
+    expect(await screen.findByText('Any Dikejar slip inside')).toBeInTheDocument()
     cleanup()
     open(view([S1, DATO, RING], { 'station-1': true, 'tupper-dato': true }))
     act(() => onFix!(at(RING, 0, 100)))
-    expect(await screen.findByText('Dikejar slip 3 inside')).toBeInTheDocument()
+    expect(await screen.findByText('Any Dikejar slip inside')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/slip \d/)
   })
 
   it('the organiser walk hides the Dikejar Tupperware, then the Kejar one, each with the hide panel and its own drop', async () => {
@@ -164,7 +165,7 @@ describe('WalkPark', () => {
     act(() => onFix!(at(TD, 0, 100)))
     expect(screen.getByText('SECRET · 2 OF 3')).toBeInTheDocument()
     expect(screen.getByText('Hide the Dikejar box')).toBeInTheDocument()
-    expect(await screen.findByText('Dikejar slip 2 inside')).toBeInTheDocument()
+    expect(await screen.findByText('Any Dikejar slip inside')).toBeInTheDocument()
     expect(screen.getByText('No surau, drain or bin')).toBeInTheDocument()
     expect(screen.getByText('Hide it low, out of sight')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Drop it here' }))
@@ -180,7 +181,7 @@ describe('WalkPark', () => {
     act(() => onFix!(at(TK, 0, 100)))
     expect(screen.getByText('SECRET · 3 OF 3')).toBeInTheDocument()
     expect(screen.getByText('Hide the Kejar box')).toBeInTheDocument()
-    expect(await screen.findByText('Kejar slip 2 inside')).toBeInTheDocument()
+    expect(await screen.findByText('Any Kejar slip inside')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Drop it here' }))
     await waitFor(() => expect(call).toHaveBeenCalledWith('dropTupperware', expect.objectContaining({ side: 'kejar' })))
   })

@@ -118,7 +118,7 @@ describe('PackList', () => {
     expect(screen.queryByText(/Reprint/)).toBeNull()
   })
 
-  it("the Tupperware line names this game's slip for each side, or says none is left", async () => {
+  it("the Tupperware line says how many slips each side needs, never which, or says none is left (2026-12-11)", async () => {
     call.mockImplementation(async (action: string) =>
       action === 'listSlips'
         ? [
@@ -130,10 +130,10 @@ describe('PackList', () => {
     )
     const v = { kit: { items: items(), places: [], placed: {} }, tupperware: { dato: { side: 'dikejar' }, bomoh: { side: 'kejar' } } } as unknown as View
     render(<PackList code="ABC234" view={v} refresh={refresh} />)
-    expect(await screen.findByText('Dikejar slip 2 · No Kejar slip left, print more')).toBeInTheDocument()
+    expect(await screen.findByText('1 Dikejar slip · No Kejar slip left, print more')).toBeInTheDocument()
   })
 
-  it('a side with two boxes gets a slip number for each, or says how many more to print', async () => {
+  it('a side with two boxes needs two slips, or says how many more to print', async () => {
     call.mockImplementation(async (action: string) =>
       action === 'listSlips'
         ? [
@@ -149,7 +149,7 @@ describe('PackList', () => {
       tupperware: { dato: { side: 'dikejar' }, ring: { side: 'dikejar' }, bomoh: { side: 'kejar' }, hijau: { side: 'kejar' } },
     } as unknown as View
     render(<PackList code="ABC234" view={v} refresh={refresh} />)
-    expect(await screen.findByText('Dikejar slips 3 and 4 · Kejar slip 7, 1 more Kejar slip to print')).toBeInTheDocument()
+    expect(await screen.findByText('2 Dikejar slips · 1 Kejar slip, 1 more to print')).toBeInTheDocument()
   })
 
   it('draws a lime tick on the Tupperware line', () => {

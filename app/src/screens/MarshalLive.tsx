@@ -16,6 +16,7 @@ import { Screen } from '../game/ui'
 import { GameClock } from '../game/ChaseLayout'
 import { Feed } from './RunnerChase'
 import { HomeButton, PlayAgain, ResultsSummary } from './Results'
+import CollectBoxes from '../game/CollectBoxes'
 
 /**
  * Everyone live, plus the safety tools: alerts, pause and removing players. Marshals and the organiser stay
@@ -43,6 +44,7 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
       {ended && (
         <>
           <ResultsSummary view={view} />
+          {view.me.id === 'host' && <CollectBoxes tupperware={view.tupperware} />}
           {view.me.id === 'host' && <PlayAgain />}
           <HomeButton ghost={view.me.id === 'host'} />
         </>
