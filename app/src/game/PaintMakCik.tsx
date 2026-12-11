@@ -200,7 +200,7 @@ export default function PaintMakCik({ disabled, onSafe }: { disabled: boolean; o
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && !e.repeat && holdStart()}
         onKeyUp={holdEnd}
       >
-        Paint her green
+        Paint her green (hold for 1.5 seconds)
       </button>
     </div>
   )

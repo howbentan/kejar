@@ -59,7 +59,7 @@ describe('PaintMakCik (paint your mum green, design 2026-12-11)', () => {
   it('screen-reader fallback', () => {
     vi.useFakeTimers()
     const { onSafe } = setup()
-    const sr = screen.getByRole('button', { name: 'Paint her green' })
+    const sr = screen.getByRole('button', { name: 'Paint her green (hold for 1.5 seconds)' })
     expect(sr).toHaveClass('sr-only')
     fireEvent.pointerDown(sr)
     act(() => void vi.advanceTimersByTime(1000))

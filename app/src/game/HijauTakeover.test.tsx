@@ -30,7 +30,7 @@ function paintGreen() {
   }
 }
 const bar = () => Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))
-const srButton = () => screen.getByRole('button', { name: 'Paint her green' })
+const srButton = () => screen.getByRole('button', { name: 'Paint her green (hold for 1.5 seconds)' })
 
 describe('HijauTakeover (new power-ups §6.3, tap screen A)', () => {
   it('paint her green: the white mak cik, the bar with its line, the time and the one rule', () => {
