@@ -193,6 +193,18 @@ describe('MarshalTools', () => {
     expect(vibrate).toHaveBeenCalledTimes(1)
   })
 
+  it('buzzes once when a settled alert arrives', () => {
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate })
+    const { rerender } = render(<MarshalTools code="ABC234" view={testView()} refresh={refresh} />)
+    const one = testView({ alerts: [alert('e9', 'settled', 'Dato Seri! Aina settled: 3 Dikejar freed.')] })
+    rerender(<MarshalTools code="ABC234" view={one} refresh={refresh} />)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+    expect(vibrate).toHaveBeenCalledWith([120, 60, 120])
+    rerender(<MarshalTools code="ABC234" view={{ ...one }} refresh={refresh} />)
+    expect(vibrate).toHaveBeenCalledTimes(1)
+  })
+
   it('pins open SOS alerts atop the Live tab, lime, with who is going', () => {
     const sos = alert('e1', 'sos', 'SOS from Aina #07')
     const outsideAlert = alert('e2', 'outside', 'Aina #07 left the play area')

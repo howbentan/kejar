@@ -12,7 +12,7 @@ export const LUAR_GARISAN_WARN = "Eh, you're outside! Balik in 30 s or you're ou
 export const START_RADIUS_M = 50
 export const NOTE_MAX = 140
 
-export type AlertKind = 'sos' | 'report' | 'outside' | 'missed' | 'auto-jail' | 'left-start' | 'flagged-catch' | 'luar-garisan'
+export type AlertKind = 'sos' | 'report' | 'outside' | 'missed' | 'auto-jail' | 'left-start' | 'flagged-catch' | 'luar-garisan' | 'settled'
 export type ReportReason = 'unsafe' | 'dispute' | 'other'
 export type SosReason = 'hurt' | 'lost' | 'unsafe' | 'dispute' | 'other'
 /** How long after an SOS its sender can still add what's happening (motion design §6.0). */
@@ -99,6 +99,9 @@ function toAlert(e: GameEvent, details: Map<string, GameEvent>, responding: Map<
       const note = s(d.note) ? `: ${s(d.note)}` : ''
       return { ...base, kind: 'report', text: `${s(d.name)} reported ${s(d.targetName)}: ${label}${note}`, where: place(d) }
     }
+    case 'settled':
+      // Dato Seri (design 2026-12-11): marshals see who settled; players' feed lines never name them.
+      return { ...base, kind: 'settled', text: `Dato Seri! ${s(d.who)} settled: ${Number(d.freed ?? 0)} Dikejar freed.` }
     case 'outside':
       return { ...base, kind: 'outside', text: `${s(d.who)} left the play area` }
     case 'luar-garisan':

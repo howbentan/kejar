@@ -167,3 +167,13 @@ describe('luar-garisan alert', () => {
     expect(a).toMatchObject({ kind: 'luar-garisan', text: 'Aina #07 is Luar Garisan (left the play area twice)', handled: false })
   })
 })
+
+describe('settled alert (Dato Seri, design 2026-12-11)', () => {
+  it('alertsFrom turns a settled event into a marshal alert naming the holder', () => {
+    const [a] = alertsFrom([event('settled', T0 + 15 * MIN, { data: { who: 'Aina', freed: 3 } })])
+    expect(a).toMatchObject({ kind: 'settled', text: 'Dato Seri! Aina settled: 3 Dikejar freed.', handled: false })
+  })
+  it('reads 1 Dikejar for one freed', () => {
+    expect(alertsFrom([event('settled', T0, { data: { who: 'Aina', freed: 1 } })])[0].text).toBe('Dato Seri! Aina settled: 1 Dikejar freed.')
+  })
+})

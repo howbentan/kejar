@@ -111,6 +111,14 @@ export default function MarshalTools({
     lastSos.current = openSos
   }, [openSos])
 
+  // A shorter buzz when Dato Seri settles: everyone in Penjara just walked free.
+  const openSettled = view.alerts.filter((a) => a.kind === 'settled' && !a.handled).length
+  const lastSettled = useRef(openSettled)
+  useEffect(() => {
+    if (openSettled > lastSettled.current) navigator.vibrate?.([120, 60, 120])
+    lastSettled.current = openSettled
+  }, [openSettled])
+
   async function act(action: string, extra: object = {}, tapped: string | null = null) {
     setBusy(true)
     setBusyOn(tapped)
