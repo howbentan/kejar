@@ -107,23 +107,38 @@ describe('judgeCatch', () => {
   })
 })
 
-describe('judgeSettle frees everyone in Penjara (design 2026-12-01)', () => {
-  const jail = { lat: 3.0, lng: 101.0 }
-  const atJail = pos(3.00018, 101.0, NOW - 5_000)
+describe('judgeSettle frees everyone in Penjara, from anywhere (design 2026-12-11)', () => {
   const holder = player('r1', 'runner', { jailed: true, freed_once: true })
+  const freeHolder = player('r1', 'runner')
   const before = player('r3', 'runner', { jailed: true, freed_once: true })
   const fresh = player('r4', 'runner', { jailed: true })
-  const input = { phase: 'chasing' as const, holder, holdsDato: true, holderPos: atJail, jail, now: NOW }
+  const input = { phase: 'chasing' as const, holder, holdsDato: true, now: NOW }
 
-  it('frees the holder and everyone in Penjara, even those freed before', () => {
+  it('frees the holder too when they are jailed, holder first', () => {
     expect(judgeSettle({ ...input, players: [ben, holder, hafiz, before, fresh] })).toEqual({ ok: true, freedIds: ['r1', 'r3', 'r4'] })
   })
   it('a holder alone in Penjara, freed before, still goes free', () => {
     expect(judgeSettle({ ...input, players: [ben, holder, hafiz] })).toEqual({ ok: true, freedIds: ['r1'] })
   })
-  it('still needs Penjara, the card and the chase', () => {
-    expect(judgeSettle({ ...input, players: [holder], holderPos: pos(3.00036, 101.0, NOW) })).toEqual({ ok: false, reason: 'too-far-from-jail' })
+  it('frees every jailed runner when the holder is free', () => {
+    expect(judgeSettle({ ...input, holder: freeHolder, players: [ben, freeHolder, before, fresh] })).toEqual({ ok: true, freedIds: ['r3', 'r4'] })
+  })
+  it('refuses when nobody is in Penjara', () => {
+    expect(judgeSettle({ ...input, holder: freeHolder, players: [ben, freeHolder, hafiz] })).toEqual({ ok: false, reason: 'nobody-jailed' })
+  })
+  it('skips removed players', () => {
+    const gone = player('r5', 'runner', { jailed: true, removed_at: new Date(NOW).toISOString() })
+    expect(judgeSettle({ ...input, holder: freeHolder, players: [freeHolder, gone, fresh] })).toEqual({ ok: true, freedIds: ['r4'] })
+  })
+  it('refuses a chaser', () => {
+    expect(judgeSettle({ ...input, holder: ben, players: [ben, fresh] })).toEqual({ ok: false, reason: 'not-runner' })
+  })
+  it('still refuses when Penjara is locked', () => {
+    expect(judgeSettle({ ...input, players: [holder, fresh], lockedMs: 5000 })).toEqual({ ok: false, reason: 'penjara-locked', lockedMs: 5000 })
+  })
+  it('still needs the card and the chase', () => {
     expect(judgeSettle({ ...input, players: [holder], holdsDato: false })).toEqual({ ok: false, reason: 'no-dato' })
+    expect(judgeSettle({ ...input, players: [holder], phase: 'hiding' as const })).toEqual({ ok: false, reason: 'not-chasing' })
   })
 })
 

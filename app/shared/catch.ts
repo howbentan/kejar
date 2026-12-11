@@ -149,29 +149,28 @@ export function atJail(p: Position | null, jail: LatLng, now: number): boolean {
 export type SettleJudgement =
   | { ok: true; freedIds: string[] }
   | LockedRefusal
-  | { ok: false; reason: 'not-chasing' | 'not-jailed' | 'no-dato' | 'too-far-from-jail' }
+  | { ok: false; reason: 'not-chasing' | 'not-runner' | 'no-dato' | 'nobody-jailed' }
 
 /**
- * Settle (owner, 2026-12-01): a jailed runner holding Dato Seri, at Penjara (the same place check as a jailbreak),
- * frees themselves and everyone in Penjara. The one-escape rule doesn't apply to Settle: nobody at Penjara could tell
- * who had used theirs. The holder comes first in `freedIds`, then the rest in roster order.
+ * Settle (owner, 2026-12-11): a runner holding Dato Seri, wherever they are, caught or not, frees everyone in Penjara.
+ * The one-escape rule doesn't apply to Settle. The holder comes first in `freedIds` when jailed, then the rest in
+ * roster order. Nobody inside: refused, so the card isn't wasted.
  */
 export function judgeSettle(i: {
   phase: Phase
   holder: Player
   holdsDato: boolean
   players: Player[]
-  holderPos: Position | null
-  jail: LatLng
   now: number
   /** As for `judgeJailbreak`: Penjara locked after Mak Kau Hijau. */
   lockedMs?: number
 }): SettleJudgement {
   if (i.phase !== 'chasing') return { ok: false, reason: 'not-chasing' }
-  if (i.holder.role !== 'runner' || !i.holder.jailed) return { ok: false, reason: 'not-jailed' }
+  if (i.holder.role !== 'runner') return { ok: false, reason: 'not-runner' }
   if (!i.holdsDato) return { ok: false, reason: 'no-dato' }
   if (i.lockedMs && i.lockedMs > 0) return { ok: false, reason: 'penjara-locked', lockedMs: i.lockedMs }
-  if (!atJail(i.holderPos, i.jail, i.now)) return { ok: false, reason: 'too-far-from-jail' }
-  const others = i.players.filter((p) => p.id !== i.holder.id && p.role === 'runner' && p.jailed).map((p) => p.id)
-  return { ok: true, freedIds: [i.holder.id, ...others] }
+  const inside = i.players.filter((p) => p.role === 'runner' && p.jailed && !p.removed_at)
+  if (inside.length === 0) return { ok: false, reason: 'nobody-jailed' }
+  const self = inside.some((p) => p.id === i.holder.id) ? [i.holder.id] : []
+  return { ok: true, freedIds: [...self, ...inside.filter((p) => p.id !== i.holder.id).map((p) => p.id)] }
 }

@@ -230,7 +230,8 @@ export interface View {
    * everyone else. `options` are the other runners in Penjara; those who already used their one escape are
    * listed as not eligible (greyed out).
    */
-  settle: { canFreeSelf: boolean; options: { id: string; name: string; eligible: boolean }[] } | null
+  /** Dato Seri's holder, during the chase (owner, 2026-12-11: Settle from anywhere): how many are in Penjara now. */
+  settle: { inside: number } | null
   /**
    * The live key-hold rescue at Penjara (rules §9a): held time so far, counted up to this view; while the thumb is
    * down, the time it was counted to (the view's `now`: add only what comes after it), null when it is off; and when
@@ -744,15 +745,12 @@ function snapshotLines(i: ViewInput, phase: Phase, endsAt: number | null): { at:
     .map((t) => ({ at: new Date(t.alertAt).toISOString(), text: SNAPSHOT_TAKEN }))
 }
 
-/** The Settle picker's choices, the same eligibility `judgeSettle` applies. */
+/** Settle for the holder of an unused Dato Seri, jailed or not: how many runners are in Penjara (the same count `judgeSettle` frees). */
 function settleFor(i: ViewInput, phase: Phase): View['settle'] {
-  if (phase !== 'chasing' || i.game.paused_at || i.me.role !== 'runner' || !i.me.jailed) return null
+  if (phase !== 'chasing' || i.game.paused_at || i.me.role !== 'runner') return null
   const holds = i.powerUps.some((u) => u.player_id === i.me.id && u.kind === 'dato' && u.used_at === null && !u.taken_at && !u.deal)
   if (!holds) return null
-  const options = i.players
-    .filter((p) => p.role === 'runner' && p.jailed && p.id !== i.me.id && !p.removed_at)
-    .map((p) => ({ id: p.id, name: p.name, eligible: !p.freed_once }))
-  return { canFreeSelf: !i.me.freed_once, options }
+  return { inside: i.players.filter((p) => p.role === 'runner' && p.jailed && !p.removed_at).length }
 }
 
 /** Who a runner's unused Cheese Ais can freeze: chasers still in the round and not already frozen, ordered by name. */

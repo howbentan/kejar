@@ -1059,11 +1059,20 @@ describe("Dato Seri's hint zone (jail design §4b)", () => {
     expect(view(organiserMe, { game: g }).datoStash).toBeNull()
   })
 
-  it("the Settle picker is offered only during the chase, and not while paused", () => {
+  it('Settle shows for a free holder too, with the Penjara count; never for chasers or a used card', () => {
+    const free = { ...aina }
+    const dato: PowerUp = { id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'dato', station: null, claimed_at: iso(NOW), used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null }
+    const two = { players: [chaser, free, { ...hafiz, jailed: true }, { ...wei, jailed: true }, siti], powerUps: [dato] }
+    expect(view(free, two).settle).toEqual({ inside: 2 })
+    expect(view(chaser, { ...two, powerUps: [{ ...dato, player_id: chaser.id }] }).settle).toBeNull()
+    expect(view(free, { ...two, powerUps: [{ ...dato, used_at: iso(NOW) }] }).settle).toBeNull()
+  })
+
+  it("Settle is offered only during the chase, and not while paused", () => {
     const holder = { ...aina, jailed: true }
     const dato: PowerUp = { id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'dato', station: null, claimed_at: iso(NOW), used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null }
     const over = { players: [chaser, holder, hafiz, wei, siti], powerUps: [dato] }
-    expect(view(holder, over).settle).toEqual({ canFreeSelf: true, options: [] })
+    expect(view(holder, over).settle).toEqual({ inside: 1 })
     expect(view(holder, { ...over, game: game({ paused_at: iso(NOW - MIN) }) }).settle).toBeNull()
     expect(view(holder, { ...over, game: game({ ended_at: iso(NOW - MIN) }) }).settle).toBeNull()
     expect(view(holder, { ...over, now: T0 + 2 * MIN }).settle).toBeNull()

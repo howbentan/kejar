@@ -4682,25 +4682,38 @@ describe('Settle: Dato Seri frees its holder and up to 2 others at Penjara (jail
     expect((await settle(g, [g.hafiz.playerId])).freedIds).toHaveLength(4)
   })
 
-  it('needs the Penjara scan and a fresh position at Penjara, like a jailbreak', async () => {
+  it('works for a free holder away from Penjara, with no scan and no location', async () => {
     const g = await inPenjara()
-    await rejects(settle(g, [], { qr: tagQr(7) }), 400, 'Penjara')
-    expect(await settle(g, [], at(80))).toEqual({ ok: false, reason: 'too-far-from-jail' })
-    now += 31_000
-    expect(await run('settle', { code: g.code, token: g.aina.token, qr: JAIL_QR, targetIds: [] })).toEqual({ ok: false, reason: 'too-far-from-jail' })
+    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false } }])
+    const r = await run('settle', { code: g.code, token: g.aina.token })
+    expect(r).toEqual({ ok: true, freedIds: [g.hafiz.playerId, g.wei.playerId, g.mei.playerId] })
+    expect((await datoRow(g)).used_at).toBe(new Date(now).toISOString())
+    const ev = (await store.events(g.gameId)).find((e) => e.type === 'settled')!
+    expect(ev.data).toMatchObject({ who: 'Aina', freed: 3 })
+  })
+
+  it('keeps Dato Seri when nobody is in Penjara', async () => {
+    const g = await inPenjara()
+    await store.updatePlayers([g.aina, g.hafiz, g.wei, g.mei].map((p) => ({ id: p.playerId, patch: { jailed: false } })))
+    expect(await run('settle', { code: g.code, token: g.aina.token })).toEqual({ ok: false, reason: 'nobody-jailed' })
     expect((await datoRow(g)).used_at).toBeNull()
   })
 
-  it('is for a jailed holder, during the chase, while not paused', async () => {
+  it('works under Super Ring house arrest', async () => {
     const g = await inPenjara()
-    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false } }])
-    expect(await settle(g, [g.hafiz.playerId])).toEqual({ ok: false, reason: 'not-jailed' })
-    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: true } }])
+    const arrest = { firedAt: new Date(now).toISOString(), route: 'catch' as const, by: g.ben.playerId, center: { lat: 3, lng: 101 }, startedAt: new Date(now).toISOString(), ringId: 'x', catchEventId: null }
+    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false, arrest } }])
+    expect((await run('settle', { code: g.code, token: g.aina.token })).ok).toBe(true)
+  })
+
+  it('is during the chase, while not paused', async () => {
+    const g = await inPenjara()
     await run('pause', { code: g.code, organiserToken: g.organiserToken })
     expect(await settle(g, [])).toEqual({ ok: false, reason: 'paused' })
     await run('resume', { code: g.code, organiserToken: g.organiserToken })
     now = T0 + 60 * MIN
     expect(await settle(g, [])).toEqual({ ok: false, reason: 'not-chasing' })
+    expect((await datoRow(g)).used_at).toBeNull()
   })
 
   it('a double tap settles once', async () => {
@@ -4721,18 +4734,12 @@ describe('Settle: Dato Seri frees its holder and up to 2 others at Penjara (jail
     expect((await datoRow(g)).used_at).toBeNull()
   })
 
-  it("the jailed holder's view lists who Settle could free; nobody else gets the picker", async () => {
+  it("the holder's view says how many are in Penjara; nobody else gets Settle", async () => {
     const g = await inPenjara()
-    await store.updatePlayers([{ id: g.mei.playerId, patch: { freed_once: true } }])
     const v = await run<View>('state', { code: g.code, token: g.aina.token })
-    expect(v.settle).toEqual({
-      canFreeSelf: true,
-      options: [
-        { id: g.hafiz.playerId, name: 'Hafiz', eligible: true },
-        { id: g.wei.playerId, name: 'Wei', eligible: true },
-        { id: g.mei.playerId, name: 'Mei', eligible: false },
-      ],
-    })
+    expect(v.settle).toEqual({ inside: 4 })
+    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false } }])
+    expect((await run<View>('state', { code: g.code, token: g.aina.token })).settle).toEqual({ inside: 3 })
     for (const token of [g.hafiz.token, g.raj.token, g.ben.token]) {
       expect((await run<View>('state', { code: g.code, token })).settle).toBeNull()
     }

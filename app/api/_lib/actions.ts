@@ -1790,8 +1790,7 @@ const settle: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   const me = await requirePlayer(ctx, game, body)
   if (me.disqualified_at) return { ok: false, reason: 'disqualified' }
-  if (str(body.qr).trim() !== JAIL_QR) throw new ActionError(400, "That's not the Penjara code")
-  await recordScanLocation(ctx, game, me, body)
+  // Settle from anywhere (owner, 2026-12-11): no Penjara scan, no location.
   await advance(ctx, game)
   const fresh = (await loadGame(ctx, body)) as Game
   if (fresh.paused_at) return { ok: false, reason: 'paused' }
@@ -1800,14 +1799,11 @@ const settle: Action = async (ctx, body) => {
   const dato = (await ctx.store.powerUps(game.id)).find(
     (u) => u.player_id === me.id && u.kind === 'dato' && u.used_at === null && !u.taken_at,
   )
-  const positions = await ctx.store.latestPositions(game.id, [iso(ctx.now)])
   const verdict = judgeSettle({
     phase: phaseAt(fresh, ctx.now).phase,
     holder: me,
     holdsDato: !!dato,
     players: await ctx.store.players(game.id),
-    holderPos: latest(positions[me.id]),
-    jail: game.arena.jail,
     now: ctx.now,
     lockedMs: penjaraLockLeft(fresh, ctx.now),
   })
@@ -1819,7 +1815,7 @@ const settle: Action = async (ctx, body) => {
     await ctx.store.updatePowerUp(dato!.id, { used_at: null }) // give Dato Seri back
     throw e
   }
-  await ctx.store.addEvent({ game_id: game.id, type: 'settled', actor_id: me.id, target_id: null, data: await withCounts(ctx.store, game.id, { freed: verdict.freedIds.length }) })
+  await ctx.store.addEvent({ game_id: game.id, type: 'settled', actor_id: me.id, target_id: null, data: await withCounts(ctx.store, game.id, { freed: verdict.freedIds.length, who: me.name }) })
   return verdict
 }
 
