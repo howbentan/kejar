@@ -13,6 +13,7 @@ vi.mock('../game/Map', () => ({
 }))
 vi.mock('../game/here', () => ({ currentCoords: async () => ({ lat: 3.1, lng: 101.1, accuracy_m: 8 }) }))
 vi.mock('../game/useWakeLock', () => ({ useWakeLock: wake }))
+import { ARREST_MS } from '../../shared/arrest.js'
 import HouseArrest, { ARREST_PING_MS } from './HouseArrest'
 import { testView } from './testView'
 
@@ -36,19 +37,29 @@ const running = testView({ arrest: { endsAt: 231_000, center: centre, openBy: nu
 const waiting = testView({ arrest: { endsAt: null, center: null, openBy: 148_000, firedAt: new Date(0).toISOString() } })
 
 describe('HouseArrest (new power-ups §6.2)', () => {
-  it('shows the big countdown, one line, and the one rule; no feed', () => {
-    const { container } = render(<HouseArrest code="ABC234" view={running} />)
-    expect(screen.getByText('2:11')).toBeInTheDocument()
-    expect(screen.getByText("stay inside. then you're free.")).toBeInTheDocument()
-    expect(screen.getByText('step out or lose gps = penjara')).toBeInTheDocument()
-    expect(screen.queryByText('Keep Kejar open.')).toBeNull()
+  it('shows the time in the comic panel', () => {
+    const v = { ...running, arrest: { ...running.arrest!, endsAt: 226_000 } }
+    const { container } = render(<HouseArrest code="ABC234" view={v} />)
+    const timer = screen.getByRole('timer')
+    expect(timer).toHaveTextContent('2:06')
+    expect(container.querySelector('.arrest-comic')).toContainElement(timer)
+    expect(container.querySelector('.arrest-ring')).toBeNull()
     expect(container.querySelector('.feed')).toBeNull()
   })
 
-  it('the ring round the countdown shows the time left', () => {
-    const { container } = render(<HouseArrest code="ABC234" view={running} />)
-    // 131 s of 156 s left.
-    expect(container.querySelector('.arrest-ring')).toHaveAttribute('data-left', (131 / 156).toFixed(3))
+  it('the ring is eaten by the time used', () => {
+    const v = { ...running, arrest: { ...running.arrest!, endsAt: 100_000 + ARREST_MS / 2 } }
+    const { container } = render(<HouseArrest code="ABC234" view={v} />)
+    expect(container.querySelector('.bitten-ring')).toHaveAttribute('data-eaten', '0.500')
+  })
+
+  it('keeps the edge distance and the rule', () => {
+    // 20 m north of the centre: 6 m to the edge.
+    const me = { id: 'r1', kind: 'me' as const, lat: 3.1 + 20 / 111_195, lng: 101.1, at: '', revealedBy: null }
+    render(<HouseArrest code="ABC234" view={{ ...running, dots: [me] }} />)
+    expect(screen.getByText('6 m to the edge')).toBeInTheDocument()
+    expect(screen.getByText('step out or lose gps = penjara')).toBeInTheDocument()
+    expect(screen.queryByText("stay inside. then you're free.")).toBeNull()
   })
 
   it('a bar says how far I am from the edge of the circle', () => {

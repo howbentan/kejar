@@ -1476,17 +1476,25 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .legend-pop-note { margin: 10px 0 0; font: 400 15px var(--font); color: #8a8a86; }
 
 /* House arrest (legendary redesign G): the countdown in a ring of the time left, the circle, the distance, one rule. */
-.arrest-head { position: relative; width: 168px; height: 168px; align-self: center; display: grid; place-items: center; }
-.arrest-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
-.arrest-ring circle { fill: none; stroke-width: 9; }
-.arrest-ring-track { stroke: rgba(255, 169, 77, 0.18); }
-.arrest-ring-left { stroke: var(--ring-2); stroke-linecap: round; transition: stroke-dasharray 1s linear; }
-.arrest-head .arrest-count { font-size: 40px; }
-.screen:has(> .arrest-head) > .eyebrow { align-self: center; text-align: center; }
-.arrest-line { margin: 0; text-align: center; font: 400 20px var(--font); color: var(--white); }
-.arrest-edge { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 400 16px var(--font); color: var(--ring-2); }
-.arrest-edge-bar { width: 220px; height: 12px; border-radius: 999px; border: 2px solid var(--ring-2); overflow: hidden; }
-.arrest-edge-bar span { display: block; height: 100%; background: var(--ring-2); }
+/* House arrest (design 2026-12-11, G3): the time in an orange comic panel, then the map inside a bitten cheese ring. */
+.screen:has(> .arrest-comic) > .eyebrow { align-self: center; text-align: center; }
+.arrest-comic { position: relative; align-self: center; width: 266px; margin-top: 18px; rotate: -3deg; }
+.arrest-tag { position: absolute; left: 18px; top: -20px; z-index: 2; background: #5B2EB8; color: #F5F5F3; border: 3px solid #141414; padding: 3px 12px 6px; font: 400 18px var(--font); rotate: -4deg; box-shadow: 3px 3px 0 #000; }
+.arrest-panel { position: relative; background: #F5A524; border: 4px solid #141414; box-shadow: 7px 8px 0 #000; padding: 22px 0 10px; overflow: hidden; text-align: center; }
+.arrest-deco { position: absolute; left: -4px; top: -4px; width: 266px; height: 140px; }
+.arrest-comic .arrest-count { position: relative; font: 400 58px/1.15 var(--font); letter-spacing: 0; color: #F5F5F3; -webkit-text-stroke: 4px #141414; paint-order: stroke fill; text-shadow: 5px 5px 0 #5B2EB8; font-variant-numeric: tabular-nums; }
+.arrest-ringmap { position: relative; align-self: center; width: 300px; height: 300px; flex-shrink: 0; margin: 22px 0 18px; }
+.arrest-map { position: absolute; inset: 0; clip-path: circle(120px at 50% 50%); }
+.arrest-map > * { width: 300px; }
+.bitten-ring { position: absolute; inset: 0; width: 300px; height: 300px; pointer-events: none; overflow: visible; }
+.bitten-band { animation: bitten-spin 30s linear infinite; transform-origin: 150px 150px; }
+@keyframes bitten-spin { to { rotate: 360deg; } }
+.bitten-near { animation: bitten-glow 1s ease-in-out infinite; }
+@keyframes bitten-glow { 50% { opacity: .45; } }
+.bitten-crumb { animation: bitten-crumb 2s ease-in-out infinite; transform-box: fill-box; }
+@keyframes bitten-crumb { 50% { translate: 0 -3px; } }
+.arrest-edge-text { margin: 0; text-align: center; font: 400 26px var(--font); color: #FF6B6B; }
+@media (prefers-reduced-motion: reduce) { .bitten-band, .bitten-near, .bitten-crumb { animation: none; } }
 .arrest-rule { align-self: center; margin: 0; padding: 10px 18px; border-radius: 999px; border: 2px solid #E63946; color: #FF6B6B; font: 400 18px var(--font); text-align: center; }
 
 /* Mak Kau Hijau on a Dikejar (legendary redesign L): dark, the big sticker on a wobbling green splat that is the button. */
