@@ -4706,6 +4706,12 @@ describe('Settle: Dato Seri frees its holder and up to 2 others at Penjara (jail
     expect((await run('settle', { code: g.code, token: g.aina.token })).ok).toBe(true)
   })
 
+  it('works while the holder is frozen by Cheese Ais', async () => {
+    const g = await inPenjara()
+    await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false, frozen_until: new Date(now + 60_000).toISOString() } }])
+    expect((await run('settle', { code: g.code, token: g.aina.token })).ok).toBe(true)
+  })
+
   it('is during the chase, while not paused', async () => {
     const g = await inPenjara()
     await run('pause', { code: g.code, organiserToken: g.organiserToken })
