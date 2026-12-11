@@ -39,126 +39,29 @@ const caught = (ago: number, over: Partial<ReturnType<typeof testView>['me']> = 
   return { ...view, me: { ...view.me, jailed: true, caught_by: 'c1', caught_at: new Date(100_000 - ago).toISOString(), ...over } }
 }
 
-describe('Settle at Penjara (jail design §4b, §4d)', () => {
-  const settle = {
-    canFreeSelf: true,
-    options: [
-      { id: 'r2', name: 'Hafiz', eligible: true },
-      { id: 'r3', name: 'Wei', eligible: true },
-      { id: 'r4', name: 'Siti', eligible: true },
-      { id: 'r5', name: 'Amir', eligible: false },
-    ],
-  }
-  const holder = (over: Partial<NonNullable<ReturnType<typeof testView>['settle']>> = {}) => ({ ...caught(60_000), settle: { ...settle, ...over } })
-  beforeEach(() => {
-    call.mockReset()
-    here.coords = { lat: 3, lng: 101, accuracy_m: 5 }
-    localStorage.setItem('kejar.game.ABC234', JSON.stringify({ token: 't1' }))
-  })
-  afterEach(() => localStorage.clear())
-  const scan = async (text: string) => {
-    scanned.text = text
-    fireEvent.click(screen.getByRole('button', { name: 'Scan Penjara to settle' }))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'fake camera' })))
-  }
+describe('Settle from the Penjara screen (design 2026-12-11)', () => {
+  const holder = (inside = 3) => ({ ...caught(60_000), settle: { inside } })
 
-  it('is only there for a jailed holder', () => {
+  it('a jailed holder gets a Dato Seri slot; nobody else does', () => {
     render(<Jail code="ABC234" view={caught(60_000)} />)
-    expect(screen.queryByRole('heading', { name: 'Settle' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /tap to settle/ })).toBeNull()
+    cleanup()
+    render(<Jail code="ABC234" view={holder()} />)
+    expect(screen.getByRole('button', { name: /tap to settle/ })).toBeInTheDocument()
   })
 
-  it('says it frees everyone in Penjara, with nobody to pick', () => {
+  it('tapping the slot opens the card; settle now settles with no scan and no location', async () => {
+    call.mockResolvedValue({ ok: true, freedIds: [testView().me.id, 'r3', 'r4'] })
     render(<Jail code="ABC234" view={holder()} />)
-    expect(screen.getByRole('heading', { name: 'Settle' })).toBeInTheDocument()
-    expect(screen.getByText('Free everyone in Penjara. Scan the Penjara code.')).toBeInTheDocument()
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: /tap to settle/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'settle now' })))
+    expect(call).toHaveBeenCalledWith('settle', { code: 'ABC234', token: undefined })
+    expect(await screen.findByText('Settled! 3 Dikejar freed.')).toBeInTheDocument()
   })
 
-  it('scanning the Penjara code settles with the location, then names who is free', async () => {
-    call.mockResolvedValue({ ok: true, freedIds: ['r1', 'r2', 'r3'] })
+  it('no Scan Penjara to settle any more', () => {
     render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:JAIL')
-    expect(call).toHaveBeenCalledWith('settle', {
-      code: 'ABC234',
-      token: 't1',
-      qr: 'KEJAR:JAIL',
-      lat: 3,
-      lng: 101,
-      accuracy_m: 5,
-    })
-    expect(screen.getByText('Settled! You, Hafiz and Wei are free.')).toBeInTheDocument()
-    // Done: no second scan can overwrite it.
     expect(screen.queryByRole('button', { name: 'Scan Penjara to settle' })).toBeNull()
-  })
-
-  it('"You" is only ever the holder; an unknown freed id is never called You', async () => {
-    call.mockResolvedValue({ ok: true, freedIds: ['r2', 'zz'] })
-    render(<Jail code="ABC234" view={holder({ canFreeSelf: false })} />)
-    await scan('KEJAR:JAIL')
-    expect(screen.getByText('Settled! Hafiz and 1 more are free.')).toBeInTheDocument()
-  })
-
-  it('with no location fix, sends nothing and says to turn location on', async () => {
-    here.coords = {}
-    render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:JAIL')
-    expect(call).not.toHaveBeenCalled()
-    expect(screen.getByText('Turn on location, then scan the Penjara code again')).toBeInTheDocument()
-  })
-
-  it('the Settle card has the duit kopi doodle on top, and the settled moment says Duit kopi sampai. with the freed line and Okay', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    call.mockResolvedValue({ ok: true, freedIds: ['r1', 'r2'] })
-    const { container } = render(<Jail code="ABC234" view={holder()} />)
-    expect(container.querySelector('.settle svg[aria-hidden="true"] .sd-note')).not.toBeNull()
-    expect(screen.queryByText('Duit kopi sampai.')).toBeNull()
-    await scan('KEJAR:JAIL')
-    expect(screen.getByText('Duit kopi sampai.')).toBeInTheDocument()
-    expect(screen.getByText('Settled! You and Hafiz are free.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Okay' })).toBeNull()
-    act(() => {
-      vi.advanceTimersByTime(2800)
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Okay' }))
-    expect(screen.queryByText('Duit kopi sampai.')).toBeNull()
-    expect(screen.getByText('Settled! You and Hafiz are free.')).toBeInTheDocument()
-  })
-
-  it('with reduced motion, Okay is there and clickable at once', async () => {
-    reduce.on = true
-    call.mockResolvedValue({ ok: true, freedIds: ['r1'] })
-    render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:JAIL')
-    fireEvent.click(screen.getByRole('button', { name: 'Okay' }))
-    expect(screen.queryByText('Duit kopi sampai.')).toBeNull()
-    reduce.on = false
-  })
-
-  it("scanning anything else isn't a settle", async () => {
-    render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:STATION:1')
-    expect(call).not.toHaveBeenCalled()
-    expect(screen.getByText("That's not the Penjara code")).toBeInTheDocument()
-  })
-
-  it('a holder already freed once can still settle, freeing everyone themself included', () => {
-    render(<Jail code="ABC234" view={holder({ canFreeSelf: false })} />)
-    expect(screen.getByText('Free everyone in Penjara. Scan the Penjara code.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Scan Penjara to settle' })).not.toBeDisabled()
-  })
-
-  it('a refusal is plain words', async () => {
-    call.mockResolvedValue({ ok: false, reason: 'too-far-from-jail' })
-    render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:JAIL')
-    expect(screen.getByText('Get within 30 m of Penjara')).toBeInTheDocument()
-  })
-
-  it('locked after Mak Kau Hijau: says how long is left', async () => {
-    call.mockResolvedValue({ ok: false, reason: 'penjara-locked', lockedMs: 134_000 })
-    render(<Jail code="ABC234" view={holder()} />)
-    await scan('KEJAR:JAIL')
-    expect(screen.getByText('Penjara is locked for 2:14.')).toBeInTheDocument()
   })
 })
 
@@ -425,18 +328,17 @@ describe('Jail under PKP (endgame design §9.1)', () => {
     expect(await screen.findByText('Penjara is closed (PKP)')).toBeInTheDocument()
   })
 
-  it("Settle shows the closed copy and can't be scanned", () => {
-    render(<Jail code="ABC234" view={{ ...caught(60_000), endgame: pkp, settle: { canFreeSelf: true, options: [] } }} />)
-    expect(screen.getByRole('button', { name: 'Scan Penjara to settle' })).toBeDisabled()
-    expect(screen.getAllByText('Penjara is closed (PKP)')).toHaveLength(2)
+  it("Settle can't be pressed while PKP has Penjara closed", () => {
+    render(<Jail code="ABC234" view={{ ...caught(60_000), endgame: pkp, settle: { inside: 2 } }} />)
+    fireEvent.click(screen.getByRole('button', { name: /tap to settle/ }))
+    expect(screen.getByRole('button', { name: 'nobody in penjara' })).toBeDisabled()
   })
 
   it('a Settle the server turns down as penjara-closed says so', async () => {
     call.mockResolvedValue({ ok: false, reason: 'penjara-closed' })
-    scanned.text = 'KEJAR:JAIL'
-    render(<Jail code="ABC234" view={{ ...caught(60_000), settle: { canFreeSelf: true, options: [] } }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Scan Penjara to settle' }))
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'fake camera' })))
+    render(<Jail code="ABC234" view={{ ...caught(60_000), settle: { inside: 2 } }} />)
+    fireEvent.click(screen.getByRole('button', { name: /tap to settle/ }))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'settle now' })))
     expect(await screen.findByText('Penjara is closed (PKP)')).toBeInTheDocument()
   })
 })

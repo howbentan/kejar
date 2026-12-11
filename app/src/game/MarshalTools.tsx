@@ -17,6 +17,7 @@ const KIND_LABEL: Record<Alert['kind'], string> = {
   'left-start': 'Start',
   'flagged-catch': 'Catch',
   'luar-garisan': 'Boundary',
+  settled: 'Dato Seri',
 }
 
 const ago = (at: string, now: number) => {

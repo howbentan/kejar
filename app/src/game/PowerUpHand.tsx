@@ -1,6 +1,5 @@
 import * as m from 'motion/react-m'
 import { slotCapacity } from '../../shared/powerups.js'
-import { ARREST_MS } from '../../shared/arrest.js'
 import { FAQ, type FaqKind } from './faq'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ClaimJudgement } from '../../shared/powerups.js'
@@ -17,6 +16,7 @@ import Sticker from './Sticker'
 import { LEGEND_FX, SlotFx } from './LegendFx'
 import { ErrorText } from './ui'
 import { BusyLabel } from './Runner'
+import LegendPop, { type LegendSettle } from './LegendPop'
 
 /**
  * What a successful claim can hand back: a deck card, Dato Seri, or Bomoh. Bomoh is never a `PowerUpKind` (he works on
@@ -209,7 +209,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
   const renderHeld = (u: PowerUp) => {
           const cooling = u.kind === 'flare' && view.flareReadyAt !== null
           const doubled = view.hand.some((x) => x.twin_of === u.id)
-          // Dato Seri is only ever used through Settle, at Penjara: no Use here (jail design §4b).
+          // Dato Seri is used through Settle, from its card (design 2026-12-11): tapping opens it.
           if (u.kind === 'dato') {
             return (
               <m.button
@@ -333,7 +333,14 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
         const all = [...heldEls, ...liveEls, ...emptyEls]
         return capacity === 2 ? <div className="slot-row two">{all}</div> : all
       })()}
-      {confirm && <CardPop u={confirm} onUse={() => (confirm.kind === 'cheese' ? pickFreeze(confirm) : use(confirm))} onClose={() => setConfirm(null)} />}
+      {confirm && (
+        <CardPop
+          u={confirm}
+          onUse={() => (confirm.kind === 'cheese' ? pickFreeze(confirm) : use(confirm))}
+          onClose={() => setConfirm(null)}
+          settle={view.settle ? { code, meId: view.me.id, inside: view.settle.inside } : undefined}
+        />
+      )}
       {freeze && <FreezePicker targets={view.freezeTargets ?? []} onPick={(id) => use(freeze, id)} onCancel={() => setFreeze(null)} />}
       {grab && <GrabChooser code={code} powerupId={grab.powerupId} offer={grab.offer} onClose={() => setGrab(null)} />}
     </div>
@@ -354,62 +361,9 @@ function Frost() {
   )
 }
 
-/**
- * A tapped power-up, popped up in the middle of the screen: the big card (its face says what it does) and how it works. Dato Seri
- * and Super Ring have nothing to use here (Settle at Penjara; Super Ring is already on), so they only close.
- */
-/** The three steps under a held legendary's full card (legendary redesign, D and E). */
-const LEGEND_STEPS = {
-  dato: ['get caught', 'walk to penjara', 'scan the code'],
-  ring: ['get caught', 'no penjara: stay put', `${clock(ARREST_MS)} later, free`],
-} as const
-
-/**
- * A held legendary, tapped: its full card in its doodly frame, three steps, and a close ×. Dato Seri's Settle button
- * sits here dark until the player is in Penjara, where Settle itself lives; Super Ring has nothing to press.
- */
-function LegendPop({ kind, onClose }: { kind: 'dato' | 'ring'; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return (
-    <div className={`card-pop legend-pop leg-${kind}`} role="dialog" aria-modal="true" aria-label={INFO[kind].name} onClick={onClose}>
-      <button type="button" className="legend-pop-x" aria-label="Close" onClick={onClose}>
-        ×
-      </button>
-      <m.div
-        className="card-pop-body legend-pop-body"
-        initial={{ scale: 0.6, y: 40, opacity: 0, rotate: -6 }}
-        animate={{ scale: 1, y: 0, opacity: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <PowerCard kind={kind} big />
-        <ol className="legend-steps">
-          {LEGEND_STEPS[kind].map((step, i) => (
-            <li key={step}>
-              <b>{i + 1}</b>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        {kind === 'dato' && (
-          <>
-            <button type="button" className="btn btn-legendary" disabled>
-              scan penjara to settle
-            </button>
-            <p className="legend-pop-note">lights up once you're in penjara</p>
-          </>
-        )}
-      </m.div>
-    </div>
-  )
-}
-
-function CardPop({ u, onUse, onClose }: { u: PowerUp; onUse: () => void; onClose: () => void }) {
-  if (u.kind === 'dato' || u.kind === 'ring') return <LegendPop kind={u.kind} onClose={onClose} />
+/** A tapped power-up, popped up in the middle of the screen: the big card and how it works. */
+function CardPop({ u, onUse, onClose, settle }: { u: PowerUp; onUse: () => void; onClose: () => void; settle?: LegendSettle }) {
+  if (u.kind === 'dato' || u.kind === 'ring') return <LegendPop kind={u.kind} onClose={onClose} settle={u.kind === 'dato' ? settle : undefined} />
   return <PlainPop u={u} onUse={onUse} onClose={onClose} />
 }
 

@@ -15,7 +15,7 @@ export const INFO: Record<PowerUpKind, { name: string; effect: string; used: str
   grab: { name: POWER_NAME.grab, effect: 'Pick 1 of the top 3 cards', used: 'What should Abang Grab bring?' },
   // Used only through Settle at Penjara, so the slot shows where instead of a Use button; the feed line for
   // everyone is `Something legendary freed N Dikejar!`.
-  dato: { name: POWER_NAME.dato, effect: 'Free everyone at Penjara', used: 'Use it at Penjara' },
+  dato: { name: POWER_NAME.dato, effect: 'Free everyone in Penjara', used: 'Tap to settle' },
   // Cheese Ais is used through the picker, so its real "used" line is the reply's own (`Cheese Ais! <name> is frozen for 3 minutes.`).
   cheese: { name: POWER_NAME.cheese, effect: "Freeze one Kejar's power-up for 3 min", used: 'Brain freeze!' },
   combo: { name: POWER_NAME.combo, effect: 'Your next power-up works twice', used: 'Next card works twice!' },
@@ -36,7 +36,7 @@ export const HOW: Record<PowerUpKind, string> = {
   toyol: 'A random card from a Kejar.',
   along: 'A random card from a Dikejar.',
   grab: 'Pick 1 of 3.',
-  dato: 'Use it at Penjara. Frees you and 2 more.',
+  dato: 'Settle from anywhere. Frees everyone in Penjara.',
   cheese: 'Freezes them for 3 min.',
   combo: 'Your next card works twice.',
   toll: 'Next ping · 40 m.',

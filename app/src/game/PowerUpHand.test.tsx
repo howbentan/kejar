@@ -73,26 +73,26 @@ describe('PowerUpHand', () => {
     expect(await screen.findByText('Your Durian was taken.')).toBeInTheDocument()
   })
 
-  it('a held Dato Seri has no Use: it says to use it at Penjara, and its pop-up only closes', () => {
-    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'dato' }] })} />)
-    expect(screen.getByText('Use it at Penjara')).toBeInTheDocument()
+  it('a held Dato Seri has no Use: it says tap to settle, and its pop-up has settle now', () => {
+    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'dato' }], settle: { inside: 2 } })} />)
+    expect(screen.getByText('Tap to settle')).toBeInTheDocument()
     expect(screen.getByText('★ LEGENDARY')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /dato seri/i }))
     const pop = screen.getByRole('dialog', { name: 'Dato Seri' })
     expect(within(pop).queryByRole('button', { name: /^use/i })).toBeNull()
+    expect(within(pop).getByRole('button', { name: 'settle now' })).toBeEnabled()
     fireEvent.click(within(pop).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(call).not.toHaveBeenCalled()
   })
 
-  it('tapping Dato Seri shows the full card, its three steps, and Settle lit only at Penjara', () => {
-    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'dato' }] })} />)
+  it('tapping Dato Seri shows the full card and its two steps; settle now is dark with nobody inside', () => {
+    render(<PowerUpHand code="ABC234" view={testView({ hand: [{ ...decoy, kind: 'dato' }], settle: { inside: 0 } })} />)
     fireEvent.click(screen.getByRole('button', { name: /dato seri/i }))
     const pop = screen.getByRole('dialog', { name: 'Dato Seri' })
     expect(within(pop).getByTestId('scribbles')).toHaveAttribute('data-kind', 'dato')
-    for (const step of ['get caught', 'walk to penjara', 'scan the code']) expect(within(pop).getByText(step)).toBeInTheDocument()
-    expect(within(pop).getByRole('button', { name: 'scan penjara to settle' })).toBeDisabled()
-    expect(within(pop).getByText("lights up once you're in penjara")).toBeInTheDocument()
+    for (const step of ['tap settle', 'everyone in penjara walks free']) expect(within(pop).getByText(step)).toBeInTheDocument()
+    expect(within(pop).getByRole('button', { name: 'nobody in penjara' })).toBeDisabled()
   })
 
   it('tapping Super Ring shows the full card and its steps, with nothing to press but close', () => {
