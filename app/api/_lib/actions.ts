@@ -910,7 +910,7 @@ async function settleArrests(ctx: Ctx, game: Game): Promise<boolean> {
 }
 
 /** Mak Kau Hijau's push (new power-ups §6.3). */
-const HIJAU_PUSH = 'Mak kau hijau! Tap green in 20 s.'
+const HIJAU_PUSH = 'Mak kau hijau! Paint her green in 20 s.'
 
 /**
  * Moves an unsettled Mak Kau Hijau along (the caller skips paused games). From `startsAt`, the first call sends

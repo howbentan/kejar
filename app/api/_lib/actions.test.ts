@@ -6253,7 +6253,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
   const S = 1000
   const STASH = { lat: CENTER.lat + 100 / 111_195, lng: CENTER.lng }
   const atStash = { ...STASH, accuracy_m: 8 }
-  const PUSH_BODY = 'Mak kau hijau! Tap green in 20 s.'
+  const PUSH_BODY = 'Mak kau hijau! Paint her green in 20 s.'
   type G = Awaited<ReturnType<typeof chasing>>
 
   /**
@@ -6316,7 +6316,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
 
     const aina = await poll(g, t + 5 * S, g.aina.token)
     expect(aina.hijau).toEqual({ claimedAt: t, startsAt: t, deadline: t + 20 * S, tapped: false })
-    expect(aina.feed[0]).toMatchObject({ text: 'Mak kau hijau! Tap the green.', act: true })
+    expect(aina.feed[0]).toMatchObject({ text: 'Mak kau hijau! Paint her green.', act: true })
     const ben = await poll(g, t + 5 * S, g.ben.token)
     expect(ben.hijau).toBeNull()
     expect(ben.feed[0]).toMatchObject({ text: 'Mak kau hijau! Dikejar have 20 s.', act: false })
@@ -6489,7 +6489,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
     await claimAt(g, t)
     expect(hijauPushes().map((p) => p.endpoint)).toEqual(['https://fcm.googleapis.com/fcm/send/Eve'])
     // Only a real target's feed line buzzes.
-    const startLine = async (token: string) => (await poll(g, t + S, token)).feed.find((f) => f.text === 'Mak kau hijau! Tap the green.')
+    const startLine = async (token: string) => (await poll(g, t + S, token)).feed.find((f) => f.text === 'Mak kau hijau! Paint her green.')
     expect(await startLine(eve.token)).toMatchObject({ act: true })
     for (const token of [g.aina.token, g.hafiz.token, dan.token]) expect(await startLine(token)).toMatchObject({ act: false })
     expect(await tap(g, g.hafiz.token, t + S)).toEqual({ ok: false, reason: 'not-a-target' })

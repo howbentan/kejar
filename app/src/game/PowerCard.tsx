@@ -6,7 +6,7 @@ import Sticker from './Sticker'
 import { CardFx, LEGEND_FX } from './LegendFx'
 
 /** Mak Kau Hijau's card face words: the chasers' legendary that works on claim. */
-const HIJAU_INFO = { name: 'Mak Kau Hijau', effect: 'Tap green in 20 s or Penjara' }
+const HIJAU_INFO = { name: 'Mak Kau Hijau', effect: 'Paint her green in 20 s or Penjara' }
 /** Bomoh's card face words: the other chasers' legendary that works on claim. His card shows in the Tupperware unlock. */
 const BOMOH_INFO = { name: 'Pontianak', effect: 'Every Dikejar shows at the next 2 pings' }
 

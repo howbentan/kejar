@@ -53,12 +53,23 @@ async function scan(text: string) {
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'fake camera' })))
 }
 
+/** Paints the mak cik past the line (paint your mum green, design 2026-12-11): what used to be the green tap. */
+function paintGreen() {
+  const svg = document.querySelector('svg.paint-mak') as SVGSVGElement
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+  for (const y of [8, 24, 40, 56, 72, 88, 96]) {
+    fireEvent.pointerDown(svg, { clientX: 0, clientY: y, pointerId: 1 })
+    for (let x = 10; x <= 100; x += 10) fireEvent.pointerMove(svg, { clientX: x, clientY: y, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: 100, clientY: y, pointerId: 1 })
+  }
+}
+
 describe('RunnerChase: Mak Kau Hijau and the new hint zones (Plan E2)', () => {
-  it('takes over the screen and a tap sends touchGreen with my token and where I am', async () => {
+  it('takes over the screen and painting her green sends touchGreen with my token and where I am', async () => {
     call.mockResolvedValue({ ok: true })
     here.coords = { lat: 3.1, lng: 101.6, accuracy_m: 9 }
     render(<RunnerChase code="ABC234" view={testView({ hijau: { claimedAt: 90_000, startsAt: 90_000, deadline: 110_000, tapped: false } })} />)
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Tap the green' })))
+    await act(async () => paintGreen())
     expect(call).toHaveBeenCalledTimes(1)
     expect(call).toHaveBeenCalledWith('touchGreen', { code: 'ABC234', token: 't1', lat: 3.1, lng: 101.6, accuracy_m: 9 })
     expect(screen.getByText('You touched green. The Kejar can see where you tapped.')).toBeInTheDocument()
@@ -71,7 +82,7 @@ describe('RunnerChase: Mak Kau Hijau and the new hint zones (Plan E2)', () => {
       call.mockResolvedValue({ ok: true })
       here.pending = new Promise(() => {}) // the phone never answers
       render(<RunnerChase code="ABC234" view={testView({ hijau: { claimedAt: 90_000, startsAt: 90_000, deadline: 110_000, tapped: false } })} />)
-      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Tap the green' })))
+      await act(async () => paintGreen())
       await act(async () => vi.advanceTimersByTime(299))
       expect(call).not.toHaveBeenCalled()
       await act(async () => vi.advanceTimersByTime(1))

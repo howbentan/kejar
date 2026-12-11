@@ -1019,7 +1019,7 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
     }
     case 'hijau':
       // Only a runner who must tap gets the buzz; jailed, arrested or Luar Garisan runners just read it.
-      if (ctx.side === 'runner') return { ...plain('Mak kau hijau! Tap the green.'), act: ctx.hijauTarget }
+      if (ctx.side === 'runner') return { ...plain('Mak kau hijau! Paint her green.'), act: ctx.hijauTarget }
       return plain('Mak kau hijau! Dikejar have 20 s.')
     case 'hijau-done': {
       // Too close to the end to run: nothing happened, so nothing to explain beyond the found card.
