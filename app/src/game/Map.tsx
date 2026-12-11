@@ -24,6 +24,7 @@ import { isOwnTilesError, mapTiles, ownTilesFailed, styleFor } from './mapTiles'
 import { RIPPLE_MS } from './ripple'
 import { SlideTracker } from './slideOff'
 import { MiniRunner } from './Runner'
+import { zoomForRadius } from './mapZoom'
 
 /** How long the tiles' small j runs at most when the map never loads (failed style, offline). */
 const MAP_LOADER_MS = 8000
@@ -236,6 +237,7 @@ export default function GameMap({
   showJailAndStart = true,
   fit = null,
   circle = null,
+  circleRadiusPx,
   flood = null,
   snapshot = null,
   stash = null,
@@ -269,6 +271,8 @@ export default function GameMap({
   flood?: FloodNow | null
   /** Super Ring's house arrest: a solid orange circle (26 m), and the camera framed on it. */
   circle?: MapCircle | null
+  /** Frame the circle so its radius is exactly this many pixels (house arrest's cheese ring sits on it), centred. */
+  circleRadiusPx?: number
   /** Runners: where the chasers were at their last check-in's alert. Frozen: redrawn only when it changes. */
   snapshot?: ChaserSnapshot | null
   /** The organiser's own map: the exact spot a box was dropped, as a pin. */
@@ -911,8 +915,10 @@ export default function GameMap({
     const mp = map.current
     if (!ready.current || !mp) return
     ;(mp.getSource('house') as GeoJSONSource | undefined)?.setData(circleFeatures(latestCircle.current))
-    fitTo(mp, circleBox(latestCircle.current), HOUSE_MAX_ZOOM, HOUSE_PADDING)
-  }, [circleKey, loaded])
+    const c = latestCircle.current
+    if (c && circleRadiusPx) mp.jumpTo({ center: [c.lng, c.lat], zoom: zoomForRadius(c.radiusM, c.lat, circleRadiusPx) })
+    else fitTo(mp, circleBox(c), HOUSE_MAX_ZOOM, HOUSE_PADDING)
+  }, [circleKey, loaded, circleRadiusPx])
 
   // The water follows the flood: a rise, or the next waterline showing. Rounded so a poll's tiny changes don't redraw.
   const floodKey = flood ? `${flood.step}:${flood.warning}:${Math.round(flood.radiusM)}` : ''

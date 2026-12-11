@@ -74,7 +74,7 @@ export default function HouseArrest({ code, view, released = false, locationOff 
       <LocationOff off={locationOff} />
       <div className="arrest-ringmap">
         <div className="arrest-map">
-          <GameMap arena={view.arena} dots={view.dots} height={300} circle={arrest.center ? { ...arrest.center, radiusM: ARREST_RADIUS_M } : null} />
+          <GameMap arena={view.arena} dots={view.dots} height={300} circle={arrest.center ? { ...arrest.center, radiusM: ARREST_RADIUS_M } : null} circleRadiusPx={120} />
         </div>
         <BittenRing eaten={1 - left / ARREST_MS} nearAngle={nearAngle} />
       </div>

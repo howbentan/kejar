@@ -59,6 +59,11 @@ describe('HouseArrest (new power-ups §6.2)', () => {
     expect(screen.getByRole('button', { name: 'settle now' })).toBeEnabled()
   })
 
+  it('frames the map so the 26 m edge sits exactly on the ring (120 px)', () => {
+    render(<HouseArrest code="ABC234" view={running} />)
+    expect(mapProps.last?.circleRadiusPx).toBe(120)
+  })
+
   it('no Dato slot without Dato Seri', () => {
     render(<HouseArrest code="ABC234" view={running} />)
     expect(screen.queryByRole('button', { name: /tap to settle/ })).toBeNull()
