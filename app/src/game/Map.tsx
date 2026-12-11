@@ -362,6 +362,8 @@ export default function GameMap({
       zoom: 16,
       // The required credit is our own slim <MapCredit />, not MapLibre's pop-out box.
       attributionControl: false,
+      // A bare map (house arrest) is a fixed view: no dragging or zooming, so its ring never redraws per frame.
+      ...(bare ? { interactive: false } : {}),
     })
     map.current = m
     const giveUp = window.setTimeout(() => setGaveUp(true), MAP_LOADER_MS)

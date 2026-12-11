@@ -148,6 +148,14 @@ describe('GameMap', () => {
     }
   })
 
+  it('bare is a fixed view: it cannot be dragged or zoomed, so the house arrest ring never has to chase it', () => {
+    render(<GameMap arena={arena} dots={[]} bare />)
+    expect(created.options.at(-1)).toMatchObject({ interactive: false })
+    cleanup()
+    render(<GameMap arena={arena} dots={[]} />)
+    expect(created.options.at(-1)).not.toHaveProperty('interactive', false)
+  })
+
   it('bare hides the compass and the 3D button', () => {
     render(<GameMap arena={arena} dots={[]} bare />)
     expect(screen.queryByRole('button', { name: /buildings/ })).toBeNull()

@@ -84,8 +84,8 @@ const SRC = { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet'
 const HERE = location.origin + location.pathname.replace(/[^/]*$/, '')
 const FONTSETS = {
   // Kejar Hand has only lowercase letters and digits; anything else falls back to Geist inside the same font files.
-  hand: { glyphs: HERE + 'fonts/{fontstack}/{range}.pbf', regular: 'Kejar Hand Regular', medium: 'Kejar Hand Regular', italic: 'Kejar Hand Regular', mono: 'Kejar Hand Regular', case: 'lowercase', spacing: 0 },
-  geist: { glyphs: HERE + 'fonts/{fontstack}/{range}.pbf', regular: 'Geist Regular', medium: 'Geist Medium', italic: 'Geist Regular', mono: 'Geist Mono Regular' },
+  hand: { glyphs: HERE + '../../../../app/public/fonts/{fontstack}/{range}.pbf', regular: 'Kejar Hand Regular', medium: 'Kejar Hand Regular', italic: 'Kejar Hand Regular', mono: 'Kejar Hand Regular', case: 'lowercase', spacing: 0 },
+  geist: { glyphs: HERE + '../../../../app/public/fonts/{fontstack}/{range}.pbf', regular: 'Geist Regular', medium: 'Geist Regular', italic: 'Geist Regular', mono: 'Geist Regular' },
   noto: { glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', regular: 'Noto Sans Regular', medium: 'Noto Sans Regular', italic: 'Noto Sans Italic', mono: 'Noto Sans Regular' },
 }
 let F = FONTSETS.hand

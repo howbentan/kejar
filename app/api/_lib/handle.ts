@@ -32,7 +32,10 @@ export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResu
       return { status: 400, json: { error: 'Unknown action' } }
     }
     name = fields.action
-    if (deps.ip && (held.get(deps.ip) ?? 0) > deps.ctx.now) return TOO_MANY
+    if (deps.ip && held.has(deps.ip)) {
+      if (held.get(deps.ip)! > deps.ctx.now) return TOO_MANY
+      held.delete(deps.ip) // its minute is up: forget it, so the list doesn't grow
+    }
     try {
       const { key, limit } = limitKey(name, fields, deps.ip)
       if (!(await deps.ctx.store.hitRateLimit(key, LIMIT_WINDOW_MS, limit))) {

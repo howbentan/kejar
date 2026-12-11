@@ -12,14 +12,6 @@ export type SideSwitch = { runner: 'off' | 'on'; chaser: 'off' | 'on' }
 /** Every legendary, Dikejar's pair first, in the order cards, steps and notices are listed. */
 export const LEGENDARY_KINDS: readonly LegendaryKind[] = ['dato', 'ring', 'bomoh', 'hijau']
 
-/** Each legendary's card colour, the word the organiser's kit, walk and packing list use. */
-export const LEGENDARY_COLOUR: Record<LegendaryKind, 'yellow' | 'orange' | 'red' | 'green'> = {
-  dato: 'yellow',
-  ring: 'orange',
-  bomoh: 'red',
-  hijau: 'green',
-}
-
 /** Each legendary's name, for the organiser's own screens only (never a player's or a marshal's). */
 export const LEGENDARY_NAME: Record<LegendaryKind, string> = {
   dato: 'Dato Seri',
