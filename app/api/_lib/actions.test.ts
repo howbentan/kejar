@@ -6337,7 +6337,7 @@ describe('Mak Kau Hijau (Plan E2 task 5)', () => {
 
     const after = await poll(g, t + 21 * S, g.aina.token)
     expect(after.hijau).toBeNull()
-    expect(texts(after)).toContain('Safe! You touched green.')
+    expect(texts(after)).toContain('Safe! You painted her green.')
     expect(texts(after)).toContain('Mak kau hijau: 1 Dikejar to Penjara.')
     const benAfter = await poll(g, t + 21 * S, g.ben.token)
     expect(texts(benAfter)).toContain('Mak kau hijau: 1 Dikejar to Penjara.')

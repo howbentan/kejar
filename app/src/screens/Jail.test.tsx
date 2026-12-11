@@ -329,9 +329,9 @@ describe('Jail under PKP (endgame design §9.1)', () => {
   })
 
   it("Settle can't be pressed while PKP has Penjara closed", () => {
-    render(<Jail code="ABC234" view={{ ...caught(60_000), endgame: pkp, settle: { inside: 2 } }} />)
+    render(<Jail code="ABC234" view={{ ...caught(60_000), endgame: pkp, settle: { inside: 0, blocked: 'pkp' } }} />)
     fireEvent.click(screen.getByRole('button', { name: /tap to settle/ }))
-    expect(screen.getByRole('button', { name: 'nobody in penjara' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'penjara closed (pkp)' })).toBeDisabled()
   })
 
   it('a Settle the server turns down as penjara-closed says so', async () => {

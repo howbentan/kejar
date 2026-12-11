@@ -24,6 +24,32 @@ describe('LegendPop: Dato Seri settles from anywhere (design 2026-12-11)', () =>
     expect(screen.getByRole('button', { name: 'nobody in penjara' })).toBeDisabled()
   })
 
+  it('says why settle is dark: PKP, paused, or before the chase (fix 2026-12-11)', () => {
+    const { rerender } = render(<LegendPop kind="dato" onClose={() => {}} settle={settle({ inside: 0, blocked: 'pkp' })} />)
+    expect(screen.getByRole('button', { name: 'penjara closed (pkp)' })).toBeDisabled()
+    rerender(<LegendPop kind="dato" onClose={() => {}} settle={settle({ inside: 0, blocked: 'paused' })} />)
+    expect(screen.getByRole('button', { name: 'game paused' })).toBeDisabled()
+    rerender(<LegendPop kind="dato" onClose={() => {}} settle={settle({ inside: 0, blocked: 'not-yet' })} />)
+    expect(screen.getByRole('button', { name: 'works once the chase starts' })).toBeDisabled()
+  })
+
+  it('a lost reply, then a second tap that finds the card gone, says it settled (fix 2026-12-11)', async () => {
+    call.mockRejectedValueOnce(new Error('No signal')).mockResolvedValueOnce({ ok: false, reason: 'no-dato' })
+    render(<LegendPop kind="dato" onClose={() => {}} settle={settle()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'settle now' }))
+    await screen.findByText('No signal')
+    fireEvent.click(screen.getByRole('button', { name: 'settle now' }))
+    await screen.findByText('Settled! Everyone in Penjara walks free.')
+    expect(screen.queryByText('You don’t have it any more')).toBeNull()
+  })
+
+  it('without a lost reply first, a gone card still says so', async () => {
+    call.mockResolvedValue({ ok: false, reason: 'no-dato' })
+    render(<LegendPop kind="dato" onClose={() => {}} settle={settle()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'settle now' }))
+    await screen.findByText('You don’t have it any more')
+  })
+
   it('tapping settle now calls settle with no qr or location', async () => {
     call.mockResolvedValue({ ok: true, freedIds: ['a', 'b'] })
     render(<LegendPop kind="dato" onClose={() => {}} settle={settle()} />)

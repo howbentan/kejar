@@ -1068,14 +1068,16 @@ describe("Dato Seri's hint zone (jail design §4b)", () => {
     expect(view(free, { ...two, powerUps: [{ ...dato, used_at: iso(NOW) }] }).settle).toBeNull()
   })
 
-  it("Settle is offered only during the chase, and not while paused", () => {
+  it("Settle works only during the chase; paused, hiding and PKP keep the card with the reason (fix 2026-12-11)", () => {
     const holder = { ...aina, jailed: true }
     const dato: PowerUp = { id: 'u1', game_id: 'g1', player_id: 'r1', kind: 'dato', station: null, claimed_at: iso(NOW), used_at: null, consumed_at: null, sealed: false, taken_at: null, offer: null, twin_of: null, spot: null }
     const over = { players: [chaser, holder, hafiz, wei, siti], powerUps: [dato] }
     expect(view(holder, over).settle).toEqual({ inside: 1 })
-    expect(view(holder, { ...over, game: game({ paused_at: iso(NOW - MIN) }) }).settle).toBeNull()
+    expect(view(holder, { ...over, game: game({ paused_at: iso(NOW - MIN) }) }).settle).toEqual({ inside: 0, blocked: 'paused' })
     expect(view(holder, { ...over, game: game({ ended_at: iso(NOW - MIN) }) }).settle).toBeNull()
-    expect(view(holder, { ...over, now: T0 + 2 * MIN }).settle).toBeNull()
+    expect(view(holder, { ...over, now: T0 + 2 * MIN }).settle).toEqual({ inside: 0, blocked: 'not-yet' })
+    const pkp = game({ endgame: { kind: 'pkp', revealedAt: iso(NOW - MIN), wanted: null, bountyAt: null } })
+    expect(view(holder, { ...over, game: pkp }).settle).toEqual({ inside: 0, blocked: 'pkp' })
   })
 
   it('is gone once claimed', () => {
@@ -1529,6 +1531,12 @@ describe('what views carry once an endgame is revealed (Plan E3)', () => {
 
   describe('feed lines', () => {
     const lines = (me: Player, events: GameEvent[], over: Partial<Parameters<typeof viewFor>[0]> = {}) => view(me, { events, now: T0 + 44 * MIN, ...over }).feed.map((f) => f.text)
+    it('Mak kau hijau: a runner who painted her green reads that, in paint words (fix 2026-12-11)', () => {
+      const run = { claimedBy: 'c1', claimedAt: iso(T0 + 41 * MIN), startsAt: iso(T0 + 41 * MIN), deadline: iso(T0 + 41 * MIN + 20_000), sentAt: iso(T0 + 41 * MIN), settledAt: iso(T0 + 41 * MIN + 20_000), tapped: ['r1'], targets: ['r1'], spots: {} }
+      const done = [event('hijau-done', T0 + 41 * MIN + 20_000, { data: { jailed: 1 } })]
+      expect(lines(aina, done, { game: game({ hijau: run as never }) })).toContain('Safe! You painted her green.')
+    })
+
     it('says which endgame, for everyone', () => {
       for (const me of [aina, chaser]) {
         expect(lines(me, [event('endgame', T0 + 40 * MIN, { data: { kind: 'bomba' } })])).toContain('Endgame: Bomba.')

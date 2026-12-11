@@ -89,7 +89,7 @@ export default function HijauTakeover({ view, onTap }: { view: View; onTap: () =
         </div>
         <Marker marks={[{ shape: 'stars', target: safeTitle }]} colour="black" delayMs={300} />
         <p role="status" className="hijau-safe-line">
-          You touched green. The Kejar can see where you tapped.
+          You painted her green. The Kejar can see where you were.
         </p>
       </div>
     )

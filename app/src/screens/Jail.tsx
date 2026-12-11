@@ -73,13 +73,13 @@ function PenjaraClosed({ view }: { view: View }) {
 
 /** Dato Seri's holder in Penjara: the slot that opens the card with settle now (PKP keeps it dark). */
 function Settle({ code, view, onSettled }: { code: string; view: View; onSettled?: () => void }) {
-  return <DatoSlot code={code} view={view} closed={pkpClosed(view)} onSettled={onSettled} />
+  return <DatoSlot code={code} view={view} onSettled={onSettled} />
 }
 
 /** The auto-jailed variants: missed check-ins, Mak Kau Hijau's missed tap, or Super Ring's bail revoked. */
 type AutoReason = 'missed-checkins' | 'hijau' | 'bail-revoked' | 'banjir'
 
-const HIJAU_LINES = ['Should have touched green, bossku.', 'Hijau where, bro?', 'Mak kau hijau no joke one.']
+const HIJAU_LINES = ['Should have painted her green, bossku.', 'Hijau where, bro?', 'Mak kau hijau no joke one.']
 const REVOKED_LINES = ['Should have stayed home, boss.', 'Out of the circle, bro.']
 const BANJIR_LINES = ['Kena banjir, bossku.', 'Should have stayed dry, bro.', 'Air naik, you tak lari.']
 

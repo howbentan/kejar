@@ -1,7 +1,7 @@
 import { alertLeadFor, checkedIn, checkinsSince, countedCheckIn, countRestartAt, fairlyWarned } from './checkins.js'
 import { alertsFrom, type Alert, type ReportReason } from './alerts.js'
 import { BONUS_SEQ_BASE, chaseStartOf, MINUTE_MS, nextReveal, phaseAt, pingTimes } from './clock.js'
-import { hebatLive, maskEndgame, revealed, rollEndgame } from './endgame.js'
+import { hebatLive, maskEndgame, pkpClosed, revealed, rollEndgame } from './endgame.js'
 import { FLOOD_GRACE_MS, floodNow, floodSteps, wetElapsed, wetSince, type FloodNow } from './flood.js'
 import { distanceM, fuzz } from './geo.js'
 import { secretSeed } from './seed.js'
@@ -232,7 +232,8 @@ export interface View {
    * listed as not eligible (greyed out).
    */
   /** Dato Seri's holder, during the chase (owner, 2026-12-11: Settle from anywhere): how many are in Penjara now. */
-  settle: { inside: number } | null
+  /** `blocked`: the holder keeps the card but can't Settle now, and the card says why (PKP, paused, before the chase). */
+  settle: { inside: number; blocked?: 'pkp' | 'paused' | 'not-yet' } | null
   /**
    * The live key-hold rescue at Penjara (rules §9a): held time so far, counted up to this view; while the thumb is
    * down, the time it was counted to (the view's `now`: add only what comes after it), null when it is off; and when
@@ -748,9 +749,12 @@ function snapshotLines(i: ViewInput, phase: Phase, endsAt: number | null): { at:
 
 /** Settle for the holder of an unused Dato Seri, jailed or not: how many runners are in Penjara (the same count `judgeSettle` frees). */
 function settleFor(i: ViewInput, phase: Phase): View['settle'] {
-  if (phase !== 'chasing' || i.game.paused_at || i.me.role !== 'runner') return null
+  if (phase === 'ended' || phase === 'lobby' || i.me.role !== 'runner') return null
   const holds = i.powerUps.some((u) => u.player_id === i.me.id && u.kind === 'dato' && u.used_at === null && !u.taken_at && !u.deal)
   if (!holds) return null
+  if (i.game.paused_at) return { inside: 0, blocked: 'paused' }
+  if (phase !== 'chasing') return { inside: 0, blocked: 'not-yet' }
+  if (pkpClosed(i.game)) return { inside: 0, blocked: 'pkp' }
   return { inside: i.players.filter((p) => p.role === 'runner' && p.jailed && !p.removed_at).length }
 }
 
@@ -1026,7 +1030,7 @@ function feedLine(e: GameEvent, byId: Map<string, Player>, ctx: FeedContext): Li
       if (e.data.ended === true) return null
       // Void: it never counted, so nobody is told "Safe!" either.
       if (e.data.void === true) return ctx.side === 'runner' ? null : plain('Mak kau hijau didn\'t count.')
-      const safe = ctx.side === 'runner' && ctx.tappedGreen ? [plain('Safe! You touched green.')] : []
+      const safe = ctx.side === 'runner' && ctx.tappedGreen ? [plain('Safe! You painted her green.')] : []
       return [plain(`Mak kau hijau: ${Number(e.data.jailed ?? 0)} Dikejar to Penjara.`), ...safe]
     }
     case 'luar-garisan':

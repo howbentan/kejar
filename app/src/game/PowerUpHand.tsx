@@ -338,7 +338,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
           u={confirm}
           onUse={() => (confirm.kind === 'cheese' ? pickFreeze(confirm) : use(confirm))}
           onClose={() => setConfirm(null)}
-          settle={view.settle ? { code, meId: view.me.id, inside: view.settle.inside } : undefined}
+          settle={view.settle ? { code, meId: view.me.id, inside: view.settle.inside, blocked: view.settle.blocked } : undefined}
         />
       )}
       {freeze && <FreezePicker targets={view.freezeTargets ?? []} onPick={(id) => use(freeze, id)} onCancel={() => setFreeze(null)} />}

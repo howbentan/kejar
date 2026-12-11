@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testView } from '../screens/testView'
 import HijauTakeover, { SAFE_MS } from './HijauTakeover'
 
-const SAFE_LINE = 'You touched green. The Kejar can see where you tapped.'
+const SAFE_LINE = 'You painted her green. The Kejar can see where you were.'
 
 // Fake timers and a fixed Date.now for every test: the countdown ticks off `useServerNow`'s 1 s interval, so a slow
 // run on real timers could shift the value under an assertion.
