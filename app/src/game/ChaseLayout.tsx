@@ -12,6 +12,7 @@ import HowToPlayLink from './HowToPlayLink'
 import { stationQr, tagQr } from '../../shared/ids.js'
 import { rippleOrigin } from './ripple'
 import Scanner from './Scanner'
+import ScanOops, { pickOops, type Oops } from './ScanOops'
 import SideQuest from './SideQuest'
 import { scanTarget, type ScanTarget } from './scan'
 import { loadSession } from './session'
@@ -104,6 +105,15 @@ export default function ChaseLayout(props: {
   const [questAside, setQuestAside] = useState(false)
   const questHidden = questClosed || questAside
   const [result, setResult] = useState('')
+  // A bad scan's meme card (scan oops): the reason, over a random picture, instead of the dock line.
+  const [oops, setOops] = useState<(Oops & { message: string }) | null>(null)
+  const lastPic = useRef<string | null>(null)
+  const showOops = useCallback((message: string) => {
+    const o = pickOops(lastPic.current)
+    lastPic.current = o.pic
+    setResult('')
+    setOops({ ...o, message })
+  }, [])
   const [moment, setMoment] = useState<ReactNode | null>(null)
   const wiggle = useNearStationWiggle(view)
   const ticking = useServerNow(view.now)
@@ -122,22 +132,25 @@ export default function ChaseLayout(props: {
     async (text: string) => {
       setScanning(null)
       const target = scanTarget(text, side)
-      if ('error' in target) return setResult(target.error)
+      if ('error' in target) return showOops(target.error)
       setBusy(true)
       try {
         const here = await currentCoords()
         const r = await call(target.action, { code, token: loadSession(localStorage, code).token, ...target.body, ...here })
-        setResult(describe(target, text, r))
+        const line = describe(target, text, r)
         const m = momentFor?.(target, text, r, () => setMoment(null))
         if (m) setMoment(m)
+        // A refusal with no moment of its own gets the meme card; anything else is the usual dock line.
+        if (!m && line && (r as { ok?: boolean } | null)?.ok === false) showOops(line)
+        else setResult(line)
         onScanned?.(target, text, r)
       } catch (e) {
-        setResult(e instanceof Error ? e.message : String(e))
+        showOops(e instanceof Error ? e.message : String(e))
       } finally {
         setBusy(false)
       }
     },
-    [code, side, describe, momentFor, onScanned],
+    [code, side, describe, momentFor, onScanned, showOops],
   )
 
   const openScanner = (hint?: string) => setScanning({ hint })
@@ -216,6 +229,17 @@ export default function ChaseLayout(props: {
           onFound={() => {
             setQuestAside(true)
             openSlipScanner()
+          }}
+        />
+      )}
+      {oops && (
+        <ScanOops
+          oops={oops}
+          message={oops.message}
+          onClose={() => setOops(null)}
+          onAgain={() => {
+            setOops(null)
+            openScanner()
           }}
         />
       )}

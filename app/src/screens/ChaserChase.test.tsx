@@ -117,6 +117,30 @@ describe('ChaserChase', () => {
     expect(screen.queryByText('dikejar!')).toBeNull()
   })
 
+  it('a refused scan pops a funny picture with the reason, and scan again reopens the scanner (scan oops)', async () => {
+    call.mockResolvedValue({ ok: false, reason: 'too-far' })
+    const { container } = render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
+    await scan('KEJAR:TAG:07')
+    expect(container.querySelector('.scan-oops img')).not.toBeNull()
+    expect(screen.getByRole('alert')).toHaveTextContent('Too far. Get within 50 m.')
+    fireEvent.click(screen.getByRole('button', { name: 'scan again' }))
+    expect(container.querySelector('.scan-oops')).toBeNull()
+    expect(screen.getByRole('button', { name: 'fake camera' })).toBeInTheDocument()
+  })
+
+  it('a code that is not a tag also pops the picture (scan oops)', async () => {
+    const { container } = render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
+    await scan('KEJAR:JAIL')
+    expect(container.querySelector('.scan-oops img')).not.toBeNull()
+  })
+
+  it('a good catch pops no picture (scan oops)', async () => {
+    call.mockResolvedValue({ ok: true, flagged: false, runnerId: 'r1', label: '#07 Aina' })
+    const { container } = render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
+    await scan('KEJAR:TAG:07')
+    expect(container.querySelector('.scan-oops')).toBeNull()
+  })
+
   it('Scan tag with a station code claims', async () => {
     call.mockResolvedValue({ ok: true, kind: 'flare' })
     render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
