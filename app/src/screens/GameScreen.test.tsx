@@ -249,7 +249,7 @@ describe('marshal header counts with Luar Garisan', () => {
 })
 
 describe('Super Ring house arrest routing (new power-ups §6.2)', () => {
-  const arrest = { endsAt: 231_000, center: { lat: 3, lng: 101 }, openBy: null }
+  const arrest = { endsAt: 231_000, center: { lat: 3, lng: 101 }, openBy: null, firedAt: new Date(0).toISOString() }
 
   it('a runner under house arrest gets the house-arrest screen, not the chase', () => {
     state.view = testView({ arrest })
@@ -296,7 +296,7 @@ describe('GameScreen: the endgame takeover (endgame design §6.4)', () => {
     ['the runner chase', testView({ endgame: bomba })],
     ['the chaser chase', testView({ endgame: bomba, me: { ...base.me, id: 'c1', role: 'chaser', tag_id: null } })],
     ['Penjara', testView({ endgame: bomba, me: { ...base.me, jailed: true } })],
-    ['house arrest', testView({ endgame: bomba, arrest: { endsAt: 160_000, center: { lat: 3, lng: 101 }, openBy: null } })],
+    ['house arrest', testView({ endgame: bomba, arrest: { endsAt: 160_000, center: { lat: 3, lng: 101 }, openBy: null, firedAt: new Date(0).toISOString() } })],
     ['the marshal', testView({ endgame: bomba, me: { ...base.me, id: 'm1', role: 'marshal', tag_id: null } })],
   ])('goes over %s', (_, v) => {
     state.view = v

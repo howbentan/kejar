@@ -32,8 +32,8 @@ afterEach(() => {
 
 const centre = { lat: 3.1, lng: 101.1 }
 // testView's clock is at 100 000 ms.
-const running = testView({ arrest: { endsAt: 231_000, center: centre, openBy: null } })
-const waiting = testView({ arrest: { endsAt: null, center: null, openBy: 148_000 } })
+const running = testView({ arrest: { endsAt: 231_000, center: centre, openBy: null, firedAt: new Date(0).toISOString() } })
+const waiting = testView({ arrest: { endsAt: null, center: null, openBy: 148_000, firedAt: new Date(0).toISOString() } })
 
 describe('HouseArrest (new power-ups §6.2)', () => {
   it('shows the big countdown, one line, and the one rule; no feed', () => {
@@ -99,7 +99,7 @@ describe('HouseArrest (new power-ups §6.2)', () => {
   })
 
   it('waiting with no deadline leaves the seconds out instead of reading 0 s', () => {
-    render(<HouseArrest code="ABC234" view={testView({ arrest: { endsAt: null, center: null, openBy: null } })} />)
+    render(<HouseArrest code="ABC234" view={testView({ arrest: { endsAt: null, center: null, openBy: null, firedAt: new Date(0).toISOString() } })} />)
     expect(screen.getByRole('heading', { name: 'Open Kejar to start house arrest' })).toBeInTheDocument()
     expect(screen.queryByText(/^\d+ s$/)).toBeNull()
   })

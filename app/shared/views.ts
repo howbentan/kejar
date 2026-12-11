@@ -163,7 +163,8 @@ export interface View {
    * My Super Ring house arrest, while it lasts (null otherwise): when it ends (held still while paused), the
    * circle's centre, and while it waits for me to open Kejar, the deadline to start it (both others null then).
    */
-  arrest: { endsAt: number | null; center: LatLng | null; openBy: number | null } | null
+  /** `firedAt`: when Super Ring kicked in (ISO), so its intro plays once per arrest (design 2026-12-11). */
+  arrest: { endsAt: number | null; center: LatLng | null; openBy: number | null; firedAt: string } | null
   /**
    * Mak Kau Hijau's takeover (new power-ups §6.3): for a runner who must tap green, from its start until it
    * settles; the deadline is held still while paused. Null for everyone else (chasers get a feed line).
@@ -829,6 +830,7 @@ function arrestFor(i: ViewInput): View['arrest'] {
     endsAt: endsAt === null ? null : endsAt + frozen,
     center: a.center,
     openBy: a.startedAt ? null : Date.parse(a.firedAt) + ARREST_OPEN_MS + frozen,
+    firedAt: a.firedAt,
   }
 }
 

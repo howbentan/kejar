@@ -30,7 +30,7 @@ const chasing = () => {
   const base = testView()
   return testView({ me: { ...base.me, id: 'c1', name: 'Ben', role: 'chaser', tag_id: null } })
 }
-const arrested = testView({ arrest: { endsAt: 231_000, center: { lat: 3.1, lng: 101.1 }, openBy: null } })
+const arrested = testView({ arrest: { endsAt: 231_000, center: { lat: 3.1, lng: 101.1 }, openBy: null, firedAt: new Date(0).toISOString() } })
 
 describe('location is off', () => {
   it.each([

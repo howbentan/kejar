@@ -5811,7 +5811,7 @@ describe('Super Ring: house arrest instead of Penjara (Plan E2 task 4)', () => {
     expect(hafiz.feed.filter((f) => Date.parse(f.at) >= t0).map((f) => f.text)).toEqual(['Something legendary saved a Dikejar.'])
     // Her own view carries the circle and the end.
     const mine = await poll(g, t0 + S, g.aina.token)
-    expect(mine.arrest).toEqual({ endsAt: t0 + ARREST, center: { lat, lng }, openBy: null })
+    expect(mine.arrest).toEqual({ endsAt: t0 + ARREST, center: { lat, lng }, openBy: null, firedAt: expect.any(String) })
     expect((await poll(g, t0 + S, g.hafiz.token)).arrest).toBeNull()
   })
 
@@ -5977,7 +5977,7 @@ describe('Super Ring: house arrest instead of Penjara (Plan E2 task 4)', () => {
       expect(await evs(g, 'ring-locked')).toHaveLength(0)
       expect(await evs(g, 'arrested')).toHaveLength(1)
       expect(notices('Aina')).toEqual(['Super Ring! Open Kejar in 60 s.'])
-      expect((await poll(g, fired + S, g.aina.token)).arrest).toEqual({ endsAt: null, center: null, openBy: fired + 60 * S })
+      expect((await poll(g, fired + S, g.aina.token)).arrest).toEqual({ endsAt: null, center: null, openBy: fired + 60 * S, firedAt: new Date(fired).toISOString() })
       // A rough fix doesn't start it; a usable one does, right there.
       now = fired + 20 * S
       await run('location', { code: g.code, token: g.aina.token, ...at(150), accuracy_m: 70 })

@@ -1549,6 +1549,16 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 
 /* Super Ring's release pop (legendary redesign J): the circle spins tight, the packet twists in, the circle breaks,
    the photo bursts out as a taped polaroid, bebas! stamps in Super Ring orange. Same clock as the jailbreak pop. */
+/* Super Ring's intro (design 2026-12-11, G3): the packet floats up, the view zooms into its big ring, the hole opens. */
+.ring-intro { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); overflow: hidden; animation: ri-fade 2.5s linear both; }
+@keyframes ri-fade { 0% { background: rgba(0,0,0,0); } 10%, 72% { background: rgba(0,0,0,.6); opacity: 1; } 100% { background: rgba(0,0,0,.6); opacity: 0; } }
+.ri-pk { position: absolute; left: calc(50% - 100px); top: calc(50% - 100px); width: 200px; height: 200px; transform-origin: 126px 140px; animation: ri-pk 2.5s cubic-bezier(.5,0,.3,1) both; }
+@keyframes ri-pk { 0% { transform: translateY(60vh) rotate(-12deg); } 30% { transform: translateY(0) rotate(4deg); } 38% { transform: translateY(-10px) rotate(-3deg); } 46% { transform: translateY(0) rotate(0); } 72% { transform: translate(-26px, -40px) scale(5.5); opacity: 1; } 80%, 100% { transform: translate(-26px, -40px) scale(5.5); opacity: 0; } }
+.ri-hole { position: absolute; left: calc(50% - 150px); top: calc(50% - 150px); width: 300px; height: 300px; opacity: 0; animation: ri-hole 2.5s cubic-bezier(.3,1.4,.5,1) both; }
+.ri-hole circle { animation: ri-hole-grow 2.5s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes ri-hole { 0%, 70% { opacity: 0; } 76%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ri-hole-grow { 0%, 74% { r: 115.5px; stroke-width: 99px; } 92%, 100% { r: 142.5px; stroke-width: 45px; } }
+@media (prefers-reduced-motion: reduce) { .ring-intro { display: none; } }
 .rp-pop { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .rp-stage { position: relative; width: 240px; height: 260px; }
 .rp-circle { position: absolute; left: 10px; top: 20px; width: 220px; height: 220px; overflow: visible; animation: rp-spin 1.45s ease-in both; }
