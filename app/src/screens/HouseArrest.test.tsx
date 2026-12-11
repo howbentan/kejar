@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { fireEvent, act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const call = vi.hoisted(() => vi.fn(async () => ({})))
@@ -51,6 +51,17 @@ describe('HouseArrest (new power-ups §6.2)', () => {
     const v = { ...running, arrest: { ...running.arrest!, endsAt: 100_000 + ARREST_MS / 2 } }
     const { container } = render(<HouseArrest code="ABC234" view={v} />)
     expect(container.querySelector('.bitten-ring')).toHaveAttribute('data-eaten', '0.500')
+  })
+
+  it('a Dato Seri holder under house arrest can still settle (design 2026-12-11: from anywhere)', () => {
+    render(<HouseArrest code="ABC234" view={{ ...running, settle: { inside: 2 } }} />)
+    fireEvent.click(screen.getByRole('button', { name: /tap to settle/ }))
+    expect(screen.getByRole('button', { name: 'settle now' })).toBeEnabled()
+  })
+
+  it('no Dato slot without Dato Seri', () => {
+    render(<HouseArrest code="ABC234" view={running} />)
+    expect(screen.queryByRole('button', { name: /tap to settle/ })).toBeNull()
   })
 
   it('keeps the edge distance and the rule', () => {

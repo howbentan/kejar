@@ -9,12 +9,8 @@ import PenjaraArrival from '../game/PenjaraArrival'
 import PenjaraReel, { useReelHold } from '../game/PenjaraReel'
 import PenjaraGate from '../game/rescue/PenjaraGate'
 import RescueWatch from '../game/rescue/RescueWatch'
-import LegendPop from '../game/LegendPop'
-import { LEGEND_FX, SlotFx } from '../game/LegendFx'
-import Sticker from '../game/Sticker'
-import { INFO } from '../game/powerInfo'
-import type { CSSProperties } from 'react'
 import Stamp from '../game/Stamp'
+import DatoSlot from '../game/DatoSlot'
 import { ARRIVED_M, WalkGuide } from '../game/WalkGuide'
 import { distanceM } from '../../shared/geo.js'
 import { shouldPlay } from '../game/moments'
@@ -75,32 +71,9 @@ function PenjaraClosed({ view }: { view: View }) {
   )
 }
 
-/**
- * Dato Seri's holder in Penjara (Settle from anywhere, design 2026-12-11): the hand isn't on this screen, so its
- * slot is, and tapping it opens the same card as in the hand, with settle now on it.
- */
+/** Dato Seri's holder in Penjara: the slot that opens the card with settle now (PKP keeps it dark). */
 function Settle({ code, view, onSettled }: { code: string; view: View; onSettled?: () => void }) {
-  const [open, setOpen] = useState(false)
-  if (!view.settle) return null
-  return (
-    <>
-      <button type="button" className="slot legendary jail-dato" style={{ '--leg': LEGEND_FX.dato.colour } as CSSProperties} onClick={() => setOpen(true)}>
-        <SlotFx kind="dato" />
-        <Sticker kind="dato" size={40} tilt={-4} />
-        <span>
-          <b>{INFO.dato.name}</b>
-          <span>tap to settle</span>
-        </span>
-      </button>
-      {open && (
-        <LegendPop
-          kind="dato"
-          onClose={() => setOpen(false)}
-          settle={{ code, meId: view.me.id, inside: pkpClosed(view) ? 0 : view.settle.inside, onFreedSelf: onSettled }}
-        />
-      )}
-    </>
-  )
+  return <DatoSlot code={code} view={view} closed={pkpClosed(view)} onSettled={onSettled} />
 }
 
 /** The auto-jailed variants: missed check-ins, Mak Kau Hijau's missed tap, or Super Ring's bail revoked. */

@@ -10,6 +10,7 @@ import { Feed, useLocationPings } from './RunnerChase'
 import LocationOff from './LocationOff'
 import RingPop from '../game/rescue/RingPop'
 import BittenRing from '../game/BittenRing'
+import DatoSlot from '../game/DatoSlot'
 
 /**
  * How often a phone under house arrest sends a fresh fix. The release check wants one from the last 20 s, and a still
@@ -79,6 +80,8 @@ export default function HouseArrest({ code, view, released = false, locationOff 
       </div>
       {toEdge !== null && <p className="arrest-edge-text">{`${toEdge} m to the edge`}</p>}
       <p className="arrest-rule">step out or lose gps = penjara</p>
+      {/* Settle works from anywhere, house arrest too (design 2026-12-11): the hand isn't on this screen. */}
+      <DatoSlot code={code} view={view} />
     </Screen>
   )
 }
