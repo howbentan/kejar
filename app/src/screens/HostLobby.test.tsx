@@ -126,7 +126,8 @@ describe('HostLobby', () => {
     call.mockImplementation(async (action: string) => (action === 'state' ? { ...lobbyView, cancelled: true, roster: [] } : {}))
     render(<HostLobby code="ABC234" />)
     expect(await screen.findByRole('heading', { name: 'Game cancelled' })).toBeInTheDocument()
-    expect(screen.getByText('You cancelled this game. Nobody gets results this time.')).toBeInTheDocument()
+    expect(screen.getByText('You cancelled it. No results this time.')).toBeInTheDocument()
+    expect(screen.getByText('batal!')).toBeInTheDocument()
   })
 
   it('shows the game mode next to the code', async () => {

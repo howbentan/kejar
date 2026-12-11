@@ -1,3 +1,4 @@
+import { DoodleEdge } from './brand'
 import { useEffect, useRef, useState } from 'react'
 import { REASON_LABEL } from '../../shared/alerts.js'
 import type { Alert } from '../../shared/alerts.js'
@@ -206,6 +207,7 @@ export default function MarshalTools({
   function AlertRow(a: Alert) {
     return (
       <li key={a.id} className={`alert-row${a.handled ? ' alert-handled' : ''}${a.kind === 'sos' && !a.handled ? ' alert-sos' : ''}`}>
+        {a.kind === 'sos' && !a.handled && <DoodleEdge />}
         <div style={{ flex: 1 }}>
           <p className="eyebrow">
             {KIND_LABEL[a.kind]} · {ago(a.at, view.now)}

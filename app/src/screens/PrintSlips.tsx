@@ -3,6 +3,7 @@ import { slipQr } from '../../shared/ids.js'
 import { call } from '../game/api'
 import { loadOrganiserSession } from '../game/organiserSession'
 import { qrDataUrl } from '../game/qr'
+import { Tupper } from '../game/SideQuest'
 import { type Slip, slipLabel } from '../game/slips'
 
 /**
@@ -48,14 +49,19 @@ export default function PrintSlips() {
           </p>
           {error && <p role="alert">{error}</p>}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-            <b style={{ fontSize: 20 }}>kejar.</b>
+            <b style={{ fontSize: 30, fontFamily: 'var(--font)', fontWeight: 400 }}>kejar.</b>
             <span style={{ fontSize: 12 }}>Tupperware slips · each slip works once</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0 }}>
             {slips.map((s) => (
-              <div key={s.token} className="slip" style={{ border: '1px dashed #999', padding: 8, textAlign: 'center' }}>
-                {codes[s.token] && <img src={codes[s.token]} alt={slipLabel(s)} style={{ width: '32mm', height: '32mm' }} />}
-                <div style={{ fontWeight: 800, fontSize: 16, fontFamily: 'var(--mono)' }}>{slipLabel(s)}</div>
+              <div key={s.token} className="slip" style={{ border: '1px dashed #999', padding: 8, textAlign: 'center', display: 'grid', justifyItems: 'center', gap: 2 }}>
+                {codes[s.token] && <img src={codes[s.token]} alt={slipLabel(s)} style={{ width: '32mm', height: '32mm', display: 'block' }} />}
+                {/* The sticker sits beside the wordmark, never on the QR, so the code always scans. */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: 'var(--font)', fontSize: 20, lineHeight: 1 }}>
+                  <Tupper size={26} className="tub" />
+                  kejar.
+                </div>
+                <div className="slip-side" style={{ background: s.side === 'dikejar' ? '#C6FF3D' : '#E9E9E4' }}>{slipLabel(s)}</div>
               </div>
             ))}
           </div>

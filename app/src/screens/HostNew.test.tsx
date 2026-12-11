@@ -192,7 +192,8 @@ describe('HostNew step 1, the park', () => {
   it('asks for an invite link when this phone has no organiser session', () => {
     localStorage.clear()
     render(<HostNew />)
-    expect(screen.getByText(/need an organiser invite link/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Invite only.' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Join a game' })).toHaveAttribute('href', '/')
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
   })
 })

@@ -4,10 +4,10 @@ import { useEffect, useRef } from 'react'
 const BUZZ = [300, 200, 300]
 const BUZZ_EVERY_MS = 2000
 
-/** The Tupperware, drawn plainly: a frosted tub, a red lid with clip tabs, a slip peeking out. */
-function Tupper() {
+/** The Tupperware, drawn plainly: a frosted tub, a red lid with clip tabs, a slip peeking out. Shared as a sticker. */
+export function Tupper({ size = 200, className = 'sq-tub' }: { size?: number; className?: string }) {
   return (
-    <svg viewBox="-8 -6 116 116" width="200" height="200" className="sq-tub" aria-hidden="true" overflow="visible">
+    <svg viewBox="-8 -6 116 116" width={size} height={size} className={className} aria-hidden="true" overflow="visible">
       <g stroke="#141414" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
         <path d="M14 46 L86 46 L80 90 Q79 96 72 96 L28 96 Q21 96 20 90 Z" fill="#EAF6FB" />
         <path d="M18 66 L82 66 L80 90 Q79 96 72 96 L28 96 Q21 96 20 90 Z" fill="#CFE9F5" stroke="none" />

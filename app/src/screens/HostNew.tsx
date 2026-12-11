@@ -1,3 +1,4 @@
+import { DeadEnd, DoodleEdge, InviteKey, KitIcon, Tape } from '../game/brand'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ArenaDraft } from '../../shared/arenaDraft.js'
 import { MAX_STATIONS } from '../../shared/ids.js'
@@ -207,11 +208,11 @@ export default function HostNew() {
 
   if (!organiser) {
     return (
-      <Screen eyebrow="kejar. · organise">
-        <p className="muted">
-          You need an organiser invite link to make games here.
-        </p>
-      </Screen>
+      <DeadEnd eyebrow="kejar. · organiser" picture={<InviteKey />} title="Invite only." line="Ask an organiser for an invite link. It unlocks making games on this phone.">
+        <a className="btn" href="/">
+          Join a game
+        </a>
+      </DeadEnd>
     )
   }
 
@@ -259,7 +260,10 @@ export default function HostNew() {
 
       {step === 1 && (
         <>
-          <h1 style={headingStyle}>{volt('Where are you')}</h1>
+          <div className="dart-bob" style={{ alignSelf: 'center' }}>
+            <KitIcon kind="pin" />
+          </div>
+          <h1 style={{ ...headingStyle, textAlign: 'center' }}>{volt('Where are you')}</h1>
 
           {onLaptop && (
             <div className="card">
@@ -281,8 +285,13 @@ export default function HostNew() {
             <>
               {parks?.length === 0 && <p className="muted">No saved parks yet.</p>}
               {parks?.map((p) => (
-                <div key={p.id} className={p.id === chosenId ? 'card park park-on' : 'card park'}>
-                  <p style={{ fontWeight: 600 }}>{`${p.name} · ${stationCount(p.arena.stations?.length ?? 0)}`}</p>
+                <div key={p.id} className={p.id === chosenId ? 'dcard dcard-volt park park-on' : 'dcard park'} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <DoodleEdge />
+                  {p.id === chosenId && <Tape />}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <KitIcon kind="tree" />
+                    <p style={{ fontSize: 22 }}>{`${p.name} · ${stationCount(p.arena.stations?.length ?? 0)}`}</p>
+                  </div>
                   {!p.waterChecked && (
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                       <span className="muted">Lakes not checked</span>

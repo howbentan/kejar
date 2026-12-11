@@ -12,6 +12,7 @@ describe('CollectBoxes (slips without numbers, 2026-12-11)', () => {
     const tupperware = { dato: { legendary: 'dato', ...box('dikejar', true, true) }, bomoh: { legendary: 'bomoh', ...box('kejar', true, false) } } as View['tupperware']
     render(<CollectBoxes tupperware={tupperware} />)
     expect(screen.getByText('Collect your Tupperware')).toBeInTheDocument()
+    expect(document.querySelectorAll('svg.tub')).toHaveLength(2)
     expect(screen.getByText('Dikejar box: found. Bin its slip.')).toBeInTheDocument()
     expect(screen.getByText('Kejar box: not found. Keep its slip for next time.')).toBeInTheDocument()
   })

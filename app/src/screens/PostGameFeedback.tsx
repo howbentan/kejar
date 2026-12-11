@@ -1,3 +1,4 @@
+import { Face } from '../game/brand'
 import { useState } from 'react'
 import { NOTE_MAX, REASON_LABEL, type ReportReason } from '../../shared/alerts.js'
 import type { View } from '../../shared/views.js'
@@ -65,10 +66,10 @@ export default function PostGameFeedback({ code, view }: { code: string; view: V
           <p className="muted">Thanks!</p>
         ) : (
           <>
-            <div className="sos-chips">
+            <div className="sos-chips faces">
               {RATINGS.map((n) => (
-                <button key={n} type="button" aria-pressed={rating === n} className={rating === n ? 'on' : ''} onClick={() => setRating(n)}>
-                  {n}
+                <button key={n} type="button" aria-label={String(n)} aria-pressed={rating === n} className={rating === n ? 'on' : ''} onClick={() => setRating(n)}>
+                  <Face n={n} />
                 </button>
               ))}
             </div>

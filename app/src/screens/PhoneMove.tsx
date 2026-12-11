@@ -1,3 +1,4 @@
+import { DeadEnd, Signpost } from '../game/brand'
 import { useEffect, useRef, useState } from 'react'
 import { call } from '../game/api'
 import { loadSession, saveSession } from '../game/session'
@@ -43,9 +44,8 @@ export default function PhoneMove({ code, token }: { code: string; token: string
   if (!error) return <FullLoader caption="PINDAH RUMAH, MOVING YOU OVER" />
 
   return (
-    <Screen eyebrow={`kejar. · new phone ${code}`}>
-      <h1 style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.04em' }}>Could not move you</h1>
-      <ErrorText>{error}</ErrorText>
-    </Screen>
+    <DeadEnd eyebrow={`kejar. · new phone ${code}`} picture={<Signpost />} stamp="sesat!" title="Could not move you" line={<ErrorText>{error}</ErrorText>}>
+      <span className="muted">Ask a marshal for a fresh link.</span>
+    </DeadEnd>
   )
 }

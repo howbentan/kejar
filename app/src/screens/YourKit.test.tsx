@@ -32,7 +32,7 @@ describe('YourKit', () => {
   it('asks for an invite link with no organiser session', () => {
     localStorage.clear()
     render(<YourKit />)
-    expect(screen.getByText(/for an invite link/i)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Invite only.' })).toBeTruthy()
     expect(call).not.toHaveBeenCalled()
   })
 

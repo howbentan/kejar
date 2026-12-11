@@ -1,7 +1,7 @@
 import { routeFor } from './routes'
 import { CrashGuard } from './game/Crashed'
 import { MotionRoot } from './game/motion'
-import { Screen } from './game/ui'
+import { DeadEnd, LostPhoto } from './game/brand'
 import GameScreen from './screens/GameScreen'
 import Home from './screens/Home'
 import HostLobby from './screens/HostLobby'
@@ -56,6 +56,12 @@ function Routed() {
     case 'phone-move':
       return <PhoneMove code={code!} token={token!} />
     default:
-      return <Screen eyebrow="Not found">{null}</Screen>
+      return (
+        <DeadEnd eyebrow="kejar." picture={<LostPhoto />} stamp="sesat!" title="This page got lost." line="Check the link, or start again from home.">
+          <a className="btn" href="/">
+            Home
+          </a>
+        </DeadEnd>
+      )
   }
 }

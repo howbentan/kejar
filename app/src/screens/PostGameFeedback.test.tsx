@@ -34,6 +34,8 @@ describe('PostGameFeedback', () => {
   it('shows How fun was it? and a Report a player link', () => {
     render(<PostGameFeedback code="ABC234" view={view} />)
     expect(screen.getByText('How fun was it?')).toBeInTheDocument()
+    // Brand pass: the five ratings are doodle faces, still named 1 to 5.
+    expect(screen.getByRole('button', { name: '5' }).querySelector('svg.face')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Report a player' })).toBeInTheDocument()
   })
 

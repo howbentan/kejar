@@ -1,4 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { DeadEnd, DoodleEdge, InviteKey, KitIcon, Tape } from '../game/brand'
+import { useEffect, useState } from 'react'
+import { Tupper } from '../game/SideQuest'
 import { call } from '../game/api'
 import { loadOrganiserSession } from '../game/organiserSession'
 import { type Slip, unusedCounts } from '../game/slips'
@@ -11,20 +13,12 @@ const openSlips = () => window.open('/print/slips', '_blank')
 /** At this many unused slips or fewer on a side, the organiser is nudged to print more. */
 const LOW_SLIPS = 2
 
-const pill: CSSProperties = {
-  marginLeft: 'auto',
-  flex: 'none',
-  font: '500 11px var(--mono)',
-  letterSpacing: '0.1em',
-  border: '1px solid var(--hair)',
-  borderRadius: 999,
-  padding: '6px 12px',
-  minHeight: 40,
-  background: 'transparent',
-  color: 'var(--white)',
-  cursor: 'pointer',
-}
-const rowStyle: CSSProperties = { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--hair)' }
+/** The every-game kit, each with its doodle icon (brand pass, 2026-12-11). */
+const KIT = [
+  { label: 'Armbands #01–#40', note: 'one per player', icon: 'band' },
+  { label: 'Station cards 1–8', note: 'taped at each spot', icon: 'station' },
+  { label: 'Penjara card', note: 'one, at the jail', icon: 'penjara' },
+] as const
 
 /** Print once: the kit that never changes between games, and the Tupperware slips each game uses up. */
 export default function YourKit() {
@@ -46,9 +40,11 @@ export default function YourKit() {
 
   if (!organiser) {
     return (
-      <Screen eyebrow="kejar. · your kit">
-        <p className="muted">Ask another organiser for an invite link to see your kit.</p>
-      </Screen>
+      <DeadEnd eyebrow="kejar. · organiser" picture={<InviteKey />} title="Invite only." line="Ask an organiser for an invite link. It unlocks making games on this phone.">
+        <a className="btn" href="/">
+          Join a game
+        </a>
+      </DeadEnd>
     )
   }
 
@@ -77,13 +73,21 @@ export default function YourKit() {
       <p className="muted">Laminate it and reuse it every game.</p>
 
       <p className="eyebrow">EVERY GAME</p>
-      <div>
-        {['Armbands #01–#40', 'Station cards 1–8', 'Penjara card'].map((label) => (
-          <div key={label} data-testid="kit-row" style={{ ...rowStyle, alignItems: 'center' }}>
-            <div style={{ fontSize: 15 }}>{label}</div>
-            <button type="button" style={pill} onClick={openSheet}>
-              PRINT
-            </button>
+      <div style={{ display: 'grid', gap: 16 }}>
+        {KIT.map(({ label, note, icon }, i) => (
+          <div key={label} data-testid="kit-row" className="dcard">
+            <DoodleEdge />
+            {i === 0 && <Tape left={220} />}
+            <div className="kit-row-d">
+              <KitIcon kind={icon} />
+              <div>
+                <div className="kit-name">{label}</div>
+                <div className="kit-note">{note}</div>
+              </div>
+              <button type="button" className="kit-print" aria-label="PRINT" onClick={openSheet}>
+                print
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -91,19 +95,23 @@ export default function YourKit() {
       <p className="eyebrow">TUPPERWARE SLIPS</p>
       <ErrorText>{error}</ErrorText>
       {slips && (
-        <div style={{ ...rowStyle, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div>
-            <b>{`Dikejar: ${counts.dikejar} unused · Kejar: ${counts.kejar} unused`}</b>
-            {low && (
-              <small style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>Print a new slip sheet</small>
-            )}
+        <div className="dcard dcard-volt">
+          <DoodleEdge />
+          <div className="kit-row-d" style={{ flexWrap: 'wrap' }}>
+            <Tupper size={48} className="tub" />
+            <div>
+              <div className="kit-name">{`Dikejar: ${counts.dikejar} unused · Kejar: ${counts.kejar} unused`}</div>
+              {low && <div className="kit-note">Print a new slip sheet</div>}
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+              <button type="button" className="kit-print" onClick={openSlips}>
+                Print slips
+              </button>
+              <button type="button" className="kit-print" style={{ background: 'transparent', color: 'var(--white)', border: '2px solid var(--white)', boxShadow: 'none' }} disabled={busy} onClick={() => void makeSheet()}>
+                Make a new sheet
+              </button>
+            </div>
           </div>
-          <button type="button" style={pill} onClick={openSlips}>
-            Print slips
-          </button>
-          <button type="button" style={{ ...pill, marginLeft: 0 }} disabled={busy} onClick={() => void makeSheet()}>
-            Make a new sheet
-          </button>
         </div>
       )}
       <a className="muted" href="/host/new" style={{ textDecoration: 'underline' }}>

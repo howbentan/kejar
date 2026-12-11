@@ -1,3 +1,4 @@
+import { DoodleEdge } from '../game/brand'
 import { useState } from 'react'
 import type { View } from '../../shared/views.js'
 import { call } from '../game/api'
@@ -49,23 +50,34 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
           <HomeButton ghost={view.me.id === 'host'} />
         </>
       )}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      {/* Brand pass (2026-12-11): the clock in a lime comic panel, the counts as doodle tiles. */}
+      <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
+        <div className="comic-clock">
+          <small>{view.paused ? 'paused' : 'time left'}</small>
           <GameClock view={view} />
-          {view.paused && <span className="pill pill-on">PAUSED</span>}
-        </span>
-        <span className="muted">
-          {view.counts.runnersFree} free · {view.counts.runnersJailed} in Penjara ·{' '}
-          {view.counts.runnersLuarGarisan > 0 && `${view.counts.runnersLuarGarisan} Luar Garisan · `}
-          {view.counts.chasers} Kejar
-        </span>
+        </div>
+        <div className="count-tiles" aria-label={`${view.counts.runnersFree} free · ${view.counts.runnersJailed} in Penjara · ${view.counts.runnersLuarGarisan > 0 ? `${view.counts.runnersLuarGarisan} Luar Garisan · ` : ''}${view.counts.chasers} Kejar`}>
+          <div>
+            <b>{view.counts.runnersFree}</b>free
+          </div>
+          <div className="t-jail">
+            <b>{view.counts.runnersJailed}</b>penjara
+          </div>
+          <div className="t-kejar">
+            <b>{view.counts.chasers}</b>kejar
+          </div>
+        </div>
       </div>
+      {view.counts.runnersLuarGarisan > 0 && <p className="muted">{`${view.counts.runnersLuarGarisan} Luar Garisan`}</p>}
       <PanelStack>
         {view.endgame && <EndgameStatus key="endgame" view={view} />}
         {rescuePanel(view, view.paused ? view.now : now)}
       </PanelStack>
       <PingRipple role="marshal" lastRevealAt={view.lastRevealAt} now={now} />
-      <GameMap arena={view.arena} dots={view.dots} stations={view.stations} serverNow={view.now} pins={pins} height={340} flood={view.endgame?.flood ?? null} />
+      <div className="map-frame">
+        <DoodleEdge />
+        <GameMap arena={view.arena} dots={view.dots} stations={view.stations} serverNow={view.now} pins={pins} height={340} flood={view.endgame?.flood ?? null} />
+      </div>
       <MarshalTools
         code={code}
         view={view}

@@ -1,15 +1,19 @@
-import { Screen } from '../game/ui'
+import { DeadEnd, Spark, WalkOff } from '../game/brand'
 
+/** A marshal took this player out (brand pass, 2026-12-11: a figure walking out a door, a red keluar! stamp). */
 export default function Removed() {
   return (
-    <Screen eyebrow="kejar." centred>
-      <div style={{ textAlign: 'center', marginTop: 48, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.03em' }}>A marshal removed you from this game</h1>
-        <p className="muted">Please leave the play area. A mistake? Talk to a marshal.</p>
-        <a className="btn btn-ghost" href="/">
-          Home
-        </a>
-      </div>
-    </Screen>
+    <DeadEnd
+      eyebrow="kejar."
+      picture={<><WalkOff /><Spark x="12%" y={150} colour="var(--danger)" /></>}
+      stamp="keluar!"
+      stampColour="var(--danger)"
+      title="A marshal took you out."
+      line="Leave the play area. A mistake? Find a marshal."
+    >
+      <a className="btn" href="/">
+        Home
+      </a>
+    </DeadEnd>
   )
 }

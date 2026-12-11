@@ -1,3 +1,5 @@
+import { OverTheLine } from '../game/brand'
+import Stamp from '../game/Stamp'
 import type { View } from '../../shared/views.js'
 import GameMap from '../game/Map'
 import { Screen } from '../game/ui'
@@ -13,7 +15,11 @@ export default function LuarGarisan({ view }: { view: View }) {
       <h1 className="jail-title">
         Luar Garisan<span style={{ color: 'var(--volt)' }}>.</span>
       </h1>
-      <p className="muted">Alamak, you left the area. No win this round, but play on.</p>
+      <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+        <OverTheLine />
+        <Stamp text="luar garisan!" small colour="var(--danger)" />
+      </div>
+      <p className="muted">Alamak, you left the area. No win this round, but watch on.</p>
       <GameMap arena={view.arena} dots={view.dots} height={240} />
       <p className="eyebrow" style={{ textAlign: 'center' }}>
         {`Spectator view · ${view.settings.spectatorDelayMin} min delayed`}

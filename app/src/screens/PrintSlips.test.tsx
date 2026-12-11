@@ -31,6 +31,8 @@ describe('PrintSlips', () => {
     expect(await screen.findByText('Dikejar #04')).toBeInTheDocument()
     expect(screen.getAllByText(/^(Dikejar|Kejar) #\d\d$/)).toHaveLength(20)
     expect(screen.getByText('Kejar #10')).toBeInTheDocument()
+    // Brand pass: each slip carries the Tupperware sticker and the hand wordmark.
+    expect(document.querySelectorAll('.slip svg.tub')).toHaveLength(20)
     expect(screen.getByText('Any unused slip of the right side works.')).toBeInTheDocument()
     await waitFor(() => expect(encoded).toHaveLength(20))
     expect(encoded).toContain('KEJAR:SLIP:dikejar4')

@@ -87,7 +87,8 @@ describe('GameScreen safety routing', () => {
     const base = testView()
     state.view = testView({ me: { ...base.me, removed_at: '2026-10-25T09:10:00.000Z' } })
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByText('A marshal removed you from this game')).toBeInTheDocument()
+    expect(screen.getByText('A marshal took you out.')).toBeInTheDocument()
+    expect(screen.getByText('keluar!')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Help and SOS' })).toBeNull()
   })
 
@@ -239,12 +240,15 @@ describe('marshal header counts with Luar Garisan', () => {
   it('adds the Luar Garisan count when there is one', () => {
     state.view = marshal(2)
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByText(/2 free · 1 in Penjara · 2 Luar Garisan · 1 Kejar/)).toBeInTheDocument()
+    // Brand pass: the counts are doodle tiles, read out as one line.
+    expect(screen.getByLabelText(/2 free · 1 in Penjara · 2 Luar Garisan · 1 Kejar/)).toBeInTheDocument()
+    expect(screen.getByText('2 Luar Garisan')).toBeInTheDocument()
   })
   it('leaves it out at zero', () => {
     state.view = marshal(0)
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByText(/2 free · 1 in Penjara · 1 Kejar/)).toBeInTheDocument()
+    expect(screen.getByLabelText('2 free · 1 in Penjara · 1 Kejar')).toBeInTheDocument()
+    expect(screen.queryByText(/Luar Garisan/)).toBeNull()
   })
 })
 
