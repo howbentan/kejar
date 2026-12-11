@@ -240,14 +240,15 @@ describe('marshal header counts with Luar Garisan', () => {
   it('adds the Luar Garisan count when there is one', () => {
     state.view = marshal(2)
     render(<GameScreen code="ABC234" />)
-    // Brand pass: the counts are doodle tiles, read out as one line.
-    expect(screen.getByLabelText(/2 free · 1 in Penjara · 2 Luar Garisan · 1 Kejar/)).toBeInTheDocument()
+    // Brand pass: the counts are doodle tiles, plus a Luar Garisan line when there is one.
+    expect(screen.getByText('free').textContent).toBe('2free')
+    expect(screen.getByText('penjara').textContent).toBe('1penjara')
     expect(screen.getByText('2 Luar Garisan')).toBeInTheDocument()
   })
   it('leaves it out at zero', () => {
     state.view = marshal(0)
     render(<GameScreen code="ABC234" />)
-    expect(screen.getByLabelText('2 free · 1 in Penjara · 1 Kejar')).toBeInTheDocument()
+    expect(screen.getByText('kejar').textContent).toBe('1kejar')
     expect(screen.queryByText(/Luar Garisan/)).toBeNull()
   })
 })

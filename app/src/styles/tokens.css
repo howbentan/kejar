@@ -1618,14 +1618,13 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .dcard { position: relative; border-radius: 20px; padding: 14px 16px; background: #121214; color: var(--white); }
 .dcard > .dedge { color: var(--white); }
 .dcard.dcard-volt > .dedge { color: var(--volt); }
-.dcard.dcard-red > .dedge { color: var(--danger); }
-.dcard.dcard-dim > .dedge { color: #5a5a60; }
 .dtape { position: absolute; top: -12px; width: 70px; height: 22px; background: rgba(198, 255, 61, 0.8); border: 2px solid #141414; transform: rotate(-5deg); z-index: 1; }
 .dspark { position: absolute; pointer-events: none; animation: dspark 1.8s ease-in-out infinite; }
 .dspark path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
 @keyframes dspark { 0%, 100% { transform: scale(0.5) rotate(0); opacity: 0.35; } 50% { transform: scale(1.1) rotate(25deg); opacity: 1; } }
 .dart text { font-family: var(--font); }
 .dart-bob { animation: dbob 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dedge path, .dspark, .dart-bob, .dart-wob { animation: none; } }
 .dart-wob { animation: dwob 2.6s ease-in-out infinite; transform-origin: 50% 60%; }
 @keyframes dbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes dwob { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(3deg); } }
@@ -1647,6 +1646,9 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .comic-clock { position: relative; background: var(--volt); color: var(--black); border: 3px solid #141414; box-shadow: 5px 6px 0 #000; transform: rotate(-2deg); padding: 4px 14px 6px; border-radius: 6px; text-align: left; }
 .comic-clock small { display: block; font-size: 13px; }
 .comic-clock .mono { font: 400 38px/1 var(--font); color: var(--black); }
+/* Rules §2.7: the last 5 minutes turn the marshal's clock panel red. */
+.comic-clock:has(.clock-lime) { background: var(--danger); color: var(--white); }
+.comic-clock .mono.clock-lime { color: var(--white); }
 .count-tiles { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .count-tiles > div { border: 2px solid var(--white); border-radius: 12px; display: grid; place-items: center; font-size: 14px; line-height: 1.05; padding: 4px 2px; }
 .count-tiles b { font-size: 26px; font-weight: 400; }
@@ -1660,6 +1662,5 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .sos-chips.faces button { padding: 4px; border-radius: 50%; }
 .slip-side { display: inline-block; font-size: 14px; padding: 1px 8px 2px; border: 2px solid #141414; border-radius: 99px; }
 .collect-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
-.collect-do { display: grid; justify-items: center; font-size: 16px; }
 .alert-sos { position: relative; color: var(--danger); border-color: transparent; box-shadow: none; }
 .alert-sos > div, .alert-sos > button { color: var(--white); }

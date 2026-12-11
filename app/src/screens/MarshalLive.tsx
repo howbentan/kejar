@@ -56,7 +56,7 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
           <small>{view.paused ? 'paused' : 'time left'}</small>
           <GameClock view={view} />
         </div>
-        <div className="count-tiles" aria-label={`${view.counts.runnersFree} free · ${view.counts.runnersJailed} in Penjara · ${view.counts.runnersLuarGarisan > 0 ? `${view.counts.runnersLuarGarisan} Luar Garisan · ` : ''}${view.counts.chasers} Kejar`}>
+        <div className="count-tiles">
           <div>
             <b>{view.counts.runnersFree}</b>free
           </div>
