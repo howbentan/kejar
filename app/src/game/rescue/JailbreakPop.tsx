@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { useReducedMotion } from 'motion/react'
 import SettleDoodle from '../doodles/SettleDoodle'
 import PenjaraGate from './PenjaraGate'
+import Sticker from '../Sticker'
 
 /** When the token reaches the padlock and pops: the gate starts opening (its own swing waits 0.35 s more). */
 export const POP_AT_MS = 1_300
@@ -44,7 +45,8 @@ function Key() {
 /**
  * A jailbreak, the big way (design 2026-12-11): a token twists up to Penjara's padlock and pops toward you, the gate
  * opens, bits fly and a filled stamp slams in. `rescue` flies the Penjara key with a lime stamp; `settle` flies Dato
- * Seri's card, its RM100 note flutters off, and the stamp is legendary yellow. Reduced motion: the gate opens at once.
+ * Seri's card (thrown down by her sticker), its RM100 note flutters off, the stamp is legendary yellow and her sticker
+ * seals it. Reduced motion: the gate opens at once and the sticker sits on the stamp.
  */
 export default function JailbreakPop({ kind, word }: { kind: 'rescue' | 'settle'; word: string }) {
   const reduce = !!useReducedMotion()
@@ -67,9 +69,18 @@ export default function JailbreakPop({ kind, word }: { kind: 'rescue' | 'settle'
             </svg>
           ))}
         </div>
-        <div className="jb-token">{kind === 'rescue' ? <Key /> : <SettleDoodle size={170} className="jb-card" />}</div>
+        <div className={kind === 'settle' ? 'jb-token jb-token-down' : 'jb-token'}>{kind === 'rescue' ? <Key /> : <SettleDoodle size={170} className="jb-card" />}</div>
         {kind === 'settle' && <SettleDoodle size={130} className="jb-note" />}
       </div>
+      {kind === 'settle' && (
+        <>
+          {/* Dato Seri herself (design 2026-12-11): she drops in, throws the card down, then seals the stamp. */}
+          <div className="jb-rays" aria-hidden="true" />
+          <div className={`jb-dato${reduce ? ' jb-dato-seal' : ''}`} aria-hidden="true">
+            <Sticker kind="dato" size={120} />
+          </div>
+        </>
+      )}
       <p className={`jb-stamp${kind === 'settle' ? ' jb-stamp-settle' : ''}`}>{word}</p>
     </div>
   )

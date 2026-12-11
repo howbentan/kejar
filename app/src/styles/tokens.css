@@ -1079,9 +1079,24 @@ html { -webkit-tap-highlight-color: transparent; }
 @keyframes jb-stamp { 0% { opacity: 0; transform: scale(2.8) rotate(-8deg); } 100% { opacity: 1; transform: none; } }
 .jb-pop ~ .rescue-big, .jb-pop ~ .rescue-line { animation: jb-line .5s ease-out 2.1s both; }
 @keyframes jb-line { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* Settle: Dato Seri's sticker drops in over the gate, throws the card down at 1.7 s, then seals the stamp's corner. */
+.jb-pop { position: relative; }
+.jb-dato { position: absolute; left: calc(50% - 60px); top: -96px; width: 120px; height: 120px; z-index: 3; animation: jb-dato 2.4s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes jb-dato { 0% { opacity: 0; transform: translateY(-150px) scale(.4) rotate(-20deg); } 10% { opacity: 1; transform: translateY(0) scale(1.12) rotate(6deg); } 13% { transform: scale(.86, 1.1) rotate(-4deg); } 19% { transform: scale(1) rotate(-3deg); } 40% { transform: translateY(-6px) rotate(3deg); } 60% { transform: translateY(0) rotate(-2deg); } 72% { transform: translate(0, -14px) scale(1.15) rotate(-10deg); } 80% { transform: var(--seal-from); } 84% { transform: var(--seal-bounce); } 100% { opacity: 1; transform: var(--seal); } }
+.jb-dato, .jb-dato-seal { --seal: translate(124px, 312px) scale(.6) rotate(14deg); --seal-from: translate(124px, 316px) scale(.56) rotate(16deg); --seal-bounce: translate(124px, 310px) scale(.62) rotate(13deg); }
+.jb-dato-seal { animation: none; transform: var(--seal); }
+.jb-rays { position: absolute; left: calc(50% - 90px); top: -126px; width: 180px; height: 180px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,214,10,.45), rgba(255,214,10,0) 62%), repeating-conic-gradient(rgba(255,214,10,.55) 0 6deg, transparent 6deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 0 40%, transparent 70%); mask: radial-gradient(circle, #000 0 40%, transparent 70%);
+  animation: jb-rays 2.4s linear both; }
+@keyframes jb-rays { 0% { opacity: 0; transform: rotate(0); } 12% { opacity: 1; } 60% { opacity: .8; } 72%, 100% { opacity: 0; transform: rotate(60deg); } }
+.jb-token-down > svg { animation-name: jb-twist-down; }
+@keyframes jb-twist-down { 0% { opacity: 0; transform: translateY(-242px) scale(.25) rotateY(0deg) rotate(24deg); } 10% { opacity: 1; } 72% { transform: translateY(0) scale(1) rotateY(900deg) rotate(-8deg); } 80% { transform: scale(.82, 1.12) rotateY(1000deg); } 90% { opacity: 1; transform: scale(2) rotateY(1060deg); } 100% { opacity: 0; transform: scale(3.2) rotateY(1080deg); } }
+.jb-still .jb-rays { display: none; }
 .jb-still .jb-token, .jb-still .jb-note, .jb-still .jb-flash, .jb-still .jb-bits { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .jb-token, .jb-note, .jb-flash, .jb-bits { display: none; }
+  .jb-token, .jb-note, .jb-flash, .jb-bits, .jb-rays { display: none; }
+  .jb-dato { animation: none; transform: var(--seal); }
   .jb-stamp, .jb-pop ~ .rescue-big, .jb-pop ~ .rescue-line { animation: none; }
 }
 .rescue-count { font: 800 64px var(--font); letter-spacing: -0.06em; color: var(--volt); line-height: 1; font-variant-numeric: tabular-nums; transition: color 0.2s; }

@@ -1,5 +1,8 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const reduce = vi.hoisted(() => ({ on: false }))
+vi.mock('motion/react', async (orig) => ({ ...(await orig<typeof import('motion/react')>()), useReducedMotion: () => reduce.on }))
 import { jailbreakText, type FeedItem } from '../../../shared/views.js'
 import type { View } from '../../../shared/views.js'
 import { testView } from '../../screens/testView'
@@ -7,6 +10,7 @@ import JailbreakPop, { POP_AT_MS } from './JailbreakPop'
 import SettlePop, { settleFreedFrom, useSettlePop } from './SettlePop'
 
 afterEach(() => {
+  reduce.on = false
   cleanup()
   vi.useRealTimers()
   sessionStorage.clear()
@@ -31,6 +35,23 @@ describe('JailbreakPop', () => {
     expect(container.querySelector('.jb-key')).toBeNull()
     expect(container.querySelector('.jb-note')).not.toBeNull()
     expect(screen.getByText('settled!')).toHaveClass('jb-stamp', 'jb-stamp-settle')
+  })
+
+  it('settle pop shows the Dato Seri sticker and its rays', () => {
+    const { container } = render(<JailbreakPop kind="settle" word="settled!" />)
+    expect(container.querySelector('.jb-dato svg')).not.toBeNull()
+    expect(container.querySelector('.jb-rays')).not.toBeNull()
+  })
+
+  it('rescue pop has no Dato Seri sticker', () => {
+    const { container } = render(<JailbreakPop kind="rescue" word="lepas!" />)
+    expect(container.querySelector('.jb-dato')).toBeNull()
+  })
+
+  it('reduced motion still shows the sticker, sat as the seal', () => {
+    reduce.on = true
+    const { container } = render(<JailbreakPop kind="settle" word="settled!" />)
+    expect(container.querySelector('.jb-dato')).toHaveClass('jb-dato-seal')
   })
 
   it('throws out bits at the pop', () => {
