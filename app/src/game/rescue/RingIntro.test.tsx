@@ -68,6 +68,21 @@ describe('RingIntro', () => {
     expect(early).toHaveBeenCalledTimes(1)
   })
 
+  it('lands on the float: centred on the house arrest ring on screen (design G4)', () => {
+    const box = document.createElement('div')
+    box.className = 'arrest-ringmap'
+    box.getBoundingClientRect = () => ({ left: 25, top: 300, width: 340, height: 260, right: 365, bottom: 560, x: 25, y: 300, toJSON: () => ({}) })
+    document.body.appendChild(box)
+    try {
+      const { container } = render(<RingIntro onDone={() => undefined} />)
+      const el = container.querySelector('.ring-intro') as HTMLElement
+      expect(el.style.getPropertyValue('--ri-x')).toBe('195px')
+      expect(el.style.getPropertyValue('--ri-y')).toBe('420px')
+    } finally {
+      box.remove()
+    }
+  })
+
   it('reduced motion skips it', () => {
     reduce.on = true
     const onDone = vi.fn()

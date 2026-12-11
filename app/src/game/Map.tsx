@@ -180,6 +180,9 @@ function stashFeatures(s: LatLng | null): FeatureCollection {
   return collection(s ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } }] : [])
 }
 
+/** Ground (lat/lng) to pixels in the map's box, as the camera stands now. */
+export type MapProjector = (p: LatLng) => { x: number; y: number }
+
 /** A circle on the map: Super Ring's house arrest. */
 function circleFeatures(z: MapCircle | null): FeatureCollection {
   return collection(z ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(circlePolygon(z, z.radiusM))] } }] : [])
@@ -244,6 +247,9 @@ export default function GameMap({
   stashSide = 'dikejar',
   tollGates = [],
   serverNow,
+  forceThreeD = false,
+  bare = false,
+  onCamera,
 }: {
   arena: Arena
   dots: MapDot[]
@@ -283,9 +289,18 @@ export default function GameMap({
   tollGates?: LatLng[]
   /** The view's `now` (server time), so station locks end on the server's clock, not a phone's that is off. */
   serverNow?: number
+  /** Open in 3D whatever the player last chose (house arrest, design G4). */
+  forceThreeD?: boolean
+  /** No compass and no 3D button (house arrest: nothing to fiddle with). */
+  bare?: boolean
+  /** Handed a ground-to-screen projector at load and on every camera move, for drawing over the map. */
+  onCamera?: (project: MapProjector) => void
 }) {
   const reduce = useReducedMotion()
-  const [threeD, toggleThreeD] = useMapView()
+  const [storedThreeD, toggleThreeD] = useMapView()
+  const threeD = forceThreeD || storedThreeD
+  const latestOnCamera = useRef(onCamera)
+  latestOnCamera.current = onCamera
   const latestThreeD = useRef(threeD)
   latestThreeD.current = threeD
   // The view last applied to the map: the load applies the stored one, a toggle after load eases to the new one.
@@ -857,6 +872,16 @@ export default function GameMap({
       fitTo(m, latestFit.current)
       ready.current = true
       setLoaded(true)
+      // Only once the map is set up (a half-loaded one stands nowhere useful). A new function each time, so whoever
+      // draws over the map redraws.
+      const camera = () =>
+        latestOnCamera.current?.((p) => {
+          const q = m.project([p.lng, p.lat])
+          return { x: q.x, y: q.y }
+        })
+      m.on('move', camera)
+      m.on('resize', camera)
+      camera()
     })
     return () => {
       window.clearTimeout(giveUp)
@@ -1132,8 +1157,8 @@ export default function GameMap({
     <div style={{ position: 'relative', height: typeof height === 'string' ? height : undefined }}>
       <div ref={el} style={{ height, borderRadius: 20, overflow: 'hidden', border: '1px solid var(--hair)' }} />
       <MapCredit tiles={tiles} />
-      <MapViewButton threeD={threeD} onToggle={toggleThreeD} />
-      <MapCompass map={map.current} ready={loaded} />
+      {!bare && <MapViewButton threeD={threeD} onToggle={toggleThreeD} />}
+      {!bare && <MapCompass map={map.current} ready={loaded} />}
       {/* Until the map's first load, a small j runs in the middle (loaders design). Taps go straight through. */}
       {!loaded && !gaveUp && (
         <div className="map-loading" data-testid="map-loading" aria-hidden="true">

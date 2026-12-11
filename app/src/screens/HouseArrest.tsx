@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import type { LocationTrouble } from '../game/useGameState'
 import { ARREST_MS, ARREST_RADIUS_M } from '../../shared/arrest.js'
 import { distanceM } from '../../shared/geo.js'
@@ -9,7 +10,8 @@ import { useWakeLock } from '../game/useWakeLock'
 import { Feed, useLocationPings } from './RunnerChase'
 import LocationOff from './LocationOff'
 import RingPop from '../game/rescue/RingPop'
-import BittenRing from '../game/BittenRing'
+import FloatRing, { ARREST_RING_PX, fallbackProjector, insideEdge } from '../game/FloatRing'
+import type { MapProjector } from '../game/Map'
 import DatoSlot from '../game/DatoSlot'
 
 /**
@@ -21,8 +23,8 @@ export const ARREST_PING_MS = 5_000
 
 /**
  * Super Ring's house arrest (new power-ups §6.2), in place of the chase screen while `view.arrest` is set: the time
- * left in a comic panel (held still while paused), the live map clipped to the 26 m circle inside a cheese ring that is
- * bitten away as time runs out (design 2026-12-11, G3), how far I am from the edge, and the one rule. While it waits for a
+ * left in a comic panel (held still while paused), the live map in 3D, clipped to the 26 m line, inside a Super Ring
+ * float that is bitten away as time runs out (design G4), how far I am from the edge, and the one rule. While it waits for a
  * fresh fix (after an auto-jail or Mak Kau Hijau) it asks them to open Kejar, with the seconds left. `released` is
  * the moment after it ends free: the Super Ring pop (bail revoked goes to the normal Penjara screen).
  */
@@ -33,6 +35,9 @@ export default function HouseArrest({ code, view, released = false, locationOff 
   // The server only moves on when an open phone polls, and the release check needs fresh fixes: keep the screen on.
   useWakeLock(!!arrest)
   useLocationPings(code, !!arrest && !view.paused, ARREST_PING_MS, true)
+  // The map hands over how it projects the ground, so the float sits on the 26 m line in 3D.
+  const [project, setProject] = useState<MapProjector | null>(null)
+  const onCamera = useCallback((p: MapProjector) => setProject(() => p), [])
 
   if (!arrest) {
     return (
@@ -67,16 +72,27 @@ export default function HouseArrest({ code, view, released = false, locationOff 
   const fromCentre = arrest.center && me ? distanceM(arrest.center, me) : null
   const toEdge = fromCentre === null ? null : Math.max(0, Math.round(ARREST_RADIUS_M - fromCentre))
   // The stretch of ring nearest them glows red once they're in the outer half of the circle.
+  const centre = arrest.center
+  const projector = centre ? (project ?? fallbackProjector(centre, RING_BOX.w, RING_BOX.h)) : null
   const nearAngle = arrest.center && me && toEdge !== null && toEdge <= ARREST_RADIUS_M / 2 ? bearing(arrest.center, me) : null
   return (
     <Screen eyebrow="HOUSE ARREST">
       <ArrestComic left={left} />
       <LocationOff off={locationOff} />
       <div className="arrest-ringmap">
-        <div className="arrest-map">
-          <GameMap arena={view.arena} dots={view.dots} height={300} circle={arrest.center ? { ...arrest.center, radiusM: ARREST_RADIUS_M } : null} circleRadiusPx={120} />
+        <div className="arrest-map" style={centre ? { clipPath: insideEdge(projector!, centre) } : undefined}>
+          <GameMap
+            arena={view.arena}
+            dots={view.dots}
+            height={RING_BOX.h}
+            circle={centre ? { ...centre, radiusM: ARREST_RADIUS_M } : null}
+            circleRadiusPx={ARREST_RING_PX}
+            forceThreeD
+            bare
+            onCamera={onCamera}
+          />
         </div>
-        <BittenRing eaten={1 - left / ARREST_MS} nearAngle={nearAngle} />
+        {centre && <FloatRing project={projector!} centre={centre} eaten={1 - left / ARREST_MS} nearBearing={nearAngle} />}
       </div>
       {toEdge !== null && <p className="arrest-edge-text">{`${toEdge} m to the edge`}</p>}
       <p className="arrest-rule">step out or lose gps = penjara</p>
@@ -85,6 +101,9 @@ export default function HouseArrest({ code, view, released = false, locationOff 
     </Screen>
   )
 }
+
+/** The house arrest map's box: wide enough for the float round the 26 m line. */
+const RING_BOX = { w: 340, h: 260 }
 
 /** Degrees clockwise from north, from `a` to `b` (flat-earth: fine inside a 26 m circle). */
 function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

@@ -1483,18 +1483,18 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .arrest-panel { position: relative; background: #F5A524; border: 4px solid #141414; box-shadow: 7px 8px 0 #000; padding: 22px 0 10px; overflow: hidden; text-align: center; }
 .arrest-deco { position: absolute; left: -4px; top: -4px; width: 266px; height: 140px; }
 .arrest-comic .arrest-count { position: relative; font: 400 58px/1.15 var(--font); letter-spacing: 0; color: #F5F5F3; -webkit-text-stroke: 4px #141414; paint-order: stroke fill; text-shadow: 5px 5px 0 #5B2EB8; font-variant-numeric: tabular-nums; }
-.arrest-ringmap { position: relative; align-self: center; width: 300px; height: 300px; flex-shrink: 0; margin: 22px 0 18px; }
-.arrest-map { position: absolute; inset: 0; clip-path: circle(120px at 50% 50%); }
-.arrest-map > * { width: 300px; }
-.bitten-ring { position: absolute; inset: 0; width: 300px; height: 300px; pointer-events: none; overflow: visible; }
-.bitten-band { animation: bitten-spin 30s linear infinite; transform-origin: 150px 150px; }
-@keyframes bitten-spin { to { rotate: 360deg; } }
-.bitten-near { animation: bitten-glow 1s ease-in-out infinite; }
-@keyframes bitten-glow { 50% { opacity: .45; } }
+.arrest-ringmap { position: relative; align-self: center; width: 340px; height: 260px; flex-shrink: 0; margin: 26px 0 30px; }
+/* The map is clipped to the inside of the float (the projected 26 m line), set inline from the map's camera. */
+.arrest-map { position: absolute; inset: 0; }
+.arrest-map > * { width: 340px; }
+/* House arrest in 3D (design G4): the Super Ring float, drawn over the map on its own projection. */
+.float-ring { position: absolute; inset: 0; width: 340px; height: 260px; pointer-events: none; overflow: visible; }
+.float-near { animation: float-glow 1s ease-in-out infinite; }
+@keyframes float-glow { 50% { opacity: .45; } }
 .bitten-crumb { animation: bitten-crumb 2s ease-in-out infinite; transform-box: fill-box; }
 @keyframes bitten-crumb { 50% { translate: 0 -3px; } }
 .arrest-edge-text { margin: 0; text-align: center; font: 400 26px var(--font); color: #FF6B6B; }
-@media (prefers-reduced-motion: reduce) { .bitten-band, .bitten-near, .bitten-crumb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .float-near, .bitten-crumb { animation: none; } }
 .arrest-rule { align-self: center; margin: 0; padding: 10px 18px; border-radius: 999px; border: 2px solid #E63946; color: #FF6B6B; font: 400 18px var(--font); text-align: center; }
 
 /* Mak Kau Hijau on a Dikejar (legendary redesign L): dark, the big sticker on a wobbling green splat that is the button. */
@@ -1558,15 +1558,18 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 
 /* Super Ring's release pop (legendary redesign J): the circle spins tight, the packet twists in, the circle breaks,
    the photo bursts out as a taped polaroid, bebas! stamps in Super Ring orange. Same clock as the jailbreak pop. */
-/* Super Ring's intro (design 2026-12-11, G3): the packet floats up, the view zooms into its big ring, the hole opens. */
+/* Super Ring's intro (design 2026-12-11, G3; G4): the packet floats up, the view zooms into its big ring, it tips back into the float. */
 .ring-intro { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); overflow: hidden; animation: ri-fade 2.5s linear both; }
 @keyframes ri-fade { 0% { background: rgba(0,0,0,0); } 10%, 72% { background: rgba(0,0,0,.6); opacity: 1; } 100% { background: rgba(0,0,0,.6); opacity: 0; } }
-.ri-pk { position: absolute; left: calc(50% - 100px); top: calc(50% - 100px); width: 200px; height: 200px; transform-origin: 126px 140px; animation: ri-pk 2.5s cubic-bezier(.5,0,.3,1) both; }
+.ri-pk { position: absolute; left: calc(var(--ri-x, 50%) - 100px); top: calc(var(--ri-y, 50%) - 100px); width: 200px; height: 200px; transform-origin: 126px 140px; animation: ri-pk 2.5s cubic-bezier(.5,0,.3,1) both; }
 @keyframes ri-pk { 0% { transform: translateY(60vh) rotate(-12deg); } 30% { transform: translateY(0) rotate(4deg); } 38% { transform: translateY(-10px) rotate(-3deg); } 46% { transform: translateY(0) rotate(0); } 72% { transform: translate(-26px, -40px) scale(5.5); opacity: 1; } 80%, 100% { transform: translate(-26px, -40px) scale(5.5); opacity: 0; } }
-.ri-hole { position: absolute; left: calc(50% - 150px); top: calc(50% - 150px); width: 300px; height: 300px; opacity: 0; animation: ri-hole 2.5s cubic-bezier(.3,1.4,.5,1) both; }
+.ri-hole { position: absolute; left: calc(var(--ri-x, 50%) - 150px); top: calc(var(--ri-y, 50%) - 150px); width: 300px; height: 300px; opacity: 0; transform-origin: 150px 150px; animation: ri-hole 2.5s cubic-bezier(.3,1.25,.5,1) both; }
 .ri-hole circle { animation: ri-hole-grow 2.5s cubic-bezier(.3,1.4,.5,1) both; }
-@keyframes ri-hole { 0%, 70% { opacity: 0; } 76%, 90% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes ri-hole-grow { 0%, 74% { r: 115.5px; stroke-width: 99px; } 92%, 100% { r: 142.5px; stroke-width: 45px; } }
+.ri-hole circle.ri-ink { animation-name: ri-hole-ink; }
+/* The ring tips back to the map's 3D tilt (cos 58° ≈ .53) as its hole opens to the float's size (design G4). */
+@keyframes ri-hole { 0%, 70% { opacity: 0; transform: none; } 76% { opacity: 1; transform: none; } 90% { opacity: 1; transform: scaleY(.53); } 100% { opacity: 0; transform: scaleY(.53); } }
+@keyframes ri-hole-grow { 0%, 74% { r: 115.5px; stroke-width: 99px; } 92%, 100% { r: 119px; stroke-width: 38px; } }
+@keyframes ri-hole-ink { 0%, 74% { r: 115.5px; stroke-width: 106px; } 92%, 100% { r: 119px; stroke-width: 45px; } }
 @media (prefers-reduced-motion: reduce) { .ring-intro { display: none; } }
 .rp-pop { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .rp-stage { position: relative; width: 240px; height: 260px; }

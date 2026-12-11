@@ -136,6 +136,33 @@ describe('GameMap', () => {
     }
   })
 
+  it('forceThreeD opens in 3D whatever the stored view is (house arrest, design G4)', () => {
+    created.eases = []
+    localStorage.setItem('kejar.map3d', '0')
+    try {
+      render(<GameMap arena={arena} dots={[]} forceThreeD />)
+      act(() => created.load!())
+      expect(created.eases).toEqual([{ pitch: 58, duration: 0 }])
+    } finally {
+      localStorage.clear()
+    }
+  })
+
+  it('bare hides the compass and the 3D button', () => {
+    render(<GameMap arena={arena} dots={[]} bare />)
+    expect(screen.queryByRole('button', { name: /buildings/ })).toBeNull()
+    expect(document.querySelector('.map-compass')).toBeNull()
+  })
+
+  it('onCamera gets a projector once the map loads', () => {
+    const onCamera = vi.fn()
+    render(<GameMap arena={arena} dots={[]} onCamera={onCamera} />)
+    expect(onCamera).not.toHaveBeenCalled()
+    act(() => created.load!())
+    const project = onCamera.mock.calls.at(-1)![0] as (p: { lat: number; lng: number }) => { x: number; y: number }
+    expect(project({ lat: 3, lng: 101 })).toEqual({ x: 180, y: 240 })
+  })
+
   it('runs a small j over the map until its first load, then takes it away', () => {
     render(<GameMap arena={arena} dots={[]} />)
     const loading = screen.getByTestId('map-loading')
