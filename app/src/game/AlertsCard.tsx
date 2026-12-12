@@ -10,6 +10,8 @@ import { ErrorText } from './ui'
 
 /** This phone has seen the alerts guide once (it opens by itself only the first time). */
 const GUIDE_SEEN = 'kejar.alertsGuideSeen'
+/** This phone has seen the full card once: after that it shrinks to a "turn on alerts" chip (comic kit, 2026-12-12). */
+const CARD_SEEN = 'kejar.alertsCardSeen'
 
 /**
  * The "Turn on check-in alerts" prompt. Shown in the lobby, and in the game for a runner whose subscription is gone
@@ -19,6 +21,8 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
   const [message, setMessage] = useState('')
   const [done, setDone] = useState(false)
   const [guide, setGuide] = useState(false)
+  // Read once on mount: the card stays full for the visit that first shows it.
+  const [chip, setChip] = useState(() => !!localStorage.getItem(CARD_SEEN))
   // Runners need alerts for push check-ins; marshals need them for SOS and reports in any mode.
   const hidden = done || (view.settings.checkinMode !== 'push' && view.me.role !== 'marshal') || !!view.me.push
   const support = pushSupport(currentPushEnv())
@@ -30,6 +34,9 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
     localStorage.setItem(GUIDE_SEEN, '1')
     setGuide(true)
   }, [showSteps])
+  useEffect(() => {
+    if (!hidden) localStorage.setItem(CARD_SEEN, '1')
+  }, [hidden])
   if (hidden) return null
   async function turnOn() {
     try {
@@ -44,6 +51,19 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
           : `Couldn't turn on alerts: ${e instanceof Error ? e.message : String(e)}`,
       )
     }
+  }
+  if (chip) {
+    // The chip does what the card's button would: ask straight away, open the guide, or show the short note.
+    const tap = () => (support === 'ok' ? turnOn() : steps ? setGuide(true) : setChip(false))
+    return (
+      <div className="alerts-chip-row">
+        <button type="button" className="alerts-chip" onClick={tap}>
+          Turn on alerts
+        </button>
+        <ErrorText>{message}</ErrorText>
+        {guide && steps && <AlertsGuide steps={steps} onClose={() => setGuide(false)} />}
+      </div>
+    )
   }
   return (
     <div className={onClose ? 'card closable' : 'card'}>

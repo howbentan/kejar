@@ -1707,3 +1707,77 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 @keyframes cs-top { 0% { transform: translateY(-70px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes cs-dock { 0% { transform: translateY(130%); } 100% { transform: none; } }
 @keyframes cs-scan { 0%, 100% { transform: none; } 50% { transform: scale(1.2) rotate(-4deg); } }
+
+/* Comic kit (owner, 2026-12-12): everything around the comic buttons gets the same panel look. */
+/* 1. Cards: squarer, a black outline with a thin grey line, a hard shadow, faint dots. */
+.card {
+  border: 3px solid var(--black); outline: 2px solid #3A3A3E; border-radius: 6px; padding: 16px 16px 18px;
+  background: #141416 radial-gradient(rgba(255, 255, 255, 0.05) 1.1px, transparent 1.3px) 0 0 / 7px 7px; box-shadow: 6px 7px 0 #000;
+}
+/* 2. A label inside a card, and the marshal's section labels: a small black caption tab in lime handwriting. */
+html body .card .eyebrow, html body .eyebrow.cap {
+  display: inline-block; justify-self: start; align-self: flex-start; width: auto; margin: 0 0 8px; padding: 1px 10px 3px;
+  background: var(--black); color: var(--volt); border: 2.5px solid var(--volt); rotate: -2deg;
+  font: 400 16px/1.1 var(--font) !important; font-family: 'Kejar Hand', var(--font) !important;
+  text-transform: lowercase !important; letter-spacing: normal !important; opacity: 1;
+}
+html body .eyebrow.cap-red { color: var(--danger); border-color: var(--danger); }
+html body .eyebrow.cap-white { color: var(--white); border-color: var(--white); }
+/* 3. Text boxes: a panel with a shadow; lime outline while typing. */
+.input {
+  border: 3px solid var(--black); outline: 2px solid #5A5A5E; border-radius: 6px; background: #0F0F11; box-shadow: 4px 5px 0 #000;
+}
+.input:focus, .input:focus-visible { outline: 2px solid var(--volt); }
+/* 4. Ticks: a hand-drawn box, a doodled lime tick when on. */
+input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0; cursor: pointer;
+  background: #0F0F11 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M4 5 Q15 3 26 5 Q28 15 26 26 Q15 28 4 26 Q2 15 4 5 Z' fill='none' stroke='%23F5F5F3' stroke-width='2.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+input[type='checkbox']:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M4 5 Q15 3 26 5 Q28 15 26 26 Q15 28 4 26 Q2 15 4 5 Z' fill='none' stroke='%23F5F5F3' stroke-width='2.6'/%3E%3Cpath d='M7 17 L13 23 L26 6' stroke='%23C6FF3D' stroke-width='4.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible { outline: 3px solid var(--volt); outline-offset: 2px; }
+/* 5. Links: a hand-drawn lime underline. */
+.doodle-link {
+  appearance: none; border: 0; background: none; cursor: pointer; padding: 4px 2px 8px; min-height: 32px; color: var(--white);
+  font: 400 18px var(--font);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6 Q30 2 55 6 T98 4' stroke='%23C6FF3D' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 9px no-repeat;
+}
+/* 6. The alerts chip, once the full card has been seen. */
+.alerts-chip-row { display: grid; justify-items: center; gap: 6px; }
+.alerts-chip {
+  appearance: none; cursor: pointer; padding: 6px 14px 7px; border: 2.5px solid var(--black); outline: 2px solid var(--volt); border-radius: 5px;
+  background: var(--volt); color: var(--black); font: 400 18px var(--font); box-shadow: 3px 4px 0 #000; rotate: -2deg;
+}
+.alerts-chip:active { translate: 3px 4px; box-shadow: none; }
+/* 8. Pills and badges: small tilted stickers. */
+.mode-badge {
+  display: inline-block; padding: 2px 10px 4px; border: 2.5px solid var(--black); outline: 2px solid var(--volt); border-radius: 4px;
+  background: var(--black); color: var(--volt); font: 400 15px var(--font); box-shadow: 3px 3px 0 #000; rotate: 3deg;
+}
+.pill {
+  border: 2.5px solid var(--black); outline: 2px solid #5A5A5E; border-radius: 5px; padding: 4px 11px 5px; background: #141416;
+  color: var(--white); font: 400 15px var(--font); box-shadow: 3px 3px 0 #000;
+}
+.pill-on { background: var(--volt); color: var(--black); outline-color: var(--white); }
+.pill.pill-danger { background: var(--danger); color: var(--white); outline-color: var(--white); }
+.pill:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
+.status-pill { border-radius: 3px; border: 2px solid var(--black); padding: 1px 8px 3px; font: 400 13px var(--font); rotate: -2deg; }
+.status-pill.jailed { background: var(--danger); color: var(--white); }
+.status-pill.luar, .status-pill.auto { background: var(--black); color: var(--volt); border: 2px solid var(--volt); }
+/* 7. The marshal's players: one panel per player, a coloured side tag, their own buttons. */
+.roster, .roster tbody { display: block; }
+.roster tr {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; padding: 9px 10px;
+  border: 2.5px solid var(--black); outline: 2px solid #2E2E32; border-radius: 5px; background: #141416; box-shadow: 3px 4px 0 #000;
+}
+.roster td { border: 0; padding: 0; }
+.roster .r-name { flex: 1 1 auto; font: 400 19px var(--font); }
+.roster .r-tag { color: var(--dim); font: 14px var(--mono); }
+.roster .r-acts { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.side-tag { display: inline-block; padding: 1px 8px 3px; border: 2px solid var(--black); border-radius: 3px; font: 400 14px var(--font); }
+.side-tag.runner { background: var(--volt); color: var(--black); }
+.side-tag.chaser { background: var(--white); color: var(--black); }
+.side-tag.marshal, .side-tag.none { background: #2A2A2E; color: var(--white); }
+.join-panel { display: grid; gap: 14px; }
+.join-tick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }

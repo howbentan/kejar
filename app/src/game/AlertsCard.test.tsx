@@ -82,3 +82,46 @@ describe('AlertsCard guide', () => {
     expect(screen.queryByRole('button', { name: 'Show me how' })).toBeNull()
   })
 })
+
+// Comic kit (owner, 2026-12-12): the full card once, then a small "turn on alerts" chip everywhere after.
+describe('AlertsCard chip', () => {
+  const pushView = () => {
+    const view = testView()
+    return { ...view, settings: { ...view.settings, checkinMode: 'push' as const }, me: { ...view.me, push: null } }
+  }
+
+  it('shows the full card the first time, then only the chip', () => {
+    render(<AlertsCard code="ABC234" view={pushView()} />)
+    expect(screen.getByText('Turn on check-in alerts')).toBeInTheDocument()
+    cleanup()
+    render(<AlertsCard code="ABC234" view={pushView()} />)
+    expect(screen.queryByText('Turn on check-in alerts')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Turn on alerts' })).toBeInTheDocument()
+  })
+
+  it('the chip opens the doodled guide when alerts need setting up', () => {
+    localStorage.setItem('kejar.alertsCardSeen', '1')
+    env.support = 'denied'
+    device.platform = 'android'
+    render(<AlertsCard code="ABC234" view={pushView()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    expect(screen.getByRole('dialog', { name: 'How to turn on alerts' })).toBeInTheDocument()
+  })
+
+  it('the chip asks the phone straight away when it can', async () => {
+    localStorage.setItem('kejar.alertsCardSeen', '1')
+    env.support = 'ok'
+    const onDone = vi.fn()
+    render(<AlertsCard code="ABC234" view={pushView()} onDone={onDone} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalled())
+  })
+
+  it('on a browser with no alerts, the chip opens the short note', () => {
+    localStorage.setItem('kejar.alertsCardSeen', '1')
+    env.support = 'unsupported'
+    render(<AlertsCard code="ABC234" view={pushView()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on alerts' }))
+    expect(screen.getByText('No alerts on this browser. Keep the page open.')).toBeInTheDocument()
+  })
+})

@@ -256,7 +256,7 @@ export default function MarshalTools({
       </button>
       <ErrorText>{error}</ErrorText>
 
-      <p className="eyebrow">Alerts</p>
+      <p className="eyebrow cap cap-red">Alerts</p>
       <div className="pills" role="tablist" aria-label="Alerts">
         <button
           type="button"
@@ -351,7 +351,7 @@ export default function MarshalTools({
         </div>
       )}
 
-      <p className="eyebrow">Players</p>
+      <p className="eyebrow cap cap-white">Players</p>
       <p className="muted" style={{ fontSize: 13 }}>Lost their tab? Send them a rejoin link.</p>
       {removing && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -375,15 +375,18 @@ export default function MarshalTools({
           </div>
         </div>
       )}
-      <table>
+      <table className="roster">
         <tbody>
           {players.map((p) => (
             <tr key={p.id}>
-              <td>{p.name}</td>
-              <td>{p.role === 'runner' ? 'Dikejar' : p.role === 'chaser' ? 'Kejar' : p.role === 'marshal' ? 'Marshal' : 'No side yet'}</td>
-              <td className="mono">{p.role === 'runner' ? tagText(p.tag_id) : ''}</td>
+              <td className="r-name">
+                {p.name} {p.role === 'runner' && <span className="r-tag">{tagText(p.tag_id)}</span>}
+              </td>
+              <td>
+                <span className={`side-tag ${p.role ?? 'none'}`}>{p.role === 'runner' ? 'Dikejar' : p.role === 'chaser' ? 'Kejar' : p.role === 'marshal' ? 'Marshal' : 'No side yet'}</span>
+              </td>
               <td>{p.disqualified_at ? <LuarGarisanStatus /> : p.jailed && <JailStatus p={p} now={view.now} />}</td>
-              <td style={{ textAlign: 'right' }}>
+              <td className="r-acts">
                 {p.undoKejarId && (
                   <button type="button" className="pill" disabled={busy} onClick={() => act('undoKejar', { eventId: p.undoKejarId })}>
                     Undo kejar
@@ -404,7 +407,7 @@ export default function MarshalTools({
                   ))}
                 <button
                   type="button"
-                  className="pill"
+                  className="pill pill-danger"
                   aria-label={`Remove ${p.name}`}
                   onClick={() => setRemoving({ id: p.id, name: p.name })}
                 >
@@ -417,7 +420,7 @@ export default function MarshalTools({
       </table>
       {(view.removed?.length ?? 0) > 0 && (
         <>
-          <p className="eyebrow">Removed</p>
+          <p className="eyebrow cap cap-white">Removed</p>
           {view.removed!.map((p) =>
             phoneLinks[p.id] ? (
               <p key={p.id}>

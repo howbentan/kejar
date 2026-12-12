@@ -79,6 +79,7 @@ export default function Join({ code }: { code: string }) {
           </p>
         </div>
       )}
+      <div className="card join-panel">
       <label className="eyebrow" htmlFor="name">
         Your name
       </label>
@@ -99,14 +100,15 @@ export default function Join({ code }: { code: string }) {
         )}
       </div>
       {remembered && name === remembered && <p className="name-remembered">✓ remembered from your last game</p>}
-      <label className="card" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+      <label className="join-tick">
         <input type="checkbox" checked={conduct} onChange={(e) => setConduct(e.target.checked)} />
         <span>No grabbing, no tackling. One hand, arm only. “Stop” means stop.</span>
       </label>
-      <label className="card" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+      <label className="join-tick">
         <input type="checkbox" checked={waiver} onChange={(e) => setWaiver(e.target.checked)} />
         <span>I accept the waiver and share my location during this game only.</span>
       </label>
+      </div>
       <ErrorText>{error}</ErrorText>
       <button className="btn" disabled={!name.trim() || !conduct || !waiver || busy} aria-busy={busy || undefined} onClick={join}>
         <Busy busy={busy} label="Joining">Join</Busy>

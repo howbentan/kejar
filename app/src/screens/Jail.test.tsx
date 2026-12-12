@@ -260,7 +260,7 @@ describe('Jail', () => {
 describe('Jail: alerts after New phone', () => {
   it('a jailed runner in push mode with no subscription can turn alerts back on', () => {
     render(<Jail code="ABC234" view={caught(60_000)} />)
-    expect(screen.getByRole('button', { name: 'Turn on' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Turn on( alerts)?$/ })).toBeInTheDocument()
   })
 })
 
