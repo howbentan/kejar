@@ -17,6 +17,7 @@ import { POWER_NAME } from './powerNames.js'
 import { wokiEligible, wokiEndsAt } from './woki.js'
 import { activeShield, comboReady, decoySpot, flareBlocked, frozenForMs, runningEffects, SHIELD_MS, shieldArmedAt, slotBusy, stationLockedUntil, TOLL_RADIUS_M } from './powerups.js'
 import { placedStash, type Arena, type Game, type GameEvent, type LatLng, type LegendaryKind, type EndgameKind, type Phase, type PlacedStash, type Ping, type Player, type Position, type PowerUp, type PowerUpKind, type Results, type Role, type Settings, type TupperSide } from './types.js'
+import { MAMAK_WINDOW_MS, type MamakOption, type MamakPlace } from './mamak.js'
 
 /** Spec §4.5–4.6 constants. */
 export const FUZZ_RADIUS_M = 15
@@ -211,6 +212,8 @@ export interface View {
   reports: PostGameReport[]
   /** "How fun was it?" ratings; marshals and the organiser only, for the After game tab. */
   ratings: PostGameRating[]
+  /** Jom mamak (design 2026-12-12): open for an hour after the end, else null. */
+  mamak: MamakState | null
   /** Power-up stations, numbered from 1; `lockedUntil` is the ISO time a claim's lock ends, or null when free. */
   stations: { n: number; lat: number; lng: number; lockedUntil: string | null }[]
   /** My unused power-ups. */
@@ -437,6 +440,55 @@ function postGameReportsFor(i: ViewInput): PostGameReport[] {
       reason: (e.data.reason as ReportReason) ?? 'other',
       note: String(e.data.note ?? ''),
     }))
+}
+
+/** Jom mamak, as one phone sees it. Nobody is told who voted for what; only the organiser gets per-option counts. */
+export interface MamakState {
+  closesAt: number
+  /** null while the search hasn't stored anything yet. */
+  options: MamakOption[] | null
+  myVote: number | null
+  voted: number
+  voters: number
+  /** Per-option counts, organiser only; null for everyone else. */
+  counts: number[] | null
+  locked: MamakPlace | null
+  coming: number
+  declined: number
+  iDeclined: boolean
+}
+
+/** Voters are runners, chasers and marshals still in the game; the organiser's say is the lock. */
+function mamakFor(i: ViewInput, phase: Phase, endsAt: number | null): MamakState | null {
+  if (phase !== 'ended' || endsAt === null) return null
+  const closesAt = endsAt + MAMAK_WINDOW_MS
+  if (i.now > closesAt) return null
+  const voters = new Set(i.players.filter((p) => !p.removed_at && (p.role === 'runner' || p.role === 'chaser' || p.role === 'marshal')).map((p) => p.id))
+  const byTime = [...i.events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  const optionsEvent = byTime.find((e) => e.type === 'mamak-options')
+  const options = optionsEvent ? (optionsEvent.data.options as MamakOption[]) : null
+  const votes = new Map<string, number>()
+  const declined = new Set<string>()
+  let locked: MamakPlace | null = null
+  for (const e of byTime) {
+    if (e.type === 'mamak-vote' && e.actor_id && voters.has(e.actor_id)) votes.set(e.actor_id, Number(e.data.option))
+    else if (e.type === 'mamak-declined' && e.actor_id && voters.has(e.actor_id)) declined.add(e.actor_id)
+    else if (e.type === 'mamak-locked') locked = e.data.place as MamakPlace
+  }
+  const organiser = i.me.id === 'host'
+  const counts = organiser && options ? options.map((_, k) => [...votes.values()].filter((v) => v === k).length) : null
+  return {
+    closesAt,
+    options,
+    myVote: votes.get(i.me.id) ?? null,
+    voted: votes.size,
+    voters: voters.size,
+    counts,
+    locked,
+    coming: voters.size - declined.size,
+    declined: declined.size,
+    iDeclined: declined.has(i.me.id),
+  }
 }
 
 /** Every "how fun was it?" rating; only ever submitted post-game, so no time filter needed. */
@@ -1128,7 +1180,7 @@ export function viewFor(i: ViewInput): View {
   // anything either, and no results.
   const cancelled = !!i.game.cancelled_at
   if (i.me.removed_at || cancelled) {
-    return { ...v, ...(cancelled ? { cancelled: true as const, results: null } : {}), dots: [], feed: [], alerts: [], sosPositions: {}, roster: [], reportable: [], stations: [], hand: [], deal: null, chaserNearby: false, pingShowedMe: false, pingByPontianak: false, sideQuest: false, caughtBy: null, jailReason: null, arrest: null, endgame: null, hijau: null, penjaraLockedUntil: null, activeEndsAt: null, flareReadyAt: null, jailCheckins: null, checkin: null, chaserSnapshot: null, snapshotted: false, deckLeft: null, activePowerUp: null, activePowerUps: [], settle: null, rescue: null, reel: null, freezeTargets: null, frozenUntil: null, comboReady: false, tollGates: [], datoStash: undefined, bomohStash: undefined, ringStash: undefined, hijauStash: undefined, kit: undefined, briefing: null, reports: [], ratings: [] }
+    return { ...v, ...(cancelled ? { cancelled: true as const, results: null } : {}), dots: [], feed: [], alerts: [], sosPositions: {}, roster: [], reportable: [], stations: [], hand: [], deal: null, chaserNearby: false, pingShowedMe: false, pingByPontianak: false, sideQuest: false, caughtBy: null, jailReason: null, arrest: null, endgame: null, hijau: null, penjaraLockedUntil: null, activeEndsAt: null, flareReadyAt: null, jailCheckins: null, checkin: null, chaserSnapshot: null, snapshotted: false, deckLeft: null, activePowerUp: null, activePowerUps: [], settle: null, rescue: null, reel: null, freezeTargets: null, frozenUntil: null, comboReady: false, tollGates: [], datoStash: undefined, bomohStash: undefined, ringStash: undefined, hijauStash: undefined, kit: undefined, briefing: null, reports: [], ratings: [], mamak: null }
   }
   return v
 }
@@ -1330,6 +1382,7 @@ function fullView(input: ViewInput): View {
       : [],
     reports: postGameReportsFor(i),
     ratings: ratingsFor(i),
+    mamak: mamakFor(i, phase, endsAt),
     stations: (i.game.arena.stations ?? []).map((s, k) => {
       const until = stationLockedUntil(i.powerUps, k + 1, i.now)
       return { n: k + 1, lat: s.lat, lng: s.lng, lockedUntil: until === null ? null : new Date(until).toISOString() }

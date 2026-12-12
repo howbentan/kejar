@@ -1671,3 +1671,52 @@ describe('Woki Toki in the feed', () => {
   })
 })
 
+
+describe('mamak', () => {
+  const END = T0 + 30 * MIN
+  const ended = game({ ended_at: iso(END) })
+  const opts = [0, 1, 2].map((k) => ({ id: `node/${k}`, name: `Mamak ${k}`, at: { lat: 3, lng: 101 }, distM: 100, walkMin: 2, driveMin: 1, allDay: false }))
+  const aina = player('aina', 'runner')
+  const ben = player('ben', 'chaser')
+  const siti = player('siti', 'marshal')
+  const gone = player('gone', 'runner', { removed_at: iso(T0 + MIN) })
+  const host = player('host', null)
+  const players = [aina, ben, siti, gone]
+  const vote = (who: string, option: number, at: number) => event('mamak-vote', at, { id: `v-${who}-${at}`, actor_id: who, data: { option } })
+  const mk = (me: Player, events: GameEvent[], now = END + MIN, g: Game = ended) =>
+    viewFor({ game: g, me, players, positions: {}, pings: [], events, now, results: null, powerUps: [] }).mamak
+
+  it('is null before the end and after the 60-minute window', () => {
+    expect(mk(aina, [], T0 + 10 * MIN, game())).toBeNull()
+    expect(mk(aina, [], END + 61 * MIN)).toBeNull()
+    expect(mk(aina, [])).toMatchObject({ options: null, closesAt: END + 60 * MIN })
+  })
+
+  it('the earliest mamak-options event wins', () => {
+    const first = event('mamak-options', END + 1000, { data: { options: opts } })
+    const later = event('mamak-options', END + 2000, { data: { options: opts.slice(0, 1) } })
+    expect(mk(aina, [later, first])!.options).toHaveLength(3)
+  })
+
+  it('a player sees their own vote, voted and voters, and no counts', () => {
+    const events = [event('mamak-options', END, { data: { options: opts } }), vote('aina', 1, END + 1000), vote('ben', 0, END + 2000)]
+    expect(mk(aina, events)).toMatchObject({ myVote: 1, voted: 2, voters: 3, counts: null })
+  })
+
+  it('the organiser sees counts, and only each voter latest vote counts', () => {
+    const events = [event('mamak-options', END, { data: { options: opts } }), vote('aina', 1, END + 1000), vote('aina', 2, END + 3000), vote('ben', 2, END + 2000), vote('siti', 0, END + 2500)]
+    expect(mk(host, events)).toMatchObject({ myVote: null, voted: 3, voters: 3, counts: [1, 0, 2] })
+  })
+
+  it('coming is voters minus declined, and iDeclined is set for a player who declined', () => {
+    const events = [event('mamak-declined', END + 1000, { actor_id: 'ben' })]
+    expect(mk(ben, events)).toMatchObject({ coming: 2, declined: 1, iDeclined: true })
+    expect(mk(aina, events)).toMatchObject({ iDeclined: false })
+  })
+
+  it('the latest mamak-locked wins', () => {
+    const place = (name: string) => ({ name, at: { lat: 3, lng: 101 }, distM: 100, allDay: false })
+    const events = [event('mamak-locked', END + 1000, { data: { place: place('A') } }), event('mamak-locked', END + 2000, { data: { place: place('B') } })]
+    expect(mk(aina, events)!.locked!.name).toBe('B')
+  })
+})

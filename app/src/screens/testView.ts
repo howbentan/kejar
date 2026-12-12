@@ -59,6 +59,7 @@ export function testView(over: Partial<View> = {}): View {
     roster: [],
     reports: [],
     ratings: [],
+    mamak: null,
     stations: [],
     hand: [],
     deal: null,
