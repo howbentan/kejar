@@ -52,7 +52,7 @@ The idea was first raised on 2026-12-01 as "Mamak mana?" and parked in the share
 ## Approaches considered
 
 1. **The server finds the mamaks and runs the vote (picked).** At game end the server asks Overpass once for mamaks near
-   the park, keeps the top 3 with the game, and votes, the lock and "I'm coming" are game events. Everyone sees the
+   the park, keeps the top 3 with the game, and votes, the lock and declines are game events. Everyone sees the
    same three options, the vote survives reloads, and it fits how the game already works. Costs a few new actions.
 2. **The organiser's phone finds the mamaks** and sends the 3 to the server. Slightly less server code, but it depends
    on the organiser's signal at the end, and nothing is ready until they open it.
@@ -101,7 +101,8 @@ The owner picked 1.
   pin, a **kunci!** stamp, the mamak's name, distance and hours, and doodle heads with "N datang".
 - The doodled location button **bawa aku ke sana**, in Waze blue with a red pin, opens
   `https://waze.com/ul?ll=<lat>,<lng>&navigate=yes`. On a phone with Waze that opens the app; otherwise Waze on the web.
-- **i'm coming** adds your head to "N datang"; tapping again takes it off.
+- **i'm good** declines: it records that you're not coming and takes you back to the home screen. The heads line reads
+  "N datang · M tak": everyone still in the game counts as coming unless they tapped i'm good.
 
 ### Finding the mamaks (server)
 
@@ -135,16 +136,16 @@ The owner picked 1.
   "none found" isn't searched again for that game.
 - **Where the state lives.** All of it is events: `mamak-options` (the 3 options with name, lat/lng, hours, walk and
   drive minutes), `mamak-vote` (one per person; the latest replaces earlier ones, like `rated`), `mamak-locked`
-  (latest wins) and `mamak-coming` (on or off, latest per person wins). No migration.
+  (latest wins) and `mamak-declined` (one per person: they tapped i'm good). No migration.
 - **What each phone is sent.** Everyone gets the options, their own vote, how many have voted and out of how many,
-  the lock, and the "coming" heads. Only the organiser gets the per-option counts. Nobody is told who voted for what.
+  the lock, and how many are coming and how many declined. Only the organiser gets the per-option counts. Nobody is told who voted for what.
 - **The 1-hour window** runs from the game's end time (the clock's end, not when a request noticed it). After it, the
-  server refuses votes, locks and "coming", and the button is hidden.
+  server refuses votes, locks and declines, and the button is hidden.
 - **The organiser** is the game's organiser, the same person who sees Play again today. Marshals and players vote.
   "Out of how many" counts players and marshals still in the game; removed players don't count and can't vote.
 - **Drop a pin** reuses the existing park map, and the pin must be within 5 km of the park centre. A dropped pin shows
   its name and distance, but no hours.
-- **Changing the lock** keeps the "coming" heads: people said they're coming along, wherever the group goes.
+- **Changing the lock** keeps the declines: someone who said i'm good stays out.
 - **The share card first.** Game over becomes one scrolling page: the card on top, today's results below, with the
   jom mamak button and share bar fixed at the bottom. ✕ scrolls down to the results. Until the card has drawn (or if
   it fails), the page shows today's results with the jom mamak button, so game over never waits on the card.
