@@ -1402,7 +1402,7 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 @media (prefers-reduced-motion: reduce) { .home-pow span { animation: none; } }
 
 /* The game-start pop (owner, 2026-12-02): a burst per side that flies up into the hide countdown, which then lands. */
-.gs { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 10, 11, 0.7); animation: gs-shade 2.6s ease-in both; }
+.gs { position: fixed; inset: 0; z-index: 59; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 10, 11, 0.7); animation: gs-shade 2.6s ease-in both; }
 .gs-pop { cursor: pointer; animation: mo-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, gs-fly 0.45s cubic-bezier(0.6, 0, 0.8, 0.4) calc(var(--ms, 2600ms) - 450ms) both; }
 .gs-mula { font: 20px/1 var(--font); background: var(--black); color: var(--white); padding: 4px 10px 3px; rotate: 4deg; margin-bottom: 6px; animation: gs-stamp 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) 0.35s both; }
 .gs-art { width: 96px; margin-bottom: 2px; overflow: visible; }
@@ -1672,7 +1672,8 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 /* Chase start v2 (2026-12-12): the hide panel's last 3 seconds, then the burst opens straight onto the chase screen. */
 .gs-final { display: inline-block; min-width: 1.6ch; text-align: center; animation: gs-slam 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
 @keyframes gs-slam { 0% { transform: scale(2.4) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(-4deg); opacity: 1; } }
-.cs { position: fixed; inset: 0; z-index: 70; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
+/* Under the SOS button (60): SOS stays one tap away during the start pops. */
+.cs { position: fixed; inset: 0; z-index: 59; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
 .cs-hole { position: absolute; left: 50%; top: 46%; width: 0; height: 0; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 0 220vmax var(--black); }
 .cs-dot .cs-hole { animation: cs-dot 0.55s cubic-bezier(0.5, 0, 0.3, 1) 1.3s forwards, cs-gone 0.01s linear 1.9s forwards; }
 .cs-eye .cs-hole { animation: cs-eye 0.6s cubic-bezier(0.5, 0, 0.3, 1) 1.25s forwards, cs-gone 0.01s linear 1.9s forwards; }
