@@ -1872,3 +1872,7 @@ html body .feed-list p { font-size: 16px; line-height: 1.2; }
 .mamak-heads svg { margin-left: -6px; }
 .mamak-heads svg:first-child { margin-left: 0; }
 .mamak-heads span { margin-left: 8px; font: 17px 'Kejar Hand', cursive; color: #F5F5F3; }
+.pin-picker { position: fixed; inset: 0; z-index: 58; background: #0A0A0B; }
+.pin-picker-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); pointer-events: none; }
+.pin-picker-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px calc(env(safe-area-inset-bottom) + 18px); background: linear-gradient(transparent, #0A0A0B 40%); display: grid; gap: 12px; }
+.mamak-jom:disabled { opacity: .45; }

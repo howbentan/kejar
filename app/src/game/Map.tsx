@@ -250,6 +250,7 @@ export default function GameMap({
   forceThreeD = false,
   bare = false,
   onCamera,
+  onCentre,
 }: {
   arena: Arena
   dots: MapDot[]
@@ -295,12 +296,16 @@ export default function GameMap({
   bare?: boolean
   /** Handed a ground-to-screen projector at load and on every camera move, for drawing over the map. */
   onCamera?: (project: MapProjector) => void
+  /** The map's centre, on load and after every move: a picker draws its pin over the middle (jom mamak). */
+  onCentre?: (c: LatLng) => void
 }) {
   const reduce = useReducedMotion()
   const [storedThreeD, toggleThreeD] = useMapView()
   const threeD = forceThreeD || storedThreeD
   const latestOnCamera = useRef(onCamera)
   latestOnCamera.current = onCamera
+  const latestOnCentre = useRef(onCentre)
+  latestOnCentre.current = onCentre
   const latestThreeD = useRef(threeD)
   latestThreeD.current = threeD
   // The view last applied to the map: the load applies the stored one, a toggle after load eases to the new one.
@@ -884,6 +889,12 @@ export default function GameMap({
       m.on('move', camera)
       m.on('resize', camera)
       camera()
+      const centre = () => {
+        const c = m.getCenter()
+        latestOnCentre.current?.({ lat: c.lat, lng: c.lng })
+      }
+      m.on('moveend', centre)
+      centre()
     })
     return () => {
       window.clearTimeout(giveUp)

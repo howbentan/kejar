@@ -4,6 +4,7 @@ import type { LatLng } from '../../shared/types.js'
 import type { MamakState, View } from '../../shared/views.js'
 import { call } from '../game/api'
 import { credentials } from '../game/auth'
+import PinPicker from '../game/PinPicker'
 
 /** Jom mamak (design 2026-12-12): the ballot (players), the count (organiser), and the locked card with Waze. */
 
@@ -242,8 +243,10 @@ function Locked({ code, place, m, isHost }: { code: string; place: MamakPlace; m
   )
 }
 
-export default function JomMamak({ code, view, isHost, onClose, onPin = () => {} }: { code: string; view: View; isHost: boolean; onClose: () => void; onPin?: () => void }) {
+export default function JomMamak({ code, view, isHost, onClose }: { code: string; view: View; isHost: boolean; onClose: () => void }) {
   const m = view.mamak
+  const [pinning, setPinning] = useState(false)
+  const onPin = () => setPinning(true)
   useEffect(() => {
     if (m && m.options === null) void send('mamakOptions', code).catch(() => {})
     // Once on open: later polls bring the stored options.
@@ -251,6 +254,17 @@ export default function JomMamak({ code, view, isHost, onClose, onPin = () => {}
   }, [])
   if (!m) return null
   const centre = parkCentre(view.arena.boundary)
+  if (pinning)
+    return (
+      <PinPicker
+        arena={view.arena}
+        onCancel={() => setPinning(false)}
+        onPick={(pin, name) => {
+          setPinning(false)
+          void send('mamakLock', code, { pin, name }).catch(() => {})
+        }}
+      />
+    )
   return (
     <div className="mamak-screen">
       <button type="button" className="mamak-back" aria-label="Back" onClick={onClose}>

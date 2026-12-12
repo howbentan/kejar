@@ -7,6 +7,8 @@ const created = vi.hoisted(() => ({
   fits: [] as unknown[],
   fitOpts: [] as unknown[],
   load: null as null | (() => void),
+  moveend: null as null | (() => void),
+  center: { lat: 3.002, lng: 101.002 },
   error: null as null | (() => void),
   layers: [] as { id: string; source: string; before?: string }[],
   data: {} as Record<string, unknown>,
@@ -45,6 +47,7 @@ vi.mock('maplibre-gl', () => ({
       on(event: string, cb: () => void) {
         if (event === 'load') created.load = cb
         if (event === 'error') created.error = cb
+        if (event === 'moveend') created.moveend = cb
       }
       removed = false
       remove() {
@@ -59,6 +62,9 @@ vi.mock('maplibre-gl', () => ({
       }
       project() {
         return { x: 180, y: 240 }
+      }
+      getCenter() {
+        return created.center
       }
       unproject() {
         return { lat: 3.001, lng: 101.001 }
@@ -169,6 +175,17 @@ describe('GameMap', () => {
     act(() => created.load!())
     const project = onCamera.mock.calls.at(-1)![0] as (p: { lat: number; lng: number }) => { x: number; y: number }
     expect(project({ lat: 3, lng: 101 })).toEqual({ x: 180, y: 240 })
+  })
+
+  it('onCentre gets the map centre on load and after a move', () => {
+    const onCentre = vi.fn()
+    render(<GameMap arena={arena} dots={[]} onCentre={onCentre} />)
+    act(() => created.load!())
+    expect(onCentre).toHaveBeenLastCalledWith({ lat: 3.002, lng: 101.002 })
+    created.center = { lat: 3.004, lng: 101.003 }
+    act(() => created.moveend!())
+    expect(onCentre).toHaveBeenLastCalledWith({ lat: 3.004, lng: 101.003 })
+    created.center = { lat: 3.002, lng: 101.002 }
   })
 
   it('runs a small j over the map until its first load, then takes it away', () => {

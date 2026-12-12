@@ -6,6 +6,13 @@ import { testView } from './testView'
 const api = vi.hoisted(() => ({ call: vi.fn() }))
 vi.mock('../game/api', () => ({ call: api.call, ApiError: class extends Error {} }))
 vi.mock('../game/auth', () => ({ credentials: () => ({ token: 't' }) }))
+vi.mock('../game/PinPicker', () => ({
+  default: (p: { onPick: (pin: { lat: number; lng: number }, name: string) => void }) => (
+    <button type="button" onClick={() => p.onPick({ lat: 3.02, lng: 101 }, 'Pak Abu')}>
+      fake pick
+    </button>
+  ),
+}))
 
 import JomMamak from './JomMamak'
 
@@ -66,6 +73,13 @@ describe('JomMamak', () => {
     fireEvent.click(screen.getByText('Penang Kayu'))
     fireEvent.click(screen.getByRole('button', { name: 'kunci penang kayu!' }))
     await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakLock', { code: 'ABC234', token: 't', option: 2 }))
+  })
+
+  it('drop a pin opens the picker and locks the pin', async () => {
+    show({ counts: [2, 5, 1] }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'drop a pin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'fake pick' }))
+    await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakLock', { code: 'ABC234', token: 't', pin: { lat: 3.02, lng: 101 }, name: 'Pak Abu' }))
   })
 
   it("the locked card links to Waze and shows who's coming", () => {
