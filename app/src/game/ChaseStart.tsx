@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Burst } from './MomentPop'
+import { MiniRunner } from './Runner'
 
 /** How long the chase start plays, from the burst to the last nudge. */
 export const CHASE_START_MS = 3600
@@ -55,23 +56,11 @@ export default function ChaseStart({ side, onSkip }: { side: 'runner' | 'chaser'
         {runner ? <TreePeek /> : <OpenEyes />}
         <span className="mo-word">{runner ? 'diam!' : 'kejar!'}</span>
       </div>
-      <JRun className="cs-run" color={c} />
+      <span className="cs-run">
+        <MiniRunner height={52} colour={c} />
+      </span>
       <p className="cs-hint" style={{ color: c }}>{runner ? 'stay hidden.' : 'find them.'}</p>
     </div>
-  )
-}
-
-/** The home logo's j, running (same drawing and stride as the home screen). */
-function JRun({ color, className }: { color: string; className?: string }) {
-  return (
-    <svg className={className} viewBox="-20 -20 366 559" aria-hidden="true">
-      <g className="cs-j" fill="none" stroke={color} strokeWidth="36" strokeLinecap="round" strokeLinejoin="round">
-        <ellipse cx="190" cy="61" rx="59" ry="40" fill={color} />
-        <path d="M157 156 Q169 200 167 260 L168 338" />
-        <path className="cs-jl" d="M168 338 Q164 400 144 428 Q122 458 88 460 L22 460" />
-        <path className="cs-jr" d="M168 338 Q236 326 272 380 Q300 424 302 498" />
-      </g>
-    </svg>
   )
 }
 

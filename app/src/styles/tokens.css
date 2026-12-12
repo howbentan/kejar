@@ -1691,14 +1691,8 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .cs-tree { width: 104px; }
 .cs-peek { animation: cs-peek 1.4s ease-in-out infinite alternate; }
 @keyframes cs-peek { 0% { transform: translateX(-6px); } 100% { transform: translateX(6px); } }
-.cs-run { position: absolute; left: -50px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 34px; overflow: visible; opacity: 0; animation: cs-run 0.75s linear 2.2s both; }
+.cs-run { position: absolute; left: -50px; bottom: calc(86px + env(safe-area-inset-bottom)); display: block; line-height: 0; opacity: 0; animation: cs-run 0.75s linear 2.2s both; }
 @keyframes cs-run { 0% { opacity: 1; transform: translateX(0); } 85% { opacity: 1; transform: translateX(min(86vw, 412px)); } 100% { opacity: 0; transform: translate(min(90vw, 432px), 40px) scale(0.3); } }
-.cs-j { transform-box: view-box; transform-origin: 168px 338px; animation: cs-bob 0.19s ease-in-out infinite alternate; }
-.cs-jl, .cs-jr { transform-box: view-box; transform-origin: 168px 338px; animation: cs-jl 0.38s ease-in-out infinite; }
-.cs-jr { animation-name: cs-jr; }
-@keyframes cs-bob { 0% { transform: translateY(0) rotate(5deg); } 100% { transform: translateY(-20px) rotate(5deg); } }
-@keyframes cs-jl { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-58deg); } }
-@keyframes cs-jr { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(50deg); } }
 .cs-hint { position: absolute; left: 0; right: 0; top: 64%; text-align: center; font: 30px/1 var(--font); opacity: 0; text-shadow: 2px 2px 0 var(--black); animation: cs-hint 1.3s ease both 2.3s; }
 @keyframes cs-hint { 0% { opacity: 0; transform: translateY(10px); } 20%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .chase-intro .chase-top { animation: cs-top 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 1.75s both; }
@@ -1781,3 +1775,54 @@ input[type='checkbox']:focus-visible { outline: 3px solid var(--volt); outline-o
 .side-tag.marshal, .side-tag.none { background: #2A2A2E; color: var(--white); }
 .join-panel { display: grid; gap: 14px; }
 .join-tick { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+
+/* Last bits (owner, 2026-12-12). Screen label: the kejar. wordmark, a stamp tag, the game code on the right. */
+.screen-head { display: flex; align-items: center; gap: 8px; }
+.screen-centred > .screen-head, .screen:has(> .arrest-comic) > .screen-head { justify-content: center; }
+.screen-wm { font: 400 26px/1 var(--font); color: var(--white); }
+.screen-wm::before { content: 'kejar'; }
+.screen-wm::after { content: '.'; color: var(--volt); }
+html body .screen-head .eyebrow.screen-tag {
+  margin: 0; padding: 1px 9px 3px; background: var(--white); color: var(--black); border: 2px solid var(--black); rotate: -3deg;
+  box-shadow: 2px 2px 0 #000; font: 400 15px/1.1 var(--font) !important; font-family: 'Kejar Hand', var(--font) !important;
+  text-transform: lowercase !important; letter-spacing: normal !important; opacity: 1; white-space: nowrap;
+}
+html body .screen-head .eyebrow.screen-tag.red { background: var(--danger); color: var(--white); }
+html body .screen-code { margin-left: auto; font: 13px var(--mono); color: var(--dim); text-transform: uppercase !important; }
+.screen-centred > .screen-head .screen-code { margin-left: 4px; }
+/* The marshal's live / after game switch: one two-part comic panel, lime on the side that's on. */
+.pills.seg-comic { display: flex; gap: 0; border: 3px solid var(--black); outline: 2px solid #3A3A3E; border-radius: 5px; box-shadow: 4px 5px 0 #000; overflow: hidden; }
+.pills.seg-comic .pill { flex: 1; border: 0; outline: 0; border-radius: 0; box-shadow: none; background: #141416; color: var(--dim); font: 400 18px var(--font); padding: 6px 0 8px; }
+.pills.seg-comic .pill.pill-on { background: var(--volt); color: var(--black); }
+/* Feed: handwriting, a coloured icon per line, wobbly dividers. */
+.feed-list li { align-items: center; border-bottom: 0; font: 400 16px/1.2 var(--font);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q25 0 50 2 T100 2' stroke='%232E2E32' stroke-width='2' fill='none'/%3E%3C/svg%3E") left bottom / 100% 4px no-repeat; }
+.feed-list li > div { flex: 1; }
+.feed-list .feed-time { padding-top: 0; }
+.feed-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--black); border-radius: 4px; background: #2A2A2E; color: var(--white); font: 400 15px/1 var(--font); box-shadow: 2px 2px 0 #000; }
+.feed-ic.bad { background: var(--danger); color: var(--white); }
+.feed-ic.good { background: var(--volt); color: var(--black); }
+.feed-ic.gold { background: var(--white); color: var(--black); }
+/* Warnings: a red striped panel with a big !; no signal is a lime panel with crossed-out bars. */
+.chase-warning {
+  position: relative; border: 3px solid var(--black); outline: 2.5px solid var(--danger); border-radius: 5px; padding: 10px 12px 10px 46px;
+  background: #1A0B0D repeating-linear-gradient(-45deg, rgba(230, 57, 70, 0.16) 0 10px, transparent 10px 20px); box-shadow: 5px 6px 0 #000;
+}
+.chase-warning::before { content: '!'; position: absolute; left: 14px; top: 50%; translate: 0 -50%; font: 400 32px/1 var(--font); color: var(--danger); }
+.chase-warning p { font: 400 16px/1.25 var(--font); }
+.no-signal {
+  display: flex; align-items: center; gap: 10px; border: 3px solid var(--black); outline: 2px solid var(--white); border-radius: 5px;
+  background: var(--volt) radial-gradient(rgba(0, 0, 0, 0.08) 1.1px, transparent 1.3px) 0 0 / 6px 6px; box-shadow: 4px 5px 0 #000; font: 400 16px var(--font);
+}
+.no-signal::before {
+  content: ''; flex: none; width: 30px; height: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 24'%3E%3Cpath d='M3 20 v-3 M10 20 v-7 M17 20 v-11' stroke='%230A0A0B' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M23 6 l6 6 M29 6 l-6 6' stroke='%23E63946' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* Empty: a little sleeping doodle. */
+.empty-quiet { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0; font: 400 17px var(--font); color: var(--dim); }
+.empty-quiet::before {
+  content: ''; flex: none; width: 44px; height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 34'%3E%3Cpath d='M4 30 Q4 14 18 14 Q30 14 30 30 Z' fill='none' stroke='%239A9A96' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M10 22 q2 -2 4 0 M20 22 q2 -2 4 0' stroke='%239A9A96' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3Cpath d='M32 4 h6 l-6 6 h6' stroke='%23C6FF3D' stroke-width='1.8' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html body .feed-list p, html body .feed-list .feed-ic { font-family: 'Kejar Hand', var(--font) !important; }
+html body .feed-list p { font-size: 16px; line-height: 1.2; }

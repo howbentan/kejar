@@ -257,7 +257,7 @@ export default function MarshalTools({
       <ErrorText>{error}</ErrorText>
 
       <p className="eyebrow cap cap-red">Alerts</p>
-      <div className="pills" role="tablist" aria-label="Alerts">
+      <div className="pills seg-comic" role="tablist" aria-label="Alerts">
         <button
           type="button"
           role="tab"
@@ -281,7 +281,7 @@ export default function MarshalTools({
       {tab === 'live' ? (
         <div role="tabpanel" aria-label="Live">
           {view.alerts.length === 0 ? (
-            <p className="muted">No alerts.</p>
+            <p className="empty-quiet">All quiet. No alerts.</p>
           ) : (
             <>
               {openSosAlerts.length > 0 && <ul className="alert-list">{openSosAlerts.map(AlertRow)}</ul>}

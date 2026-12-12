@@ -21,9 +21,28 @@ export function ModeBadge({ mode }: { mode?: 'core' | 'full' }) {
 export function Screen({ eyebrow, centred = false, children }: { eyebrow?: string; centred?: boolean; children: ReactNode }) {
   return (
     <main className={centred ? 'screen screen-centred' : 'screen'}>
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+      {eyebrow && <ScreenHead eyebrow={eyebrow} />}
       {children}
     </main>
+  )
+}
+
+/**
+ * The screen's label (comic kit, 2026-12-12): the kejar. wordmark, a stamp tag with what the screen is, and the game
+ * code on the right. "kejar. · join game ABC234" → kejar. [join game] ABC234; Penjara and Luar Garisan tags are red.
+ */
+function ScreenHead({ eyebrow }: { eyebrow: string }) {
+  let label = eyebrow.replace(/^kejar\.?\s*(·\s*)?/i, '').trim()
+  const code = /\s([A-Za-z0-9]{6})$/.exec(` ${label}`)?.[1]
+  if (code && /\d/.test(code)) label = label.slice(0, -code.length).trim()
+  const red = /penjara|luar garisan/i.test(label)
+  return (
+    <div className="screen-head">
+      {/* Drawn by CSS, not text: it's decoration, so it stays out of the page's words. */}
+      <span className="screen-wm" aria-hidden="true" />
+      {label && <p className={red ? 'eyebrow screen-tag red' : 'eyebrow screen-tag'}>{label}</p>}
+      {code && /\d/.test(code) && <span className="screen-code">{code}</span>}
+    </div>
   )
 }
 

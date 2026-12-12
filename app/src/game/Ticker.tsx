@@ -68,11 +68,12 @@ export default function Ticker({ feed }: { feed: FeedItem[] }) {
               <ol className="feed-list">
                 {feed.map((f) => (
                   <li key={keyOf(f)} className={f.act ? 'act' : ''}>
-                    <span className="feed-time">{time(f.at)}</span>
+                    <FeedIcon kind={f.kind} />
                     <div>
                       <p>{f.text}</p>
                       {f.means && <p className="feed-means">{f.means}</p>}
                     </div>
+                    <span className="feed-time">{time(f.at)}</span>
                   </li>
                 ))}
               </ol>
@@ -81,5 +82,19 @@ export default function Ticker({ feed }: { feed: FeedItem[] }) {
         </>
       )}
     </>
+  )
+}
+
+const BAD = new Set(['caught', 'auto-jailed', 'luar-garisan', 'out-warned', 'outside', 'missed', 'stolen', 'sos'])
+const GOOD = new Set(['jailbreak', 'settled', 'reel-free', 'restored', 'auto-jail-undone', 'kejar-undone'])
+const GOLD = new Set(['legendary', 'powerup'])
+
+/** A small coloured icon for what the line is about (comic kit, 2026-12-12). */
+function FeedIcon({ kind }: { kind?: string }) {
+  const [tone, glyph] = !kind ? ['', '•'] : BAD.has(kind) ? [' bad', '!'] : GOOD.has(kind) ? [' good', '↑'] : GOLD.has(kind) ? [' gold', '★'] : ['', '•']
+  return (
+    <span className={`feed-ic${tone}`} aria-hidden="true">
+      {glyph}
+    </span>
   )
 }

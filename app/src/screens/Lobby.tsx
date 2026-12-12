@@ -125,7 +125,7 @@ export default function Lobby({ code, view, refresh }: { code: string; view: Vie
         />
       )}
       {side && (
-        <button type="button" className="btn btn-ghost" onClick={() => setStory(true)}>
+        <button type="button" className="doodle-link" style={{ alignSelf: 'center' }} onClick={() => setStory(true)}>
           How to play
         </button>
       )}

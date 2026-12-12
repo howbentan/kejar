@@ -75,3 +75,22 @@ describe('Ticker', () => {
     expect(screen.getByRole('dialog', { name: 'Feed' })).toHaveTextContent('Nothing yet')
   })
 })
+
+// Last bits (owner, 2026-12-12): each feed line gets a small coloured icon for what happened.
+describe('Ticker icons', () => {
+  it('a catch is a red !, a rescue a lime arrow, a legendary a white star, the rest a dot', () => {
+    render(
+      <Ticker
+        feed={[
+          item(4, { kind: 'caught' }),
+          item(3, { kind: 'jailbreak' }),
+          item(2, { kind: 'legendary' }),
+          item(1, { kind: 'ping' }),
+        ]}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /feed/i }))
+    const icons = [...document.querySelectorAll('.feed-list .feed-ic')].map((i) => `${i.className}|${i.textContent}`)
+    expect(icons).toEqual(['feed-ic bad|!', 'feed-ic good|↑', 'feed-ic gold|★', 'feed-ic|•'])
+  })
+})
