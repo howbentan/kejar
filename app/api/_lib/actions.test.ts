@@ -8422,3 +8422,141 @@ describe('security follow-ups, run 2 (leads 4 to 7)', () => {
     expect(pushes).toHaveLength(1)
   })
 })
+
+describe('jom mamak', () => {
+  const mamakReply = () => ({
+    elements: [
+      { type: 'node', id: 1, lat: CENTER.lat + 0.003, lon: CENTER.lng, tags: { amenity: 'restaurant', name: 'Restoran Pelita' } },
+      { type: 'node', id: 2, lat: CENTER.lat + 0.004, lon: CENTER.lng, tags: { amenity: 'restaurant', name: 'Syed Bistro' } },
+      { type: 'node', id: 3, lat: CENTER.lat + 0.006, lon: CENTER.lng, tags: { amenity: 'cafe', name: 'Roti Corner', opening_hours: '24/7' } },
+    ],
+  })
+  const evs = async (gameId: string, type: string) => (await store.events(gameId)).filter((e) => e.type === type)
+  /** A game that has just ended (the rate tests' clock). */
+  async function ended() {
+    const g = await safetyGame()
+    now = T0 + 51 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    return g
+  }
+  const withOptions = async () => {
+    const g = await ended()
+    osmReplies.push(mamakReply())
+    await run('mamakOptions', { code: g.code, token: g.aina.token })
+    return g
+  }
+
+  it('mamakOptions stores the options once and a second call does not search again', async () => {
+    const g = await ended()
+    osmReplies.push(mamakReply())
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 3 })
+    expect(await run('mamakOptions', { code: g.code, organiserToken: g.organiserToken })).toEqual({ ok: true, found: 3 })
+    expect(osmCalls).toHaveLength(1)
+    expect(await evs(g.gameId, 'mamak-options')).toHaveLength(1)
+  })
+
+  it('two mamakOptions calls at the same moment share one search and store one event', async () => {
+    const g = await ended()
+    osmReplies.push(mamakReply())
+    await Promise.all([run('mamakOptions', { code: g.code, token: g.aina.token }), run('mamakOptions', { code: g.code, token: g.hafiz.token })])
+    expect(osmCalls).toHaveLength(1)
+    expect(await evs(g.gameId, 'mamak-options')).toHaveLength(1)
+  })
+
+  it('a failed search stores nothing and returns ok: false, and the next call retries and stores', async () => {
+    const g = await ended()
+    osmReplies.push(new Error('overpass down'))
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: false })
+    expect(await evs(g.gameId, 'mamak-options')).toHaveLength(0)
+    osmReplies.push(mamakReply())
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 3 })
+  })
+
+  it('an empty search is stored, so it is not searched again', async () => {
+    const g = await ended()
+    osmReplies.push({ elements: [] })
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 0 })
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 0 })
+    expect(osmCalls).toHaveLength(1)
+  })
+
+  it('mamakOptions, mamakVote and mamakDecline are refused before the game ends and 60 minutes after it', async () => {
+    const g = await safetyGame()
+    await rejects(run('mamakOptions', { code: g.code, token: g.aina.token }), 409)
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 0 }), 409)
+    await rejects(run('mamakDecline', { code: g.code, token: g.aina.token }), 409)
+    now = T0 + 51 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 51 * MIN + 61 * MIN
+    await rejects(run('mamakOptions', { code: g.code, token: g.aina.token }), 409, 'closed')
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 0 }), 409, 'closed')
+    await rejects(run('mamakDecline', { code: g.code, token: g.aina.token }), 409, 'closed')
+  })
+
+  it('mamakVote keeps one vote per player, the latest, and refuses an option out of range', async () => {
+    const g = await withOptions()
+    await run('mamakVote', { code: g.code, token: g.aina.token, option: 0 })
+    now += 1000
+    await run('mamakVote', { code: g.code, token: g.aina.token, option: 2 })
+    const votes = await evs(g.gameId, 'mamak-vote')
+    expect(votes).toHaveLength(1)
+    expect(votes[0].data.option).toBe(2)
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 3 }), 400)
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 1.5 }), 400)
+  })
+
+  it('mamakVote is refused before the options exist, and once the mamak is locked', async () => {
+    const g = await ended()
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 0 }), 409)
+    osmReplies.push(mamakReply())
+    await run('mamakOptions', { code: g.code, token: g.aina.token })
+    await run('mamakLock', { code: g.code, organiserToken: g.organiserToken, option: 0 })
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 1 }), 409)
+  })
+
+  it('a removed player cannot vote or decline', async () => {
+    const g = await safetyGame()
+    await run('removePlayer', { code: g.code, organiserToken: g.organiserToken, playerId: g.aina.playerId })
+    now = T0 + 51 * MIN
+    await run('state', { code: g.code, organiserToken: g.organiserToken })
+    osmReplies.push(mamakReply())
+    await run('mamakOptions', { code: g.code, token: g.hafiz.token })
+    await rejects(run('mamakVote', { code: g.code, token: g.aina.token, option: 0 }), 403)
+    await rejects(run('mamakDecline', { code: g.code, token: g.aina.token }), 403)
+  })
+
+  it('mamakLock is organiser only, takes an option, and a later lock replaces it', async () => {
+    const g = await withOptions()
+    await rejects(run('mamakLock', { code: g.code, token: g.aina.token, option: 0 }), 403)
+    await run('mamakLock', { code: g.code, organiserToken: g.organiserToken, option: 0 })
+    now += 1000
+    await run('mamakLock', { code: g.code, organiserToken: g.organiserToken, option: 2 })
+    const locks = await evs(g.gameId, 'mamak-locked')
+    expect(locks.at(-1)!.data.place).toMatchObject({ name: 'Roti Corner', allDay: true })
+    await rejects(run('mamakLock', { code: g.code, organiserToken: g.organiserToken, option: 7 }), 400)
+  })
+
+  it('mamakLock with a pin refuses one beyond 5000 m, trims the name, cuts it at 40 and defaults to "mamak"', async () => {
+    const g = await withOptions()
+    const lock = (body: object) => run('mamakLock', { code: g.code, organiserToken: g.organiserToken, ...body })
+    await rejects(lock({ pin: { lat: CENTER.lat + 0.05, lng: CENTER.lng } }), 400)
+    await rejects(lock({ pin: { lat: 'x', lng: 1 } }), 400)
+    const pin = { lat: CENTER.lat + 0.01, lng: CENTER.lng }
+    await lock({ pin, name: '  Kedai Pak Abu  ' })
+    expect((await evs(g.gameId, 'mamak-locked')).at(-1)!.data.place).toMatchObject({ name: 'Kedai Pak Abu', at: pin, allDay: false })
+    now += 1000
+    await lock({ pin, name: 'x'.repeat(50) })
+    expect(((await evs(g.gameId, 'mamak-locked')).at(-1)!.data.place as { name: string }).name).toHaveLength(40)
+    now += 1000
+    await lock({ pin })
+    expect((await evs(g.gameId, 'mamak-locked')).at(-1)!.data.place).toMatchObject({ name: 'mamak' })
+  })
+
+  it('mamakDecline is stored once per player', async () => {
+    const g = await withOptions()
+    await run('mamakDecline', { code: g.code, token: g.aina.token })
+    now += 1000
+    await run('mamakDecline', { code: g.code, token: g.aina.token })
+    expect(await evs(g.gameId, 'mamak-declined')).toHaveLength(1)
+  })
+})

@@ -377,6 +377,14 @@ export type EventType =
   | 'sos-details'
   | 'sos-responding'
   | 'rated'
+  /** Jom mamak: the ballot's options, found once after the end. actor null. data: { options: MamakOption[] } */
+  | 'mamak-options'
+  /** Jom mamak: a vote (one per player, the latest). actor: the voter. data: { option } (an index into the options) */
+  | 'mamak-vote'
+  /** Jom mamak: where the organiser locked the group (the latest wins). actor null. data: { place: MamakPlace } */
+  | 'mamak-locked'
+  /** Jom mamak: the player tapped "i'm good" and isn't coming. actor: the player. data: {} */
+  | 'mamak-declined'
   | 'stolen'
   /** Someone opened a Tupperware. The feed never says who, or which legendary it was (jail design §4c). */
   | 'legendary'

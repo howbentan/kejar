@@ -36,13 +36,14 @@ import { boxesFor, boxFor, judgeSlip, legendariesOn, SIDE_QUEST_RADIUS_M, sideOf
 import { DEFAULT_SETTINGS, type Arena, type Arrest, type BomohStash, type DatoStash, type Game, type GameEvent, type HijauFix, type LatLng, type LegendaryKind, type Player, type Position, type PowerUp, type PowerUpKind, type RescueRecord, type Role, type Settings } from '../../shared/types.js'
 import { latestAtOrBefore, snapshotWindow, viewFor, type SnapshotInput } from '../../shared/views.js'
 import { distanceM } from '../../shared/geo.js'
+import { MAMAK_NAME_MAX, MAMAK_PIN_MAX_M, MAMAK_WINDOW_MS, parkCentre, type MamakOption, type MamakPlace } from '../../shared/mamak.js'
 import { secretSeed } from '../../shared/seed.js'
 import { shareCardData } from '../../shared/shareCard.js'
 import type { VoiceClient } from './voice.js'
 import { wokiAfterUse, wokiEligible, wokiEndsAt, wokiLive, type WokiMember } from '../../shared/woki.js'
 import { buildPlayArea, distanceOutsidePlayArea, inPlayArea, ringAreaHa } from '../../shared/playArea.js'
 import { MARSHAL_INVITE_TTL_MS, ORGANISER_INVITE_TTL_MS, PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
-import { OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
+import { findMamaks, OSM_CACHE_MS, nearbyParks as lookupNearby, parkFeatures as lookupParkFeatures, searchParks as lookupParks, type FetchJson } from './osm.js'
 import { hashToken, newToken } from './secrets.js'
 import type { GameRow, GameStore, OrganiserRow, SafetyRecord, SavedArenaRow } from './store.js'
 
@@ -2633,6 +2634,99 @@ const rate: Action = async (ctx, body) => {
   return { ok: true }
 }
 
+/** Jom mamak (design 2026-12-12) is open from the game's end for an hour. */
+function requireMamakOpen(game: Game, now: number) {
+  const { phase, endsAt } = phaseAt(game, now)
+  if (phase !== 'ended') throw new ActionError(409, 'Jom mamak opens when the game ends')
+  if (endsAt !== null && now > endsAt + MAMAK_WINDOW_MS) throw new ActionError(409, 'Jom mamak has closed')
+}
+
+async function mamakOptionsOf(ctx: Ctx, gameId: string): Promise<MamakOption[] | null> {
+  const e = (await ctx.store.events(gameId)).find((x) => x.type === 'mamak-options')
+  return e ? (e.data.options as MamakOption[]) : null
+}
+
+async function mamakLocked(ctx: Ctx, gameId: string): Promise<boolean> {
+  return (await ctx.store.events(gameId)).some((x) => x.type === 'mamak-locked')
+}
+
+/** One Overpass search per game at a time: phones landing on game over together share it. */
+const mamakInFlight = new Map<string, Promise<MamakOption[] | null>>()
+
+/** Finds the ballot's mamaks once per game and stores them; a failed search stores nothing, so a later call retries. */
+const mamakOptions: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body)
+  if (body.organiserToken) await requireOrganiser(ctx, game as GameRow, body)
+  else await requirePlayer(ctx, game, body)
+  requireMamakOpen(game, ctx.now)
+  const have = await mamakOptionsOf(ctx, game.id)
+  if (have) return { ok: true, found: have.length }
+  let flight = mamakInFlight.get(game.id)
+  if (!flight) {
+    flight = (async () => {
+      const found = await findMamaks(parkCentre(game.arena.boundary), osmDeps(ctx))
+      // Another server process may have stored the options meanwhile: the earliest event wins in the view either way.
+      if (found && !(await mamakOptionsOf(ctx, game.id))) {
+        await ctx.store.addEvent({ game_id: game.id, type: 'mamak-options', actor_id: null, target_id: null, data: { options: found } })
+      }
+      return found
+    })().finally(() => mamakInFlight.delete(game.id))
+    mamakInFlight.set(game.id, flight)
+  }
+  const found = await flight
+  return found ? { ok: true, found: found.length } : { ok: false }
+}
+
+/** A player marks the ballot; their latest vote replaces earlier ones. */
+const mamakVote: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body)
+  const me = await requirePlayer(ctx, game, body)
+  if (me.role !== 'runner' && me.role !== 'chaser' && me.role !== 'marshal') throw new ActionError(403, 'Only players vote')
+  requireMamakOpen(game, ctx.now)
+  const options = await mamakOptionsOf(ctx, game.id)
+  if (!options) throw new ActionError(409, 'Still finding mamaks')
+  const option = Number(body.option)
+  if (!Number.isInteger(option) || option < 0 || option >= options.length) throw new ActionError(400, 'Pick one of the mamaks')
+  if (await mamakLocked(ctx, game.id)) throw new ActionError(409, 'The mamak is already locked')
+  const e = await ctx.store.addEvent({ game_id: game.id, type: 'mamak-vote', actor_id: me.id, target_id: null, data: { option } })
+  await ctx.store.dropOlderEvents(game.id, 'mamak-vote', me.id, e.at)
+  return { ok: true }
+}
+
+/** The organiser locks the group's mamak: one of the options, or a pin of their own within 5 km of the park. */
+const mamakLock: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body)
+  await requireOrganiser(ctx, game as GameRow, body)
+  requireMamakOpen(game, ctx.now)
+  const centre = parkCentre(game.arena.boundary)
+  let place: MamakPlace
+  if (body.pin !== undefined) {
+    if (!isLatLng(body.pin)) throw new ActionError(400, 'Invalid pin')
+    const distM = Math.round(distanceM(centre, body.pin))
+    if (distM > MAMAK_PIN_MAX_M) throw new ActionError(400, 'Pick somewhere within 5 km of the park')
+    const name = str(body.name).trim().slice(0, MAMAK_NAME_MAX) || 'mamak'
+    place = { name, at: { lat: body.pin.lat, lng: body.pin.lng }, distM, allDay: false }
+  } else {
+    const options = (await mamakOptionsOf(ctx, game.id)) ?? []
+    const option = Number(body.option)
+    if (!Number.isInteger(option) || option < 0 || option >= options.length) throw new ActionError(400, 'Pick one of the mamaks')
+    const o = options[option]
+    place = { name: o.name, at: o.at, distM: o.distM, allDay: o.allDay }
+  }
+  await ctx.store.addEvent({ game_id: game.id, type: 'mamak-locked', actor_id: null, target_id: null, data: { place } })
+  return { ok: true }
+}
+
+/** "i'm good": the player isn't coming. */
+const mamakDecline: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body)
+  const me = await requirePlayer(ctx, game, body)
+  requireMamakOpen(game, ctx.now)
+  const e = await ctx.store.addEvent({ game_id: game.id, type: 'mamak-declined', actor_id: me.id, target_id: null, data: {} })
+  await ctx.store.dropOlderEvents(game.id, 'mamak-declined', me.id, e.at)
+  return { ok: true }
+}
+
 /** A marshal taps "I'm going" on an SOS; everyone sees who's responding on the alert. No uniqueness check — a second marshal can still respond. */
 const respondToSos: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
@@ -3179,6 +3273,10 @@ export const actions = {
   sosDetails,
   report,
   rate,
+  mamakOptions,
+  mamakVote,
+  mamakLock,
+  mamakDecline,
   handleAlert,
   respondToSos,
   undoAutoJail,
