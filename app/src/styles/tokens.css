@@ -1165,7 +1165,7 @@ button.comic { cursor: pointer; }
 .comic-cap { position: absolute; top: -10px; left: 9px; background: var(--white); color: var(--black); border: 2.5px solid var(--black); font: 11px/1 var(--font); padding: 3px 6px 2px; rotate: 1.5deg; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .comic-icon { grid-row: span 2; width: 36px; height: 36px; display: grid; place-items: center; }
 .comic-icon svg { width: 100%; height: 100%; }
-.comic-title { position: relative; font: 19px/0.95 var(--font); }
+.comic-title { position: relative; font: 19px/1.3 var(--font); }
 .comic-line { position: relative; font: 13px/1.15 var(--font); font-variant-numeric: tabular-nums; }
 .comic-big .comic-frame { grid-template-columns: 48px 1fr; gap: 2px 8px; padding: 17px 10px 8px 8px; box-shadow: 5px 6px 0 var(--black); }
 .comic-big .comic-icon { width: 48px; height: 48px; }
@@ -1808,6 +1808,7 @@ html body .screen-code { margin-left: auto; font: 13px var(--mono); color: var(-
 }
 .chase-warning::before { content: '!'; position: absolute; left: 14px; top: 50%; translate: 0 -50%; font: 400 32px/1 var(--font); color: var(--danger); }
 .chase-warning p { font: 400 16px/1.25 var(--font); }
+.chase-warning.closable { padding-right: 40px; }
 .no-signal {
   display: flex; align-items: center; gap: 10px; border: 3px solid var(--black); outline: 2px solid var(--white); border-radius: 5px;
   background: var(--volt) radial-gradient(rgba(0, 0, 0, 0.08) 1.1px, transparent 1.3px) 0 0 / 6px 6px; box-shadow: 4px 5px 0 #000; font: 400 16px var(--font);
