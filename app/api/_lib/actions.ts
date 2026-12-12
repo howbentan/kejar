@@ -2653,14 +2653,8 @@ async function mamakLocked(ctx: Ctx, gameId: string): Promise<boolean> {
 /** One Overpass search per game at a time: phones landing on game over together share it. */
 const mamakInFlight = new Map<string, Promise<MamakOption[] | null>>()
 
-/** Finds the ballot's mamaks once per game and stores them; a failed search stores nothing, so a later call retries. */
-const mamakOptions: Action = async (ctx, body) => {
-  const game = await loadGame(ctx, body)
-  if (body.organiserToken) await requireOrganiser(ctx, game as GameRow, body)
-  else await requirePlayer(ctx, game, body)
-  requireMamakOpen(game, ctx.now)
-  const have = await mamakOptionsOf(ctx, game.id)
-  if (have) return { ok: true, found: have.length }
+/** Searches for the game's mamaks and stores them; null when the search failed, so a later call retries. */
+function searchMamaks(ctx: Ctx, game: Game): Promise<MamakOption[] | null> {
   let flight = mamakInFlight.get(game.id)
   if (!flight) {
     flight = (async () => {
@@ -2673,8 +2667,38 @@ const mamakOptions: Action = async (ctx, body) => {
     })().finally(() => mamakInFlight.delete(game.id))
     mamakInFlight.set(game.id, flight)
   }
-  const found = await flight
+  return flight
+}
+
+/** Finds the ballot's mamaks once per game and stores them; a failed search stores nothing, so a later call retries. */
+const mamakOptions: Action = async (ctx, body) => {
+  const game = await loadGame(ctx, body)
+  if (body.organiserToken) await requireOrganiser(ctx, game as GameRow, body)
+  else await requirePlayer(ctx, game, body)
+  requireMamakOpen(game, ctx.now)
+  const have = await mamakOptionsOf(ctx, game.id)
+  if (have) return { ok: true, found: have.length }
+  const found = await searchMamaks(ctx, game)
   return found ? { ok: true, found: found.length } : { ok: false }
+}
+
+/** A failed search during the game is tried again after this long, so a busy Overpass isn't asked every 10 s. */
+const MAMAK_RETRY_MS = 60_000
+const mamakTriedAt = new Map<string, number>()
+
+/** The tick searches during the game (playtest 2026-12-13), so game over never waits on Overpass. */
+async function prefetchMamaks(ctx: Ctx, games: Game[]) {
+  const due: Game[] = []
+  for (const game of games) {
+    const phase = phaseAt(game, ctx.now).phase
+    if (phase !== 'hiding' && phase !== 'chasing') continue
+    if (ctx.now - (mamakTriedAt.get(game.id) ?? -Infinity) < MAMAK_RETRY_MS) continue
+    if (await mamakOptionsOf(ctx, game.id)) continue
+    mamakTriedAt.set(game.id, ctx.now)
+    due.push(game)
+  }
+  // A found list is stored, so its game needs no record of the attempt.
+  await Promise.allSettled(due.map(async (g) => (await searchMamaks(ctx, g)) && mamakTriedAt.delete(g.id)))
 }
 
 /** A player marks the ballot; their latest vote replaces earlier ones. */
@@ -3219,16 +3243,20 @@ export const TICK_BATCH = 50
 export async function tick(ctx: Ctx): Promise<{ games: number; failed: number }> {
   const codes = await ctx.store.liveGameCodes(iso(ctx.now - TICK_LOOKBACK_MS), TICK_BATCH)
   let failed = 0
+  const live: Game[] = []
   for (const code of codes) {
     try {
       const game = await ctx.store.gameByCode(code)
       if (!game || game.ended_at || game.cancelled_at || game.wiped_at) continue
       await advance(ctx, game)
+      live.push(game)
     } catch (e) {
       failed++
       console.error('[tick]', code, e)
     }
   }
+  // After every game has moved on, so a slow Overpass never holds up the clock.
+  if (ctx.fetchJson) await prefetchMamaks(ctx, live)
   await wipeExpired(ctx)
   return { games: codes.length, failed }
 }

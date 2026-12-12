@@ -8446,6 +8446,54 @@ describe('jom mamak', () => {
     return g
   }
 
+  /** The game's own 10 s clock, with the fake OpenStreetMap. */
+  const tickAt = (atMs: number) => {
+    now = atMs
+    return tick({
+      store,
+      now,
+      rng: rngOf(),
+      push: async () => {},
+      fetchJson: async (url) => {
+        osmCalls.push(url)
+        const r = osmReplies.shift()
+        if (r instanceof Error || r === undefined) throw r ?? new Error('no fake reply')
+        return r
+      },
+    })
+  }
+
+  // Playtest 2026-12-13: Overpass was full at the whistle, so game over showed "finding mamaks" for minutes.
+  it('the tick finds the mamaks during the game, so game over has them without searching', async () => {
+    const g = await safetyGame()
+    osmReplies.push(mamakReply())
+    await tickAt(T0 + 8 * MIN)
+    expect(await evs(g.gameId, 'mamak-options')).toHaveLength(1)
+    now = T0 + 51 * MIN
+    expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 3 })
+    expect(osmCalls).toHaveLength(1)
+  })
+
+  it('the tick does not search again once the mamaks are stored', async () => {
+    await safetyGame()
+    osmReplies.push(mamakReply())
+    await tickAt(T0 + 8 * MIN)
+    await tickAt(T0 + 9 * MIN)
+    expect(osmCalls).toHaveLength(1)
+  })
+
+  it('after a failed search the tick waits a minute before trying again', async () => {
+    const g = await safetyGame()
+    osmReplies.push(new Error('overpass full'))
+    await tickAt(T0 + 8 * MIN)
+    await tickAt(T0 + 8 * MIN + 10_000)
+    expect(osmCalls).toHaveLength(1)
+    osmReplies.push(mamakReply())
+    await tickAt(T0 + 9 * MIN + 10_000)
+    expect(osmCalls).toHaveLength(2)
+    expect(await evs(g.gameId, 'mamak-options')).toHaveLength(1)
+  })
+
   it('mamakOptions stores the options once and a second call does not search again', async () => {
     const g = await ended()
     osmReplies.push(mamakReply())
