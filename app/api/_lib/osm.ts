@@ -1,6 +1,7 @@
 import { sha256Hex } from '../../shared/seed.js'
 import { MIN_WATER_HA, ringAreaHa } from '../../shared/playArea.js'
 import type { LatLng } from '../../shared/types.js'
+import { MAMAK_RADIUS_M, pickMamaks, type MamakCandidate, type MamakOption } from '../../shared/mamak.js'
 
 /**
  * OpenStreetMap lookups for park setup. Server-side only, so the app keeps to the public services'
@@ -167,6 +168,40 @@ export async function nearbyParks(center: LatLng, skip: Set<string>, deps: Deps)
 
 const nearbyInFlight = new Map<string, Promise<ParkHit[]>>()
 
+/**
+ * Mamaks within 1500 m of the park (jom mamak, design 2026-12-12), already filtered and ranked. `null` means the
+ * search failed and nothing was cached, so a later call retries; `[]` means none found (cached like any result).
+ */
+export async function findMamaks(centre: LatLng, deps: Deps): Promise<MamakOption[] | null> {
+  const key = `overpassmamak:${centre.lat.toFixed(4)},${centre.lng.toFixed(4)}`
+  const cached = (await deps.cache.get(key)) as MamakOption[] | null
+  if (cached) return cached
+  const query =
+    `[out:json][timeout:20];` +
+    `nwr["amenity"~"^(restaurant|fast_food|cafe|food_court)$"](around:${MAMAK_RADIUS_M},${centre.lat},${centre.lng});out center;`
+  let elements: OverpassElement[]
+  try {
+    const res = (await deps.fetchJson(OVERPASS, {
+      method: 'POST',
+      body: `data=${encodeURIComponent(query)}`,
+      headers: { 'User-Agent': OSM_USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' },
+    })) as { elements?: OverpassElement[]; remark?: string }
+    if (!res || res.remark || !Array.isArray(res.elements)) throw new Error('Unexpected Overpass reply')
+    elements = res.elements
+  } catch {
+    return null
+  }
+  const places: MamakCandidate[] = []
+  for (const e of elements) {
+    const p = e.type === 'node' ? (e.lat !== undefined && e.lon !== undefined ? { lat: e.lat, lon: e.lon } : null) : (e.center ?? null)
+    if (!p || !e.tags?.name) continue
+    places.push({ id: `${e.type}/${e.id}`, name: e.tags.name, at: { lat: p.lat, lng: p.lon }, amenity: e.tags.amenity, cuisine: e.tags.cuisine, openingHours: e.tags.opening_hours })
+  }
+  const found = pickMamaks(places, centre)
+  await deps.cache.put(key, found)
+  return found
+}
+
 async function fetchNearby(center: LatLng, key: string, deps: Deps): Promise<ParkHit[]> {
   const f = `(around:${NEARBY_M},${center.lat},${center.lng})`
   const query =
@@ -235,6 +270,8 @@ interface OverpassElement {
   id?: number
   lat?: number
   lon?: number
+  /** With `out center`: the middle of a way or relation. */
+  center?: { lat: number; lon: number }
   tags?: Record<string, string>
   geometry?: { lat: number; lon: number }[]
   members?: { type: string; role: string; geometry?: { lat: number; lon: number }[] }[]

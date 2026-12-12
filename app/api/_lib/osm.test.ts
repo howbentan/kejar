@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
 import { sha256Hex } from '../../shared/seed.js'
-import { joinWays, OSM_TIMEOUT_MS, OSM_USER_AGENT, nearbyParks, parkFeatures, searchParks, type FetchJson, type OsmCache } from './osm.js'
+import { findMamaks, joinWays, OSM_TIMEOUT_MS, OSM_USER_AGENT, nearbyParks, parkFeatures, searchParks, type FetchJson, type OsmCache } from './osm.js'
 
 type Call = { url: string; init?: Parameters<FetchJson>[1] }
 let calls: Call[]
@@ -408,3 +408,40 @@ describe('parkFeatures cache key (security follow-up 2026-11-30)', () => {
   })
 })
 
+describe('findMamaks', () => {
+  const centre = { lat: 3.1305, lng: 101.671 }
+  const reply = {
+    elements: [
+      { type: 'node', id: 1, lat: 3.1335, lon: 101.671, tags: { amenity: 'restaurant', name: 'Restoran Pelita' } },
+      { type: 'way', id: 2, center: { lat: 3.1315, lon: 101.671 }, tags: { amenity: 'place_of_worship', name: 'Kuil', cuisine: 'indian' } },
+      { type: 'way', id: 3, center: { lat: 3.1325, lon: 101.671 }, tags: { amenity: 'restaurant', name: 'Banana Leaf', cuisine: 'indian', opening_hours: '24/7' } },
+    ],
+  }
+
+  it('posts one around:1500 query for food places and returns the picked mamaks', async () => {
+    replies = [reply]
+    const out = await findMamaks(centre, deps())
+    expect(out?.map((o) => o.id)).toEqual(['node/1', 'way/3'])
+    expect(out?.[1].allDay).toBe(true)
+    expect(calls).toHaveLength(1)
+    const body = decodeURIComponent(String(calls[0].init?.body))
+    expect(body).toContain('around:1500,3.1305,101.671')
+    expect(body).toContain('restaurant|fast_food|cafe|food_court')
+    expect(body).toContain('out center')
+  })
+
+  it('returns null when Overpass fails or remarks, and caches nothing', async () => {
+    replies = [new Error('down')]
+    expect(await findMamaks(centre, deps())).toBeNull()
+    replies = [{ elements: [], remark: 'runtime error: timeout' }]
+    expect(await findMamaks(centre, deps())).toBeNull()
+    expect(cacheMap.size).toBe(0)
+  })
+
+  it('caches by centre, so a second call makes no request', async () => {
+    replies = [reply]
+    await findMamaks(centre, deps())
+    expect(await findMamaks({ lat: 3.13051, lng: 101.67101 }, deps())).toHaveLength(2)
+    expect(calls).toHaveLength(1)
+  })
+})
