@@ -152,7 +152,7 @@ function Ballot({ code, m, centre }: { code: string; m: MamakState; centre: LatL
   )
 }
 
-function Count({ code, m, centre, onPin }: { code: string; m: MamakState; centre: LatLng; onPin: () => void }) {
+function Count({ code, m, centre, onPin, onLocked }: { code: string; m: MamakState; centre: LatLng; onPin: () => void; onLocked: () => void }) {
   const counts = m.counts ?? m.options!.map(() => 0)
   const [chosen, setChosen] = useState<number | null>(null)
   const pick = chosen ?? leaderOf(counts)
@@ -182,7 +182,7 @@ function Count({ code, m, centre, onPin }: { code: string; m: MamakState; centre
         ))}
       </div>
       {target && (
-        <button type="button" className="mamak-jom" onClick={() => void send('mamakLock', code, { option: pick })}>
+        <button type="button" className="mamak-jom" onClick={() => void send('mamakLock', code, { option: pick }).then(onLocked, () => {})}>
           {`kunci ${target.name.toLowerCase()}!`}
         </button>
       )}
@@ -202,7 +202,7 @@ function DropPin({ onPin }: { onPin: () => void }) {
   )
 }
 
-function Locked({ code, place, m, isHost }: { code: string; place: MamakPlace; m: MamakState; isHost: boolean }) {
+function Locked({ code, place, m, isHost, onChange }: { code: string; place: MamakPlace; m: MamakState; isHost: boolean; onChange: () => void }) {
   const goodbye = async () => {
     if (!isHost) await send('mamakDecline', code).catch(() => {})
     window.location.assign('/')
@@ -239,6 +239,11 @@ function Locked({ code, place, m, isHost }: { code: string; place: MamakPlace; m
       <button type="button" className="btn btn-ghost" onClick={() => void goodbye()}>
         i'm good
       </button>
+      {isHost && (
+        <button type="button" className="doodle-link mamak-change" onClick={onChange}>
+          change
+        </button>
+      )}
     </>
   )
 }
@@ -247,11 +252,16 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
   const m = view.mamak
   const [pinning, setPinning] = useState(false)
   const onPin = () => setPinning(true)
+  const waiting = !!m && m.options === null
   useEffect(() => {
-    if (m && m.options === null) void send('mamakOptions', code).catch(() => {})
-    // Once on open: later polls bring the stored options.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!waiting) return
+    // Ask now, then again every 20 s until the options arrive (Overpass can be down or slow at the whistle).
+    const ask = () => void send('mamakOptions', code).catch(() => {})
+    ask()
+    const t = window.setInterval(ask, 20_000)
+    return () => window.clearInterval(t)
+  }, [waiting, code])
+  const [changing, setChanging] = useState(false)
   if (!m) return null
   const centre = parkCentre(view.arena.boundary)
   if (pinning)
@@ -261,6 +271,7 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
         onCancel={() => setPinning(false)}
         onPick={(pin, name) => {
           setPinning(false)
+          setChanging(false)
           void send('mamakLock', code, { pin, name }).catch(() => {})
         }}
       />
@@ -270,20 +281,23 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
       <button type="button" className="mamak-back" aria-label="Back" onClick={onClose}>
         ✕
       </button>
-      {m.locked ? (
-        <Locked code={code} place={m.locked} m={m} isHost={isHost} />
+      {m.locked && !changing ? (
+        <Locked code={code} place={m.locked} m={m} isHost={isHost} onChange={() => setChanging(true)} />
       ) : (
         <>
           <h1 className="mamak-h1">{isHost ? 'kira undi' : 'mamak mana?'}</h1>
           {m.options === null ? (
-            <p className="mamak-wait">finding mamaks…</p>
+            <>
+              <p className="mamak-wait">finding mamaks…</p>
+              {isHost && <DropPin onPin={onPin} />}
+            </>
           ) : m.options.length === 0 ? (
             <>
               <p className="mamak-wait">no mamak nearby</p>
               {isHost && <DropPin onPin={onPin} />}
             </>
           ) : isHost ? (
-            <Count code={code} m={m} centre={centre} onPin={onPin} />
+            <Count code={code} m={m} centre={centre} onPin={onPin} onLocked={() => setChanging(false)} />
           ) : (
             <Ballot code={code} m={m} centre={centre} />
           )}

@@ -147,6 +147,8 @@ describe('Results, jom mamak', () => {
     render(<Results code="ABC234" view={over()} isHost={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(scroll).toHaveBeenCalled()
+    // A box-less (display: contents) element can't be scrolled to in a real browser.
+    expect((scroll.mock.contexts[0] as HTMLElement).style.display).not.toBe('contents')
   })
 
   it('a marshal or the organiser sees results with jom mamak above Play again', () => {

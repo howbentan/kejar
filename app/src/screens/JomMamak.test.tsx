@@ -35,7 +35,10 @@ beforeEach(() => {
   assign = vi.fn()
   Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, assign } })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 describe('JomMamak', () => {
   it('shows "finding mamaks…" while options are null, and asks for them on mount', () => {
@@ -80,6 +83,26 @@ describe('JomMamak', () => {
     fireEvent.click(screen.getByRole('button', { name: 'drop a pin' }))
     fireEvent.click(screen.getByRole('button', { name: 'fake pick' }))
     await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakLock', { code: 'ABC234', token: 't', pin: { lat: 3.02, lng: 101 }, name: 'Pak Abu' }))
+  })
+
+  it('keeps asking for the mamaks every 20 s while none have come', async () => {
+    vi.useFakeTimers()
+    show({ options: null })
+    expect(api.call.mock.calls.filter((c) => c[0] === 'mamakOptions')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(api.call.mock.calls.filter((c) => c[0] === 'mamakOptions')).toHaveLength(2)
+    vi.useRealTimers()
+  })
+
+  it('the organiser can drop a pin while the mamaks are still being found', () => {
+    show({ options: null }, true)
+    expect(screen.getByRole('button', { name: 'drop a pin' })).toBeTruthy()
+  })
+
+  it('the organiser can change a locked mamak', () => {
+    show({ locked: { name: 'Pelita', at: { lat: 3.13, lng: 101.67 }, distM: 450, allDay: true }, counts: [2, 5, 1] }, true)
+    fireEvent.click(screen.getByRole('button', { name: 'change' }))
+    expect(screen.getByText('kira undi')).toBeTruthy()
   })
 
   it("the locked card links to Waze and shows who's coming", () => {

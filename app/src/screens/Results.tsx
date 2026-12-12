@@ -145,8 +145,9 @@ export default function Results({ code, view, isHost }: { code: string; view: Vi
     <>
       {canCard && <ShareCardInline code={code} onReady={setCardReady} onClose={() => results.current?.scrollIntoView({ behavior: 'smooth' })} jom={jom.button} />}
       <Screen>
-        <div ref={results} style={{ display: 'contents' }} />
-        <Wordmark size={28} />
+        <div ref={results}>
+          <Wordmark size={28} />
+        </div>
         <ResultsSummary view={view} />
         {canCard && cardReady === false && <ShareCardButton code={code} view={view} />}
         <PostGameFeedback code={code} view={view} />

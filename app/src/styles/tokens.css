@@ -1881,3 +1881,4 @@ html body .feed-list p { font-size: 16px; line-height: 1.2; }
 .share-card-foot { position: sticky; bottom: 0; width: 100%; display: grid; gap: 12px; padding: 40px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0A0A0B 45%); }
 .share-card-foot .share-card-bar { position: static; padding: 0; }
 .pin-picker .map-me { display: none; }
+.mamak-change { justify-self: center; background: none; border: none; color: #9A9A96; font: 16px "Kejar Hand", cursive; text-decoration: underline; }
