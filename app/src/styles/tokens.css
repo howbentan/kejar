@@ -130,7 +130,6 @@ th { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: upperca
 th:first-child, td:first-child { padding-left: 0; }
 th:last-child, td:last-child { padding-right: 0; }
 /* A centred screen (Paused, Removed) centres its eyebrow too. */
-.screen-centred > .eyebrow { text-align: center; }
 
 /* "You've been pinged" ripple */
 .ping-ripple {
@@ -1481,7 +1480,6 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 
 /* House arrest (legendary redesign G): the countdown in a ring of the time left, the circle, the distance, one rule. */
 /* House arrest (design 2026-12-11, G3): the time in an orange comic panel, then the map inside a bitten cheese ring. */
-.screen:has(> .arrest-comic) > .eyebrow { align-self: center; text-align: center; }
 .arrest-comic { position: relative; align-self: center; width: 266px; margin-top: 18px; rotate: -3deg; }
 .arrest-tag { position: absolute; left: 18px; top: -20px; z-index: 2; background: #5B2EB8; color: #F5F5F3; border: 3px solid #141414; padding: 3px 12px 6px; font: 400 18px var(--font); rotate: -4deg; box-shadow: 3px 3px 0 #000; }
 .arrest-panel { position: relative; background: #F5A524; border: 4px solid #141414; box-shadow: 7px 8px 0 #000; padding: 22px 0 10px; overflow: hidden; text-align: center; }
