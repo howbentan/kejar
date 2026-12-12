@@ -33,15 +33,16 @@ export function Screen({ eyebrow, centred = false, children }: { eyebrow?: strin
  */
 function ScreenHead({ eyebrow }: { eyebrow: string }) {
   let label = eyebrow.replace(/^kejar\.?\s*(·\s*)?/i, '').trim()
-  const code = /\s([A-Za-z0-9]{6})$/.exec(` ${label}`)?.[1]
-  if (code && /\d/.test(code)) label = label.slice(0, -code.length).trim()
+  // Only labels that start with "kejar." carry a code (codes can be all letters, so no digit test).
+  const code = label !== eyebrow.trim() ? /\s([A-Za-z0-9]{6})$/.exec(` ${label}`)?.[1] : undefined
+  if (code) label = label.slice(0, -code.length).trim()
   const red = /penjara|luar garisan/i.test(label)
   return (
     <div className="screen-head">
       {/* Drawn by CSS, not text: it's decoration, so it stays out of the page's words. */}
       <span className="screen-wm" aria-hidden="true" />
       {label && <p className={red ? 'eyebrow screen-tag red' : 'eyebrow screen-tag'}>{label}</p>}
-      {code && /\d/.test(code) && <span className="screen-code">{code}</span>}
+      {code && <span className="screen-code">{code}</span>}
     </div>
   )
 }
