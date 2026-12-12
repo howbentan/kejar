@@ -1,0 +1,91 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MamakState } from '../../shared/views.js'
+import { testView } from './testView'
+
+const api = vi.hoisted(() => ({ call: vi.fn() }))
+vi.mock('../game/api', () => ({ call: api.call, ApiError: class extends Error {} }))
+vi.mock('../game/auth', () => ({ credentials: () => ({ token: 't' }) }))
+
+import JomMamak from './JomMamak'
+
+const opts = ['Nasi Kandar Pelita', 'Syed Bistro', 'Penang Kayu'].map((name, k) => ({
+  id: `node/${k}`,
+  name,
+  at: { lat: 3.01 + k * 0.001, lng: 101.0 },
+  distM: 400 + k * 200,
+  walkMin: 6 + k * 3,
+  driveMin: 2 + k,
+  allDay: k !== 1,
+}))
+const base: MamakState = { closesAt: 9e12, options: opts, myVote: null, voted: 8, voters: 11, counts: null, locked: null, coming: 11, declined: 0, iDeclined: false }
+const show = (m: Partial<MamakState>, isHost = false) =>
+  render(<JomMamak code="ABC234" view={testView({ phase: 'ended', mamak: { ...base, ...m } })} isHost={isHost} onClose={() => {}} />)
+
+let assign: ReturnType<typeof vi.fn>
+beforeEach(() => {
+  api.call.mockReset().mockResolvedValue({ ok: true })
+  assign = vi.fn()
+  Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, assign } })
+})
+afterEach(cleanup)
+
+describe('JomMamak', () => {
+  it('shows "finding mamaks…" while options are null, and asks for them on mount', () => {
+    show({ options: null })
+    expect(screen.getByText('finding mamaks…')).toBeTruthy()
+    expect(api.call).toHaveBeenCalledWith('mamakOptions', { code: 'ABC234', token: 't' })
+  })
+
+  it('shows "no mamak nearby" with no options, and the organiser gets "drop a pin"', () => {
+    show({ options: [] })
+    expect(screen.getByText('no mamak nearby')).toBeTruthy()
+    expect(screen.queryByText('drop a pin')).toBeNull()
+    cleanup()
+    show({ options: [], counts: [] }, true)
+    expect(screen.getByText('drop a pin')).toBeTruthy()
+  })
+
+  it('tapping a ballot box votes for that mamak, and the X sits in the tapped box', async () => {
+    show({})
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for Syed Bistro' }))
+    await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakVote', { code: 'ABC234', token: 't', option: 1 }))
+    expect(screen.getByRole('button', { name: 'Vote for Syed Bistro' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Vote for Penang Kayu' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('after voting it reads "dah undi. 8 of 11 voted"', () => {
+    show({ myVote: 0 })
+    expect(screen.getByText('dah undi. 8 of 11 voted')).toBeTruthy()
+  })
+
+  it('the organiser sees the count and locks the leader, or another row they tap', async () => {
+    show({ counts: [2, 5, 1] }, true)
+    expect(screen.getByText('5 undi')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'kunci syed bistro!' })).toBeTruthy()
+    fireEvent.click(screen.getByText('Penang Kayu'))
+    fireEvent.click(screen.getByRole('button', { name: 'kunci penang kayu!' }))
+    await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakLock', { code: 'ABC234', token: 't', option: 2 }))
+  })
+
+  it("the locked card links to Waze and shows who's coming", () => {
+    show({ locked: { name: 'Nasi Kandar Pelita', at: { lat: 3.13, lng: 101.67 }, distM: 450, allDay: true }, coming: 8, declined: 2 })
+    expect(screen.getByText('jom!')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'bawa aku ke sana' }).getAttribute('href')).toBe('https://waze.com/ul?ll=3.13,101.67&navigate=yes')
+    expect(screen.getByText('8 datang · 2 tak')).toBeTruthy()
+  })
+
+  it('"i\'m good" declines and goes home; the organiser just goes home', async () => {
+    const locked = { name: 'Pelita', at: { lat: 3.13, lng: 101.67 }, distM: 450, allDay: true }
+    show({ locked })
+    fireEvent.click(screen.getByRole('button', { name: "i'm good" }))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
+    expect(api.call).toHaveBeenCalledWith('mamakDecline', { code: 'ABC234', token: 't' })
+    cleanup()
+    api.call.mockClear()
+    show({ locked }, true)
+    fireEvent.click(screen.getByRole('button', { name: "i'm good" }))
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(2))
+    expect(api.call).not.toHaveBeenCalledWith('mamakDecline', expect.anything())
+  })
+})

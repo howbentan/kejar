@@ -1824,3 +1824,51 @@ html body .screen-code { margin-left: auto; font: 13px var(--mono); color: var(-
 }
 html body .feed-list p, html body .feed-list .feed-ic { font-family: 'Kejar Hand', var(--font) !important; }
 html body .feed-list p { font-size: 16px; line-height: 1.2; }
+
+/* jom mamak (design 2026-12-12): the ballot, the count, and the locked card. */
+.mamak-screen { position: fixed; inset: 0; z-index: 57; overflow-y: auto; background: #0A0A0B; padding: calc(env(safe-area-inset-top) + 20px) 18px 32px; display: grid; gap: 14px; align-content: start; }
+.mamak-back { justify-self: end; width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid #F5F5F3; background: transparent; color: #F5F5F3; font: 20px/1 'Kejar Hand', cursive; }
+.mamak-h1 { font: 44px/.95 'Kejar Hand', cursive; color: #F5F5F3; margin: 0; }
+.mamak-wait { font: 20px 'Kejar Hand', cursive; color: #9A9A96; margin: 0; }
+.mamak-paper { position: relative; background: #F5F5F3; color: #0A0A0B; border: 3px solid #0A0A0B; box-shadow: 6px 7px 0 #000; rotate: -1deg; padding: 4px 0 10px; }
+.mamak-ttl { text-align: center; padding: 8px 10px 4px; }
+.mamak-ttl b { display: block; font: 26px/1 'Kejar Hand', cursive; font-weight: 400; }
+.mamak-ttl small { font: 14px 'Kejar Hand', cursive; color: #5A5A5E; }
+.mamak-row { display: grid; grid-template-columns: 22px 1fr 66px 58px; align-items: center; gap: 8px; margin: 0 10px; padding: 8px 0; border-top: 2px solid #0A0A0B; }
+.mamak-paper > .mamak-row:first-child { border-top: none; }
+.mamak-row:last-child { border-bottom: 2px solid #0A0A0B; }
+.mamak-row.win { background: #C6FF3D; margin: 0; padding-left: 10px; padding-right: 10px; }
+.mamak-no { font: 20px 'Kejar Hand', cursive; text-align: center; }
+.mamak-nm { font: 19px/1.05 'Kejar Hand', cursive; }
+.mamak-eta { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+.mamak-eta i { font-style: normal; padding: 0 5px 1px; border: 1.8px solid #0A0A0B; font: 12px 'Kejar Hand', cursive; border-radius: 3px; background: #fff; }
+.mamak-eta i.d { background: #0A0A0B; color: #F5F5F3; }
+.mamak-hrs { font: 12px 'Kejar Hand', cursive; color: #3F7F0A; margin-top: 2px; }
+.mamak-mini { width: 66px; height: 56px; border: 2px solid #0A0A0B; display: block; }
+.mamak-box { width: 54px; height: 54px; border: 3px solid #0A0A0B; background: #fff; position: relative; padding: 0; border-radius: 0; }
+.mamak-x { position: absolute; inset: -4px; width: 62px; height: 62px; transform-origin: 50% 50%; animation: mamak-pop 1s both; }
+.mamak-x path.a, .mamak-x path.b { stroke-dasharray: 70; stroke-dashoffset: 70; animation: mamak-draw .3s .05s forwards; }
+.mamak-x path.b { animation-delay: .35s; }
+.mamak-x .sp { opacity: 0; animation: mamak-spark .5s .62s; }
+@keyframes mamak-draw { to { stroke-dashoffset: 0 } }
+@keyframes mamak-pop { 0%, 64% { transform: scale(1) rotate(0) } 76% { transform: scale(1.14) rotate(-5deg) } 100% { transform: scale(1) rotate(0) } }
+@keyframes mamak-spark { 0% { opacity: 0 } 30% { opacity: 1 } 100% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .mamak-x, .mamak-x .sp { animation: none; } .mamak-x path.a, .mamak-x path.b { animation: none; stroke-dashoffset: 0; } }
+.mamak-tally { text-align: center; }
+.mamak-tally small { display: block; font: 12px 'Kejar Hand', cursive; color: #5A5A5E; }
+.mamak-ink { display: flex; align-items: center; gap: 10px; justify-content: center; font: 16px 'Kejar Hand', cursive; color: #F5F5F3; }
+.mamak-jom, .mamak-waze { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 0 14px; border: 3px solid #0A0A0B; outline: 2.5px solid #F5F5F3; border-radius: 6px; box-shadow: 6px 7px 0 #000; font: 26px/1 'Kejar Hand', cursive; color: #0A0A0B; text-decoration: none; width: 100%; }
+.mamak-jom { background: #FFD60A radial-gradient(rgba(0, 0, 0, .08) 1.1px, transparent 1.3px) 0 0 / 7px 7px; rotate: 1.2deg; }
+.mamak-waze { background: #33CCFF radial-gradient(rgba(255, 255, 255, .18) 1.1px, transparent 1.3px) 0 0 / 7px 7px; rotate: -1.5deg; }
+.mamak-pinline { font: 15px 'Kejar Hand', cursive; color: #6A6A66; text-align: center; margin: 0; }
+.mamak-pinline .doodle-link { background: none; border: none; padding: 0; color: #F5F5F3; font: inherit; }
+.mamak-big { position: relative; border: 3px solid #0A0A0B; outline: 2.5px solid #C6FF3D; border-radius: 6px; box-shadow: 7px 8px 0 #000; background: #141416; overflow: hidden; }
+.mamak-route { display: block; width: 100%; height: 200px; }
+.mamak-stamp { position: absolute; right: 12px; top: 12px; rotate: 8deg; padding: 4px 16px 8px; border: 4px solid #FFD60A; color: #FFD60A; font: 30px/1 'Kejar Hand', cursive; background: rgba(10, 10, 11, .75); }
+.mamak-info { padding: 14px 14px 16px; }
+.mamak-bignm { font: 32px/1 'Kejar Hand', cursive; color: #F5F5F3; }
+.mamak-meta { font: 16px 'Kejar Hand', cursive; color: #9A9A96; margin-top: 6px; }
+.mamak-heads { display: flex; align-items: center; }
+.mamak-heads svg { margin-left: -6px; }
+.mamak-heads svg:first-child { margin-left: 0; }
+.mamak-heads span { margin-left: 8px; font: 17px 'Kejar Hand', cursive; color: #F5F5F3; }
