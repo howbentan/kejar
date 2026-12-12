@@ -16,7 +16,7 @@ import { useWakeLock } from '../game/useWakeLock'
 import { Screen } from '../game/ui'
 import { GameClock } from '../game/ChaseLayout'
 import { Feed } from './RunnerChase'
-import { HomeButton, PlayAgain, ResultsSummary } from './Results'
+import { HomeButton, PlayAgain, ResultsSummary, useJomMamak } from './Results'
 import CollectBoxes from '../game/CollectBoxes'
 
 /**
@@ -39,6 +39,8 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
   const senderPositions = Object.values(view.sosPositions)
   const senderPos = senderPositions.length === 1 ? senderPositions[0] : null
   const ended = view.phase === 'ended'
+  // Hooks before any early return; nothing shows until the game ends (view.mamak is null till then).
+  const jom = useJomMamak(code, view, view.me.id === 'host')
 
   return (
     <Screen eyebrow={view.phase === 'hiding' ? 'Marshal · hide phase' : 'Marshal · live'}>
@@ -46,8 +48,10 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
         <>
           <ResultsSummary view={view} />
           {view.me.id === 'host' && <CollectBoxes tupperware={view.tupperware} />}
+          {jom.button}
           {view.me.id === 'host' && <PlayAgain />}
           <HomeButton ghost={view.me.id === 'host'} />
+          {jom.screen}
         </>
       )}
       {/* Brand pass (2026-12-11): the clock in a lime comic panel, the counts as doodle tiles. */}

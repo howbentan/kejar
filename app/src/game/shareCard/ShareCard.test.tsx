@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testView } from '../../screens/testView'
-import { ShareCardButton } from './ShareCard'
+import { ShareCardButton, ShareCardInline } from './ShareCard'
 
 const call = vi.fn()
 vi.mock('../api', () => ({ call: (...a: unknown[]) => call(...a) }))
@@ -113,3 +113,28 @@ describe('ShareCardButton', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
+
+describe('ShareCardInline', () => {
+  it('shows nothing until the card is drawn, then the card in the page with jom above the bar', async () => {
+    const onReady = vi.fn()
+    const onClose = vi.fn()
+    render(<ShareCardInline code="ABC234" onReady={onReady} onClose={onClose} jom={<button type="button">jom mamak!</button>} />)
+    expect(screen.queryByAltText('Your share card')).toBeNull()
+    await waitFor(() => expect(screen.getByAltText('Your share card')).toBeInTheDocument())
+    expect(onReady).toHaveBeenLastCalledWith(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const foot = document.querySelector('.share-card-foot')!
+    expect(foot.firstElementChild!.textContent).toBe('jom mamak!')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('reports not ready and shows nothing when the card cannot be made', async () => {
+    call.mockRejectedValueOnce(new Error('no card'))
+    const onReady = vi.fn()
+    const { container } = render(<ShareCardInline code="ABC234" onReady={onReady} onClose={() => {}} jom={null} />)
+    await waitFor(() => expect(onReady).toHaveBeenLastCalledWith(false))
+    expect(container.textContent).toBe('')
+  })
+})
+

@@ -1,14 +1,38 @@
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testView } from './testView'
 
-vi.mock('../game/api', () => ({ call: vi.fn(), ApiError: class extends Error {} }))
+const api = vi.hoisted(() => ({ call: vi.fn() }))
+vi.mock('../game/api', () => ({ call: api.call, ApiError: class extends Error {} }))
+vi.mock('../game/auth', () => ({ credentials: () => ({ token: 't' }) }))
+const card = vi.hoisted(() => ({ ready: true }))
+vi.mock('../game/shareCard/ShareCard', async () => {
+  const { useEffect } = await import('react')
+  return {
+    ShareCardButton: () => <button type="button">Share your card</button>,
+    ShareCardInline: (p: { onReady: (r: boolean) => void; onClose: () => void; jom: React.ReactNode }) => {
+      useEffect(() => p.onReady(card.ready), [])
+      return card.ready ? (
+        <div data-testid="inline-card">
+          <div className="share-card-foot">
+            {p.jom}
+            <button type="button" aria-label="Close" onClick={p.onClose} />
+          </div>
+        </div>
+      ) : null
+    },
+  }
+})
 const maps = vi.hoisted(() => [] as { stash?: unknown; fit?: unknown }[])
 vi.mock('../game/Map', () => ({ default: (p: { stash?: unknown; fit?: unknown }) => (maps.push(p), <div data-testid="box-map" />) }))
 
 import Results from './Results'
 
 afterEach(cleanup)
+beforeEach(() => {
+  card.ready = true
+  api.call.mockReset().mockResolvedValue({ ok: true })
+})
 
 const roster = [
   { id: 'r1', name: 'Aina', role: 'runner' as const, tag_id: 7, jailed: false },
@@ -106,3 +130,52 @@ describe('Results: bring it home', () => {
     expect(screen.queryByText(/Bawa balik/)).toBeNull()
   })
 })
+
+describe('Results, jom mamak', () => {
+  const mamak = { closesAt: 9e12, options: [], myVote: null, voted: 0, voters: 3, counts: null, locked: null, coming: 3, declined: 0, iDeclined: false }
+  const over = (o: object = {}) => testView({ phase: 'ended', roster, results: null, mamak, ...o })
+
+  it('a runner lands on the share card with jom mamak above the share bar', () => {
+    render(<Results code="ABC234" view={over()} isHost={false} />)
+    const foot = screen.getByTestId('inline-card').querySelector('.share-card-foot')!
+    expect(foot.firstElementChild!.textContent).toContain('jom mamak!')
+  })
+
+  it('✕ scrolls to the results', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    render(<Results code="ABC234" view={over()} isHost={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(scroll).toHaveBeenCalled()
+  })
+
+  it('a marshal or the organiser sees results with jom mamak above Play again', () => {
+    render(<Results code="ABC234" view={over()} isHost />)
+    expect(screen.queryByTestId('inline-card')).toBeNull()
+    const jom = screen.getByRole('button', { name: 'jom mamak!' })
+    expect(jom.compareDocumentPosition(screen.getByRole('link', { name: 'Play again' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('with the card not ready, the jom button sits in the results', () => {
+    card.ready = false
+    render(<Results code="ABC234" view={over()} isHost={false} />)
+    expect(screen.getByRole('button', { name: 'jom mamak!' })).toBeInTheDocument()
+  })
+
+  it('no jom button when view.mamak is null', () => {
+    render(<Results code="ABC234" view={over({ mamak: null })} isHost={false} />)
+    expect(screen.queryByRole('button', { name: 'jom mamak!' })).toBeNull()
+  })
+
+  it('asks for mamakOptions once on mount', () => {
+    render(<Results code="ABC234" view={over()} isHost={false} />)
+    expect(api.call.mock.calls.filter((c) => c[0] === 'mamakOptions')).toEqual([['mamakOptions', { code: 'ABC234', token: 't' }]])
+  })
+
+  it('tapping jom mamak! opens the ballot', () => {
+    render(<Results code="ABC234" view={over()} isHost={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'jom mamak!' }))
+    expect(screen.getByText('mamak mana?')).toBeInTheDocument()
+  })
+})
+

@@ -5,7 +5,7 @@ import { testView } from './testView'
 
 const state = vi.hoisted(() => ({ view: null as View | null, noSignal: false }))
 vi.mock('../game/useGameState', () => ({ useGameState: () => ({ view: state.view, error: '', refresh: vi.fn(), noSignal: state.noSignal }) }))
-vi.mock('../game/api', () => ({ call: vi.fn(), ApiError: class extends Error {} }))
+vi.mock('../game/api', () => ({ call: vi.fn(async () => ({ ok: true })), ApiError: class extends Error {} }))
 vi.mock('../game/Map', () => ({ default: () => null }))
 // jsdom has no matchMedia, which the marshal alerts card checks.
 vi.mock('../game/push', () => ({
@@ -136,6 +136,23 @@ describe('GameScreen safety routing', () => {
     expect(screen.getByText('Dikejar escaped.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Play again' })).toHaveAttribute('href', '/host/new')
     expect(screen.getByRole('tab', { name: /after game/i })).toBeInTheDocument()
+  })
+
+  it('the organiser at game over gets jom mamak above Play again', () => {
+    const base = testView()
+    localStorage.clear()
+    localStorage.setItem('kejar.organiser', JSON.stringify({ organiserToken: 'h1', name: 'Owner' }))
+    state.view = testView({
+      phase: 'ended',
+      me: { ...base.me, id: 'host', name: 'Owner', role: 'marshal', tag_id: null },
+      results: { winner: 'runners', survivors: ['r1'], longestSurvivor: null, mostCatches: null, jailbreakHero: null },
+      mamak: { closesAt: 9e12, options: [], myVote: null, voted: 0, voters: 3, counts: [], locked: null, coming: 3, declined: 0, iDeclined: false },
+    })
+    render(<GameScreen code="ABC234" />)
+    const jom = screen.getByRole('button', { name: 'jom mamak!' })
+    expect(jom.compareDocumentPosition(screen.getByRole('link', { name: 'Play again' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(jom)
+    expect(screen.getByText('kira undi')).toBeInTheDocument()
   })
 
   it('a cancelled game shows Game cancelled to everyone, with no SOS and no results', () => {

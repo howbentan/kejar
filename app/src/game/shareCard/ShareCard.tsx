@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ShareCardData } from '../../../shared/shareCard.js'
 import type { View } from '../../../shared/views.js'
 import { call } from '../api'
@@ -64,6 +64,84 @@ async function drawPng(...[layout, base, arena, footer]: [ReturnType<typeof card
  * an iPhone drops a share that waits on anything after the tap.
  */
 function Preview({ code, onClose }: { code: string; onClose: () => void }) {
+  const card = useCard(code)
+  return (
+    <div className="share-card-sheet" role="dialog" aria-modal="true" aria-label="Your card">
+      {card.error ? (
+        <p className="share-card-error">{card.error}</p>
+      ) : card.url ? (
+        <img className="share-card-img" src={card.url} alt="Your share card" />
+      ) : (
+        <p className="share-card-wait">Drawing your card…</p>
+      )}
+      <ShareBar card={card} onClose={onClose} />
+    </div>
+  )
+}
+
+/**
+ * Game over, card first (jom mamak design 2026-12-12): the card sits in the page, with `jom` and the share bar fixed
+ * under it. Nothing shows until the card is drawn; `onReady` says whether it was (false when it couldn't be made).
+ */
+export function ShareCardInline({ code, onReady, onClose, jom }: { code: string; onReady: (ready: boolean) => void; onClose: () => void; jom: ReactNode }) {
+  const card = useCard(code)
+  const ready = !!card.url && !card.error
+  const latestReady = useRef(onReady)
+  latestReady.current = onReady
+  useEffect(() => {
+    if (card.error) latestReady.current(false)
+    else if (card.url) latestReady.current(true)
+  }, [card.error, card.url])
+  if (!ready) return null
+  return (
+    <div className="share-card-inline">
+      <img className="share-card-img" src={card.url!} alt="Your share card" />
+      <div className="share-card-foot">
+        {jom}
+        <ShareBar card={card} onClose={onClose} />
+      </div>
+    </div>
+  )
+}
+
+type Card = ReturnType<typeof useCard>
+
+function ShareBar({ card, onClose }: { card: Card; onClose: () => void }) {
+  const { file, saveUrl } = card
+  const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
+  const share = () => {
+    if (file) navigator.share({ files: [file] }).catch(() => {})
+  }
+  const save = () => {
+    if (!saveUrl) return
+    const a = document.createElement('a')
+    a.href = saveUrl
+    a.download = FILE
+    a.click()
+  }
+  return (
+    <div className="share-card-bar">
+      <button type="button" className="share-btn share-close" aria-label="Close" onClick={onClose}>
+        <Icon kind="close" />
+      </button>
+      {saveUrl && (
+        <button type="button" className="share-btn" aria-label="Save image" onClick={save}>
+          <Icon kind="save" />
+          <span>save</span>
+        </button>
+      )}
+      {canShare && (
+        <button type="button" className="share-btn share-primary" aria-label="Share" onClick={share}>
+          <Icon kind="share" />
+          <span>share</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Draws my card once: the screen copy (`url`), and the copy to share or save (`file`, `saveUrl`). */
+function useCard(code: string) {
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [saveUrl, setSaveUrl] = useState<string | null>(null)
@@ -92,44 +170,5 @@ function Preview({ code, onClose }: { code: string; onClose: () => void }) {
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
   useEffect(() => () => void (saveUrl && URL.revokeObjectURL(saveUrl)), [saveUrl])
 
-  const canShare = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
-  const share = () => {
-    if (file) navigator.share({ files: [file] }).catch(() => {})
-  }
-  const save = () => {
-    if (!saveUrl) return
-    const a = document.createElement('a')
-    a.href = saveUrl
-    a.download = FILE
-    a.click()
-  }
-
-  return (
-    <div className="share-card-sheet" role="dialog" aria-modal="true" aria-label="Your card">
-      {error ? (
-        <p className="share-card-error">{error}</p>
-      ) : url ? (
-        <img className="share-card-img" src={url} alt="Your share card" />
-      ) : (
-        <p className="share-card-wait">Drawing your card…</p>
-      )}
-      <div className="share-card-bar">
-        <button type="button" className="share-btn share-close" aria-label="Close" onClick={onClose}>
-          <Icon kind="close" />
-        </button>
-        {saveUrl && (
-          <button type="button" className="share-btn" aria-label="Save image" onClick={save}>
-            <Icon kind="save" />
-            <span>save</span>
-          </button>
-        )}
-        {canShare && (
-          <button type="button" className="share-btn share-primary" aria-label="Share" onClick={share}>
-            <Icon kind="share" />
-            <span>share</span>
-          </button>
-        )}
-      </div>
-    </div>
-  )
+  return { file, url, saveUrl, error }
 }
