@@ -26,3 +26,12 @@ describe('text that must not collide (tokens.css)', () => {
     expect(lh).toBeGreaterThanOrEqual(1.25)
   })
 })
+
+// Playtest 2026-12-13: house arrest is seen from the top now, so the intro's ring lands round, not tipped back.
+describe('the Super Ring intro (tokens.css)', () => {
+  it('ends on a round ring, matching the flat float', () => {
+    const frames = /@keyframes ri-hole \{([^\n]*)\}/.exec(css)?.[1] ?? ''
+    expect(frames).toContain('opacity')
+    expect(frames).not.toContain('scaleY')
+  })
+})

@@ -55,7 +55,14 @@ describe('kejarMapStyle', () => {
   it('draws names below the game layers', () => {
     const ids = all.map((l) => l.id)
     expect(ids[ids.length - 1]).not.toBe('arena')
-    expect(ids.indexOf('street-names')).toBeGreaterThan(ids.indexOf('roads'))
+    expect(ids.indexOf('park-names')).toBeGreaterThan(ids.indexOf('roads'))
+  })
+
+  // Playtest 2026-12-13: street and area names cluttered the map.
+  it('shows no street or area names', () => {
+    const ids = all.map((l) => l.id)
+    expect(ids).not.toContain('street-names')
+    expect(ids).not.toContain('place-names')
   })
 })
 
@@ -80,7 +87,6 @@ describe('ownMapStyle (our Protomaps file)', () => {
     expect(get('paths').filter).toEqual(['==', ['get', 'kind'], 'path'])
     expect(get('roads').filter).toEqual(['!', ['==', ['get', 'kind'], 'path']])
     expect(get('park')['source-layer']).toBe('landuse')
-    expect(get('place-names')['source-layer']).toBe('places')
     expect(get(BUILDINGS_3D).paint!['fill-extrusion-height']).toEqual(['coalesce', ['get', 'height'], 8])
     expect(get(BUILDINGS_3D).paint!['fill-extrusion-base']).toEqual(['coalesce', ['get', 'min_height'], 0])
   })

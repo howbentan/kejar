@@ -23,7 +23,7 @@ export const ARREST_PING_MS = 5_000
 
 /**
  * Super Ring's house arrest (new power-ups §6.2), in place of the chase screen while `view.arrest` is set: the time
- * left in a comic panel (held still while paused), the live map in 3D, clipped to the 26 m line, inside a Super Ring
+ * left in a comic panel (held still while paused), the live map seen from the top, clipped to the 26 m line, inside a Super Ring
  * float that is bitten away as time runs out (design G4), how far I am from the edge, and the one rule. While it waits for a
  * fresh fix (after an auto-jail or Mak Kau Hijau) it asks them to open Kejar, with the seconds left. `released` is
  * the moment after it ends free: the Super Ring pop (bail revoked goes to the normal Penjara screen).
@@ -35,7 +35,7 @@ export default function HouseArrest({ code, view, released = false, locationOff 
   // The server only moves on when an open phone polls, and the release check needs fresh fixes: keep the screen on.
   useWakeLock(!!arrest)
   useLocationPings(code, !!arrest && !view.paused, ARREST_PING_MS, true)
-  // The map hands over how it projects the ground, so the float sits on the 26 m line in 3D.
+  // The map hands over how it projects the ground, so the float sits on the 26 m line.
   const [project, setProject] = useState<MapProjector | null>(null)
   const onCamera = useCallback((p: MapProjector) => setProject(() => p), [])
 
@@ -87,7 +87,6 @@ export default function HouseArrest({ code, view, released = false, locationOff 
             height={RING_BOX.h}
             circle={centre ? { ...centre, radiusM: ARREST_RADIUS_M } : null}
             circleRadiusPx={ARREST_RING_PX}
-            forceThreeD
             bare
             onCamera={onCamera}
           />

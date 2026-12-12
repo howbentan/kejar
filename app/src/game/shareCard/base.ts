@@ -160,34 +160,10 @@ function defaultMake(el: HTMLElement, arena: CardArena): MapLike {
 
 /** The card zooms in past the fitted view, so the park fills the frame and less of the dark outside shows. */
 export const CARD_ZOOM_IN = 0.35
-const WALL = 'card-wall'
+/** Plain grey blocks with no texture (playtest 2026-12-13: the window texture was too busy). */
+const BLOCK = '#3A3A40'
 
-/** A comic wall texture for the 3D buildings: a lit concrete face, a grid of windows and a few hatch strokes. */
-function wallTexture(): { width: number; height: number; data: Uint8ClampedArray } | null {
-  const c = document.createElement('canvas')
-  c.width = c.height = 32
-  const t = c.getContext('2d')
-  if (!t) return null
-  t.fillStyle = '#4A4A52'
-  t.fillRect(0, 0, 32, 32)
-  t.fillStyle = '#6A6A74'
-  t.fillRect(0, 0, 32, 2)
-  t.fillStyle = '#1A1A1E'
-  for (const x of [4, 18]) for (const y of [6, 19]) t.fillRect(x, y, 9, 8)
-  t.fillStyle = 'rgba(198,255,61,0.55)'
-  t.fillRect(18, 6, 9, 8)
-  t.strokeStyle = 'rgba(10,10,11,0.5)'
-  t.lineWidth = 1
-  t.beginPath()
-  t.moveTo(2, 30)
-  t.lineTo(8, 24)
-  t.moveTo(24, 31)
-  t.lineTo(30, 25)
-  t.stroke()
-  return { width: 32, height: 32, data: t.getImageData(0, 0, 32, 32).data }
-}
-
-/** What the card's map adds once loaded: the buildings stood up in 3D and textured, the dimmed outside, and the chalk boundary. */
+/** What the card's map adds once loaded: the buildings stood up in 3D, the dimmed outside, and the chalk boundary. */
 export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
   for (const id of FLAT_BUILDING_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none')
   if (m.getLayer(BUILDINGS_3D)) {
@@ -199,9 +175,7 @@ export function cardLayers(m: maplibregl.Map, arena: CardArena): void {
     // polygon it is always false, so a `within` filter shows none of them, or all of them when negated.
     const ring = [...arena.boundary, arena.boundary[0]].map((p) => [p.lng, p.lat])
     m.setFilter(BUILDINGS_3D, ['>', ['distance', { type: 'Polygon', coordinates: [ring] }], 0])
-    const wall = m.hasImage?.(WALL) ? null : wallTexture()
-    if (wall) m.addImage(WALL, wall)
-    if (wall || m.hasImage?.(WALL)) m.setPaintProperty?.(BUILDINGS_3D, 'fill-extrusion-pattern', WALL)
+    m.setPaintProperty?.(BUILDINGS_3D, 'fill-extrusion-color', BLOCK)
     m.setPaintProperty?.(BUILDINGS_3D, 'fill-extrusion-opacity', 1)
     // Taller than life, so even a row of shophouses reads as standing up at the card's small size.
     const h = m.getPaintProperty?.(BUILDINGS_3D, 'fill-extrusion-height')

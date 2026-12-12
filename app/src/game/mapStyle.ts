@@ -10,13 +10,12 @@ export const BUILDINGS_3D = 'buildings-3d'
 const origin = typeof location === 'undefined' ? '' : location.origin
 
 /** Lowercase Kejar Hand names; sizes are set per layer. */
-const label = (size: number, extra: SymbolLayerSpecification['layout'] = {}): SymbolLayerSpecification['layout'] => ({
+const label = (size: number): SymbolLayerSpecification['layout'] => ({
   'text-field': ['get', 'name'],
   'text-font': MAP_FONT,
   'text-size': size,
   'text-transform': 'lowercase',
   'text-letter-spacing': 0,
-  ...extra,
 })
 const labelPaint = (color: string): SymbolLayerSpecification['paint'] => ({
   'text-color': color,
@@ -37,9 +36,7 @@ type Schema = {
   base: string
   roads: { layer: string; paths: ExpressionSpecification }
   waterNames: { layer: string; filter?: FilterSpecification }
-  streetNames: string
   parkNames: { layer: string; filter?: FilterSpecification }
-  places: string
 }
 
 const PARK_KINDS = ['park', 'garden', 'playground', 'pitch', 'nature_reserve', 'golf_course', 'dog_park', 'national_park']
@@ -54,9 +51,7 @@ const OPENFREEMAP: Schema = {
   base: 'render_min_height',
   roads: { layer: 'transportation', paths: ['in', ['get', 'class'], ['literal', ['path', 'track']]] },
   waterNames: { layer: 'water_name' },
-  streetNames: 'transportation_name',
   parkNames: { layer: 'park' },
-  places: 'place',
 }
 
 /** Our own Malaysia + Singapore file on Cloudflare R2 (Protomaps schema), read through the pmtiles protocol. */
@@ -69,9 +64,7 @@ const protomaps = (url: string): Schema => ({
   base: 'min_height',
   roads: { layer: 'roads', paths: ['==', ['get', 'kind'], 'path'] },
   waterNames: { layer: 'water', filter: ['==', ['geometry-type'], 'Point'] },
-  streetNames: 'roads',
   parkNames: { layer: 'pois', filter: ['in', ['get', 'kind'], ['literal', PARK_KINDS]] },
-  places: 'places',
 })
 
 const f = (filter?: FilterSpecification) => (filter ? { filter } : {})
@@ -141,15 +134,6 @@ function inkStyle(s: Schema): StyleSpecification {
         paint: labelPaint('rgba(245,245,243,.42)'),
       },
       {
-        id: 'street-names',
-        type: 'symbol',
-        source: 'omt',
-        'source-layer': s.streetNames,
-        minzoom: 14,
-        layout: label(15, { 'symbol-placement': 'line' }),
-        paint: labelPaint('rgba(245,245,243,.42)'),
-      },
-      {
         id: 'park-names',
         type: 'symbol',
         source: 'omt',
@@ -157,14 +141,6 @@ function inkStyle(s: Schema): StyleSpecification {
         ...f(s.parkNames.filter),
         layout: label(17),
         paint: labelPaint('rgba(245,245,243,.62)'),
-      },
-      {
-        id: 'place-names',
-        type: 'symbol',
-        source: 'omt',
-        'source-layer': s.places,
-        layout: label(17),
-        paint: labelPaint('rgba(245,245,243,.42)'),
       },
     ],
   }

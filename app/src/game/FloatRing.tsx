@@ -5,13 +5,9 @@ import type { MapProjector } from './Map'
 
 /** How wide the float's tube looks across the ground, in pixels (beside the map's 26 m line). */
 const TUBE_PX = 38
-/** How much of the tube's height shows at the map's 3D tilt. */
-const LIFT = 0.8
 const STEP_THETA = 9
 const STEP_BEARING = 4
 const M_PER_DEG = 111_320
-/** The flat stand-in's tilt (the map's 58° pitch): how much a north–south distance shrinks on screen. */
-const FALLBACK_TILT = Math.cos((58 * Math.PI) / 180)
 /** Where the stand-in puts the 26 m line across the box, matching the map's zoom. */
 export const ARREST_RING_PX = 100
 
@@ -26,12 +22,12 @@ function offset(c: LatLng, r: number, deg: number): LatLng {
   return { lat: c.lat + (r * Math.cos(a)) / M_PER_DEG, lng: c.lng + (r * Math.sin(a)) / (M_PER_DEG * Math.cos((c.lat * Math.PI) / 180)) }
 }
 
-/** Before the map loads (and in tests): an even tilt, centred in the box, at the map's zoom for the 26 m line. */
+/** Before the map loads (and in tests): straight down, centred in the box, at the map's zoom for the 26 m line. */
 export function fallbackProjector(c: LatLng, width: number, height: number): MapProjector {
   const pxPerM = ARREST_RING_PX / ARREST_RADIUS_M
   return (p) => ({
     x: width / 2 + (p.lng - c.lng) * M_PER_DEG * Math.cos((c.lat * Math.PI) / 180) * pxPerM,
-    y: height / 2 - (p.lat - c.lat) * M_PER_DEG * pxPerM * FALLBACK_TILT,
+    y: height / 2 - (p.lat - c.lat) * M_PER_DEG * pxPerM,
   })
 }
 
@@ -45,7 +41,7 @@ export function keptBearings(eaten: number): number[] {
   return out
 }
 
-type Band = { theta: number; radiusM: number; lift: number; colour: string }
+type Band = { theta: number; radiusM: number; colour: string }
 
 /** Pixels per metre across the ground at the circle's centre, as the camera stands. */
 function pxPerMetre(project: MapProjector, c: LatLng) {
@@ -55,8 +51,8 @@ function pxPerMetre(project: MapProjector, c: LatLng) {
 }
 
 /**
- * The float's tube as thin rings round it, from the outer bottom (theta 0) over the top (90) to the inner bottom
- * (180): each a ground circle `radiusM` from the centre, lifted `lift` pixels. The inner bottom sits on the 26 m line.
+ * The float's tube seen from the top, as thin rings: from its outer edge (theta 0) over the top (90) to its inner
+ * edge (180), each a circle `radiusM` from the centre. The inner edge sits on the 26 m line.
  */
 export function floatBands(project: MapProjector, c: LatLng): Band[] {
   const tubeM = TUBE_PX / pxPerMetre(project, c)
@@ -65,7 +61,7 @@ export function floatBands(project: MapProjector, c: LatLng): Band[] {
   const out: Band[] = []
   for (let theta = 0; theta <= 180; theta += STEP_THETA) {
     const a = (theta * Math.PI) / 180
-    out.push({ theta, radiusM: mid + half * Math.cos(a), lift: (TUBE_PX / 2) * Math.sin(a) * LIFT, colour: theta > 38 && theta < 146 ? ORANGE : ORANGE_DARK })
+    out.push({ theta, radiusM: mid + half * Math.cos(a), colour: theta > 38 && theta < 146 ? ORANGE : ORANGE_DARK })
   }
   return out
 }
@@ -80,25 +76,19 @@ export function insideEdge(project: MapProjector, c: LatLng): string {
   return `polygon(${pts.join(', ')})`
 }
 
-/** One band's kept arc, split into the far half (behind the map's centre) and the near half, as path data. */
-function halves(project: MapProjector, c: LatLng, radiusM: number, lift: number, bearings: number[], centreY: number) {
-  let back = ''
-  let front = ''
-  let prev: 'b' | 'f' | null = null
-  for (const deg of bearings) {
-    const g = project(offset(c, radiusM, deg))
-    const side = g.y < centreY ? 'b' : 'f'
-    const xy = `${g.x.toFixed(1)} ${(g.y - lift).toFixed(1)}`
-    if (side === 'b') back += prev === 'b' ? ` L${xy}` : ` M${xy}`
-    else front += prev === 'f' ? ` L${xy}` : ` M${xy}`
-    prev = side
-  }
-  return { back: back.trim(), front: front.trim() }
+/** One band's kept arc as path data: one unbroken line, so no seam shows. */
+function arcPath(project: MapProjector, c: LatLng, radiusM: number, bearings: number[]) {
+  return bearings
+    .map((deg, i) => {
+      const g = project(offset(c, radiusM, deg))
+      return `${i ? 'L' : 'M'}${g.x.toFixed(1)} ${g.y.toFixed(1)}`
+    })
+    .join(' ')
 }
 
 /**
  * Super Ring's float round the house arrest map (design G4): a puffy tube in the sticker's flat oranges with a black
- * outline, drawn on the map's own projection so its inner edge is the 26 m line in 3D. Bitten clockwise from north as
+ * outline, seen from the top (playtest 2026-12-13) on the map's own projection, so its inner edge is the 26 m line. Bitten clockwise from north as
  * the time runs down, crumbs in the gap, and the stretch nearest the player glows red (`nearBearing`).
  */
 export default function FloatRing({ project, centre, eaten, nearBearing }: { project: MapProjector; centre: LatLng; eaten: number; nearBearing: number | null }) {
@@ -106,13 +96,12 @@ export default function FloatRing({ project, centre, eaten, nearBearing }: { pro
   const gone = Math.min(1, Math.max(0, eaten))
   const kept = keptBearings(gone)
   const bands = floatBands(project, centre)
-  const centreY = project(centre).y
   const width = TUBE_PX * 0.6
-  const drawn = bands.map((b) => ({ ...b, ...halves(project, centre, b.radiusM, b.lift, kept, centreY) }))
+  const drawn = bands.map((b) => ({ ...b, d: kept.length > 1 ? arcPath(project, centre, b.radiusM, kept) : '' }))
   const top = drawn.find((b) => b.theta === 90)!
   const topAt = (r: number, deg: number) => {
     const p = project(offset(centre, r, deg))
-    return { x: p.x, y: p.y - top.lift }
+    return { x: p.x, y: p.y }
   }
   const line = (pts: { x: number; y: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
   const arcOn = (r: number, from: number, to: number) => {
@@ -120,11 +109,11 @@ export default function FloatRing({ project, centre, eaten, nearBearing }: { pro
     for (let d = from; d <= to; d += 3) if (kept.length && d >= kept[0] && d <= 360) pts.push(topAt(r, d))
     return pts.length > 1 ? line(pts) : ''
   }
-  // Each half: every slice's black outline first, then every slice's orange, so the outline only shows at the tube's edge.
-  const half = (list: typeof drawn, which: 'back' | 'front') => (
+  // Every slice's black outline first, then every slice's orange, so the outline only shows at the tube's edge.
+  const tube = (
     <g>
-      {list.map((b) => b[which] && <path key={`o${b.theta}`} className="float-band" d={b[which]} fill="none" stroke={INK} strokeWidth={width + 7} strokeLinejoin="round" />)}
-      {list.map((b) => b[which] && <path key={`f${b.theta}`} d={b[which]} fill="none" stroke={b.colour} strokeWidth={width} strokeLinejoin="round" />)}
+      {drawn.map((b) => b.d && <path key={`o${b.theta}`} className="float-band" d={b.d} fill="none" stroke={INK} strokeWidth={width + 7} strokeLinejoin="round" />)}
+      {drawn.map((b) => b.d && <path key={`f${b.theta}`} d={b.d} fill="none" stroke={b.colour} strokeWidth={width} strokeLinejoin="round" />)}
     </g>
   )
   // Two bites out of each end of what's left (none while it's whole).
@@ -145,8 +134,7 @@ export default function FloatRing({ project, centre, eaten, nearBearing }: { pro
         </mask>
       </defs>
       <g mask={`url(#fr-${id})`}>
-        {half(drawn, 'back')}
-        {half([...drawn].reverse(), 'front')}
+        {tube}
         <g fill={ORANGE_DARK}>
           {dust.map((d, i) => {
             const p = topAt(top.radiusM + d.dr * 0.4, d.deg)

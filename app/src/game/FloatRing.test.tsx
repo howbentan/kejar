@@ -8,14 +8,22 @@ afterEach(cleanup)
 const centre = { lat: 3.1, lng: 101.1 }
 const project = fallbackProjector(centre, 340, 260)
 
-describe('FloatRing (house arrest in 3D, design G4)', () => {
-  it("the tube's inner bottom edge is the 26 m line, at ground level", () => {
-    const bands = floatBands(project, centre)
-    const inner = bands.find((b) => b.theta === 180)!
+describe('FloatRing (house arrest seen from the top, playtest 2026-12-13)', () => {
+  it("the tube's inner edge is the 26 m line", () => {
+    const inner = floatBands(project, centre).find((b) => b.theta === 180)!
     expect(inner.radiusM).toBeCloseTo(ARREST_RADIUS_M, 6)
-    expect(inner.lift).toBeCloseTo(0, 6)
-    const top = bands.find((b) => b.theta === 90)!
-    expect(top.lift).toBeGreaterThan(10)
+  })
+
+  it('the stand-in looks straight down: 26 m north is as far from the centre as 26 m east', () => {
+    const c = project(centre)
+    const north = project({ lat: centre.lat + ARREST_RADIUS_M / 111_320, lng: centre.lng })
+    const east = project({ lat: centre.lat, lng: centre.lng + ARREST_RADIUS_M / (111_320 * Math.cos((centre.lat * Math.PI) / 180)) })
+    expect(c.y - north.y).toBeCloseTo(east.x - c.x, 6)
+  })
+
+  it('draws each slice of the tube as one unbroken arc, so no seam shows at the sides', () => {
+    const { container } = render(<FloatRing project={project} centre={centre} eaten={0} nearBearing={null} />)
+    expect(container.querySelectorAll('.float-band')).toHaveLength(floatBands(project, centre).length)
   })
 
   it('sticker shading: the orange top, the darker orange sides', () => {

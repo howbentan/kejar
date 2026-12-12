@@ -26,7 +26,7 @@ export function useRingIntro(view: View | null): { show: boolean; done: () => vo
 
 /**
  * Super Ring kicked in (design 2026-12-11, mockup G3): the screen dims, the packet floats up and bobs, then the view
- * zooms into its big cheese ring, the ring tips back into the 3D float (design G4) as its hole opens, and the house
+ * zooms into its big cheese ring, which thins into the float seen from the top as its hole opens, and the house
  * arrest screen shows through. A tap ends it early;
  * reduced motion skips it.
  */

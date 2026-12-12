@@ -1569,7 +1569,7 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .ri-hole circle { animation: ri-hole-grow 2.5s cubic-bezier(.3,1.4,.5,1) both; }
 .ri-hole circle.ri-ink { animation-name: ri-hole-ink; }
 /* The ring tips back to the map's 3D tilt (cos 58° ≈ .53) as its hole opens to the float's size (design G4). */
-@keyframes ri-hole { 0%, 70% { opacity: 0; transform: none; } 76% { opacity: 1; transform: none; } 90% { opacity: 1; transform: scaleY(.53); } 100% { opacity: 0; transform: scaleY(.53); } }
+@keyframes ri-hole { 0%, 70% { opacity: 0; } 76%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ri-hole-grow { 0%, 74% { r: 115.5px; stroke-width: 99px; } 92%, 100% { r: 119px; stroke-width: 38px; } }
 @keyframes ri-hole-ink { 0%, 74% { r: 115.5px; stroke-width: 106px; } 92%, 100% { r: 119px; stroke-width: 45px; } }
 @media (prefers-reduced-motion: reduce) { .ring-intro { display: none; } }

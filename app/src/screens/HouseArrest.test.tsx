@@ -59,10 +59,10 @@ describe('HouseArrest (new power-ups §6.2)', () => {
     expect(screen.getByRole('button', { name: 'settle now' })).toBeEnabled()
   })
 
-  it('frames the map so the 26 m edge sits on the float, in 3D with no compass (design G4)', () => {
+  it('frames the map so the 26 m edge sits on the float, flat from the top with no compass (playtest 2026-12-13)', () => {
     const { container } = render(<HouseArrest code="ABC234" view={running} />)
     expect(mapProps.last?.circleRadiusPx).toBe(100)
-    expect(mapProps.last?.forceThreeD).toBe(true)
+    expect(mapProps.last?.forceThreeD).toBeFalsy()
     expect(mapProps.last?.bare).toBe(true)
     expect(typeof mapProps.last?.onCamera).toBe('function')
     expect((container.querySelector('.arrest-map') as HTMLElement).style.clipPath).toMatch(/^polygon\(/)

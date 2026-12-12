@@ -128,7 +128,7 @@ describe('the real map on the card', () => {
     expect(vis).toEqual(expect.arrayContaining(['buildings-3d:visible', 'buildings:none', 'buildings-line:none']))
   })
 
-  it('stands up every building round the park, none inside it, with the wall texture', () => {
+  it('stands up every building round the park, none inside it, as plain blocks (playtest 2026-12-13)', () => {
     const filters: [string, unknown][] = []
     const paint: [string, string, unknown][] = []
     const m = {
@@ -157,7 +157,7 @@ describe('the real map on the card', () => {
     expect(keep.filter({ zoom: z }, building(3.005, 101.005), canonical as never)).toBe(false)
     expect(keep.filter({ zoom: z }, building(3.0099, 101.005), canonical as never)).toBe(false)
     expect(keep.filter({ zoom: z }, building(3.012, 101.005), canonical as never)).toBe(true)
-    expect(paint).toContainEqual(['buildings-3d', 'fill-extrusion-pattern', 'card-wall'])
+    expect(paint.some(([, k]) => k === 'fill-extrusion-pattern')).toBe(false)
   })
 })
 
