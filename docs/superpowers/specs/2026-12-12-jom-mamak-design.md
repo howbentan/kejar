@@ -9,7 +9,7 @@ Date: 2026-12-12. Mockups: the **Jom mamak** page (MK1–MK4) of the canvas "Kej
 A Kejar night doesn't really end at the whistle: the group goes to a mamak. Today the game-over screen ends with Play
 again and Home, and the group sorts out the mamak in a chat. "Jom mamak" makes that part of the game: players vote on a
 mamak near the park, the organiser locks it in, and everyone gets one button that opens Waze to it. It should feel
-local and fun (a kertas undi, an inked finger) and be genuinely useful (everyone ends up at the same table).
+local and fun (a ballot paper you mark with an X, an inked finger) and be genuinely useful (everyone ends up at the same table).
 
 The idea was first raised on 2026-12-01 as "Mamak mana?" and parked in the share-card v2 spec.
 
@@ -77,14 +77,14 @@ The owner picked 1.
 ### Players vote (MK2): the kertas undi
 
 - Title "mamak mana?".
-- An off-white ballot paper, tilted about −1°, with a black outline and hard shadow:
-  - a counterfoil strip on top: "no. siri" plus the game code and the player's tag (e.g. `KMPRTW-07`), a dashed tear
-    line and a ✂;
-  - heading **kertas undi**, under it "pangkah satu sahaja";
+- An off-white ballot paper, tilted about −1°, with a black outline and hard shadow. No counterfoil and no heading
+  (the owner dropped both); the paper starts straight with the rows:
   - one numbered row per mamak (1–3), split by black lines: the name, a white walking chip (🚶 6 min), a black driving
     chip (🚗 2 min), the hours in green if known ("24 jam", "till 2 am"), and a mini doodle map where a party logo would
     be (the park as a green blob, a dotted lime path, a red pin where the mamak is, roughly in the right direction);
-  - a box on the right of each row. Tapping it draws a hand-drawn blue **X** there; tapping another row moves it.
+  - a box on the right of each row. Tapping it draws a hand-drawn black **X** there as a doodled animation: the first
+    stroke draws itself, then the second, then the X pops slightly larger and tilts back with a few spark lines (about
+    1 s in all). Tapping another row draws the X there and clears the old box.
 - Under the paper, once you've voted: a raised finger with purple ink on its tip, and "dah undi. 8 of 11 voted".
 
 ### The organiser counts (MK3): kira undi
@@ -152,7 +152,7 @@ The owner picked 1.
   food_court) and either its `cuisine` mentions indian, malaysian or mamak, or its name has a mamak word (mamak, nasi
   kandar, roti, bistro, maju, pelita, kayu, syed). "Ali" and "Mohd" alone don't count. Fewer than 3 found: show what
   there is.
-- **The doodles** (teh tarik, X, inked finger, ✂, mini map, heads) are redrawn as inline SVG from the mockups.
+- **The doodles** (teh tarik, X, inked finger, mini map, heads) are redrawn as inline SVG from the mockups.
 
 ## Left to the builder
 
