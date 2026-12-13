@@ -26,7 +26,7 @@ export default function AlertsCard({ code, view, onDone, onClose }: { code: stri
   // Runners need alerts for push check-ins; marshals need them for SOS and reports in any mode.
   const hidden = done || (view.settings.checkinMode !== 'push' && view.me.role !== 'marshal') || !!view.me.push
   const support = pushSupport(currentPushEnv())
-  const steps = alertSteps(support, platformOf(navigator.userAgent))
+  const steps = alertSteps(support, platformOf(navigator.userAgent, navigator.maxTouchPoints))
   // The doodled guide opens by itself the first time this phone sees the card with steps to follow, once.
   const showSteps = !hidden && !!steps
   useEffect(() => {

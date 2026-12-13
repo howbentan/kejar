@@ -67,7 +67,7 @@ export default function HostNew() {
   const [start, setStart] = useState<LatLng | null>(null)
   const [stations, setStations] = useState<LatLng[]>([])
   // Laptops guess their location from Wi-Fi; phones have GPS.
-  const onLaptop = platformOf(navigator.userAgent) === 'other'
+  const onLaptop = platformOf(navigator.userAgent, navigator.maxTouchPoints) === 'other'
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [busy, setBusy] = useState(false)
   // Which button is waiting, so only Create game shows the running j while the game is made.

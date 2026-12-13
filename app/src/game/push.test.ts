@@ -5,6 +5,10 @@ const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/129.0 Mobile Safari/537.36'
 
 describe('pushSupport', () => {
+  it('asks iPad users to add to home screen too, though the iPad says it is a Mac', () => {
+    const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15'
+    expect(pushSupport({ ua: ipad, touchPoints: 5, standalone: false, hasPushManager: false, permission: 'default' })).toBe('needs-install')
+  })
   it('asks iPhone users to add to home screen when not installed', () => {
     expect(pushSupport({ ua: IOS, standalone: false, hasPushManager: false, permission: 'default' })).toBe('needs-install')
   })

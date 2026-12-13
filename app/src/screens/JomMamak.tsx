@@ -152,7 +152,7 @@ function Ballot({ code, m, centre }: { code: string; m: MamakState; centre: LatL
   )
 }
 
-function Count({ code, m, centre, onPin, onLocked }: { code: string; m: MamakState; centre: LatLng; onPin: () => void; onLocked: () => void }) {
+function Count({ code, m, centre, onPin, onLocked, onFail }: { code: string; m: MamakState; centre: LatLng; onPin: () => void; onLocked: () => void; onFail: (e: unknown) => void }) {
   const counts = m.counts ?? m.options!.map(() => 0)
   const [chosen, setChosen] = useState<number | null>(null)
   const pick = chosen ?? leaderOf(counts)
@@ -182,7 +182,7 @@ function Count({ code, m, centre, onPin, onLocked }: { code: string; m: MamakSta
         ))}
       </div>
       {target && (
-        <button type="button" className="mamak-jom" onClick={() => void send('mamakLock', code, { option: pick }).then(onLocked, () => {})}>
+        <button type="button" className="mamak-jom" onClick={() => void send('mamakLock', code, { option: pick }).then(onLocked, onFail)}>
           {`kunci ${target.name.toLowerCase()}!`}
         </button>
       )}
@@ -262,6 +262,9 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
     return () => window.clearInterval(t)
   }, [waiting, code])
   const [changing, setChanging] = useState(false)
+  // A lock the server refused (the hour is up, no signal) says why, instead of doing nothing.
+  const [lockErr, setLockErr] = useState<string | null>(null)
+  const onFail = (e: unknown) => setLockErr(e instanceof Error ? e.message : 'Could not lock. Try again.')
   if (!m) return null
   const centre = parkCentre(view.arena.boundary)
   if (pinning)
@@ -272,7 +275,8 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
         onPick={(pin, name) => {
           setPinning(false)
           setChanging(false)
-          void send('mamakLock', code, { pin, name }).catch(() => {})
+          setLockErr(null)
+          void send('mamakLock', code, { pin, name }).catch(onFail)
         }}
       />
     )
@@ -297,9 +301,14 @@ export default function JomMamak({ code, view, isHost, onClose }: { code: string
               {isHost && <DropPin onPin={onPin} />}
             </>
           ) : isHost ? (
-            <Count code={code} m={m} centre={centre} onPin={onPin} onLocked={() => setChanging(false)} />
+            <Count code={code} m={m} centre={centre} onPin={onPin} onLocked={() => setChanging(false)} onFail={onFail} />
           ) : (
             <Ballot code={code} m={m} centre={centre} />
+          )}
+          {lockErr && (
+            <p className="mamak-err" role="alert">
+              {lockErr}
+            </p>
           )}
         </>
       )}

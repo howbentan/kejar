@@ -85,6 +85,21 @@ describe('JomMamak', () => {
     await waitFor(() => expect(api.call).toHaveBeenCalledWith('mamakLock', { code: 'ABC234', token: 't', pin: { lat: 3.02, lng: 101 }, name: 'Pak Abu' }))
   })
 
+  it('tells the organiser when locking fails', async () => {
+    show({ counts: [2, 5, 1] }, true)
+    api.call.mockRejectedValueOnce(new Error('Jom mamak is closed'))
+    fireEvent.click(screen.getByRole('button', { name: 'kunci syed bistro!' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Jom mamak is closed')
+  })
+
+  it('tells the organiser when locking a dropped pin fails', async () => {
+    show({ counts: [2, 5, 1] }, true)
+    api.call.mockRejectedValueOnce(new Error('No signal. Try again.'))
+    fireEvent.click(screen.getByRole('button', { name: 'drop a pin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'fake pick' }))
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'No signal. Try again.')
+  })
+
   it('keeps asking for the mamaks every 20 s while none have come', async () => {
     vi.useFakeTimers()
     show({ options: null })

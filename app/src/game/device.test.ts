@@ -11,3 +11,15 @@ describe('platformOf', () => {
     expect(platformOf('curl/8')).toBe('other')
   })
 })
+
+// iPadOS 13+ Safari says it is a Mac; only its touch screen gives it away.
+const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15'
+
+describe('platformOf on an iPad', () => {
+  it('counts a Mac with a touch screen as iOS', () => {
+    expect(platformOf(IPAD, 5)).toBe('ios')
+  })
+  it('keeps a real Mac as other', () => {
+    expect(platformOf(IPAD, 0)).toBe('other')
+  })
+})
