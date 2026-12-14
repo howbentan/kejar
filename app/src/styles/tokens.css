@@ -1646,7 +1646,7 @@ svg.mo-whistle { width: 118px; margin-bottom: 4px; rotate: -10deg; filter: drop-
 .kit-print { margin-left: auto; flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--volt); color: var(--black); font: 400 18px var(--font); box-shadow: 0 3px 0 #6E9A12; }
 .kit-print:disabled { opacity: 0.5; }
 .comic-clock { position: relative; background: var(--volt); color: var(--black); border: 3px solid #141414; box-shadow: 5px 6px 0 #000; transform: rotate(-2deg); padding: 4px 14px 6px; border-radius: 6px; text-align: left; }
-.comic-clock small { display: block; font-size: 13px; }
+.comic-clock small { display: block; font-size: 13px; line-height: 1.1; margin-bottom: 4px; }
 .comic-clock .mono { font: 400 38px/1 var(--font); color: var(--black); }
 /* Rules §2.7: the last 5 minutes turn the marshal's clock panel red. */
 .comic-clock:has(.clock-lime) { background: var(--danger); color: var(--white); }

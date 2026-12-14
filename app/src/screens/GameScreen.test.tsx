@@ -117,6 +117,8 @@ describe('GameScreen safety routing', () => {
     expect(screen.getByText('Marshal · live')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /after game/i })).toBeInTheDocument()
     expect(screen.getByText('Game over')).toBeInTheDocument()
+    // A comic caption tab, like every other label (playtest 2026-12-14).
+    expect(screen.getByText('Game over').className).toContain('cap')
     expect(screen.getByText('Kejar win.')).toBeInTheDocument()
     // The post-game rating and report are for players, not marshals.
     expect(screen.queryByText('How fun was it?')).toBeNull()

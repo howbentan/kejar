@@ -29,7 +29,7 @@ export function Feed({ view }: { view: View }) {
   if (view.feed.length === 0) return null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <p className="eyebrow">Feed</p>
+      <p className="eyebrow cap cap-white">Feed</p>
       {view.feed.slice(0, 6).map((f, i) => (
         <p key={i} style={{ fontSize: 13 }}>
           <span className="mono muted" style={{ marginRight: 8 }}>

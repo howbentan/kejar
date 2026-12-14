@@ -54,7 +54,7 @@ export function ResultsSummary({ view }: { view: View }) {
 
   return (
     <>
-      <p className="eyebrow">Game over</p>
+      <p className="eyebrow cap">Game over</p>
       <h1 style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.05em', lineHeight: 1 }}>
         {r?.winner === 'chasers' ? 'Kejar win.' : 'Dikejar escaped.'}
       </h1>
