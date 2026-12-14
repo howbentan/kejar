@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { tagQr } from '../../shared/ids.js'
 import { qrDataUrl } from './qr'
-import Stamp from './Stamp'
 
 /**
  * The phone tag (owner, 2026-12-14): a backup for a Dikejar with no printed tag. A small "my tag" chip above the dock
@@ -32,13 +31,10 @@ export default function MyTag({ tagId }: { tagId: number | null }) {
   }
   return (
     <div className="my-tag" role="dialog" aria-modal="true" aria-label={`My tag ${number}`}>
-      <Stamp text="kena!" colour="#E63946" />
       <div className="my-tag-card">
         {qr && <img src={qr} alt={`Tag ${number} QR code`} />}
         <p className="my-tag-number">{number}</p>
       </div>
-      <p className="my-tag-title">show the kejar.</p>
-      <p className="my-tag-sub">screen at full brightness.</p>
       <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>
         close
       </button>

@@ -21,9 +21,10 @@ describe('MyTag', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'my tag' }))
     const dialog = screen.getByRole('dialog', { name: 'My tag #07' })
-    expect(dialog).toHaveTextContent('kena!')
     expect(dialog).toHaveTextContent('#07')
-    expect(dialog).toHaveTextContent('show the kejar.')
+    // Just the tag (owner, 2026-12-14): no stamp, no captions.
+    expect(dialog).not.toHaveTextContent('kena!')
+    expect(dialog).not.toHaveTextContent('show the kejar.')
     await waitFor(() => expect(screen.getByAltText('Tag #07 QR code')).toHaveAttribute('src', 'data:KEJAR:TAG:07'))
     expect(encoded).toContain('KEJAR:TAG:07')
   })
