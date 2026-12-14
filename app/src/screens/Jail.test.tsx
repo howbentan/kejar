@@ -108,6 +108,8 @@ describe('Jail', () => {
     act(() => vi.advanceTimersByTime(ARRIVAL_MS))
     expect(screen.queryByText('dikejar!')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Ben got you.' })).toBeInTheDocument()
+    // The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14).
+    expect(screen.getByText('Get your tag back from Ben.')).toBeInTheDocument()
     expect(CAUGHT_LINES.some((l) => screen.queryByText(l))).toBe(true)
   })
 

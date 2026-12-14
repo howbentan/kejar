@@ -88,7 +88,7 @@ describe('ChaserChase', () => {
     render(<ChaserChase code="ABC234" view={chaser()} refresh={() => {}} />)
     await scan('KEJAR:TAG:07')
     expect(call).toHaveBeenCalledWith('catch', { code: 'ABC234', token: 't1', tagQr: 'KEJAR:TAG:07' })
-    expect(screen.getByText('Caught #07 ✓')).toBeInTheDocument()
+    expect(screen.getByText('Caught #07 ✓ Hand the tag back.')).toBeInTheDocument()
     expect(screen.getByText('dikejar!')).toBeInTheDocument()
     expect(screen.getByText('#07 Aina → Penjara')).toBeInTheDocument()
   })
@@ -176,7 +176,7 @@ describe('catchMessage', () => {
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'no-location' })).toBe('Turn on location to catch')
   })
   it('names the tag on success', () => {
-    expect(catchMessage('KEJAR:TAG:07', { ok: true, flagged: false, runnerId: 'r1' })).toBe('Caught #07 ✓')
+    expect(catchMessage('KEJAR:TAG:07', { ok: true, flagged: false, runnerId: 'r1' })).toBe('Caught #07 ✓ Hand the tag back.')
   })
   it('refuses an implausible catch with the exact copy', () => {
     expect(catchMessage('KEJAR:TAG:07', { ok: false, reason: 'implausible' })).toBe("Can't confirm that one. Get closer and try again.")

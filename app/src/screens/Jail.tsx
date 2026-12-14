@@ -244,6 +244,8 @@ function Caught({ code, view }: { code: string; view: View }) {
         )}
       </h1>
       <p className="muted">{pick(CAUGHT_LINES, view.me.id)}</p>
+      {/* The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14). */}
+      {view.caughtBy && <p className="muted">{`Get your tag back from ${view.caughtBy}.`}</p>}
       <p className="muted">
         {view.me.freed_once && view.me.jailed
           ? 'You’ve been freed once already. You stay this time.'
