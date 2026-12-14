@@ -3271,6 +3271,19 @@ describe('organiser invites', () => {
     await rejects(run('redeemOrganiserInvite', { inviteToken }), 410, 'expired')
   })
 
+  // Only an invited organiser can make a game (owner, 2026-12-15): no sign-in, a made-up one, a player's or
+  // marshal's, or a removed organiser's is refused.
+  it('refuses create from anyone but a signed-in organiser', async () => {
+    const { aina } = await readyGame()
+    const tries: object[] = [{}, { organiserToken: '' }, { organiserToken: 'made-up' }, { organiserToken: aina.token }, { token: aina.token }]
+    for (const t of tries) await rejects(run('create', { arenaId: 'around-me', center: CENTER, ...t }), 403, 'Sign in as an organiser')
+    const owner = await createOrganiser()
+    const { inviteToken } = await run('createOrganiserInvite', { organiserToken: owner, name: 'Ben' })
+    const ben = await run('redeemOrganiserInvite', { inviteToken })
+    await run('removeOrganiser', { organiserToken: owner, organiserId: ben.organiserId })
+    await rejects(run('create', { arenaId: 'around-me', center: CENTER, organiserToken: ben.organiserToken }), 410)
+  })
+
   it('refuses createOrganiserInvite without a valid organiser session', async () => {
     await rejects(run('createOrganiserInvite', { organiserToken: 'wrong', name: 'Partner' }), 403)
   })
