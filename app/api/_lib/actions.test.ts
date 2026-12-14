@@ -12,7 +12,7 @@ import type { PowerUpKind, RescueRecord, Role } from '../../shared/types.js'
 import type { View } from '../../shared/views.js'
 import { PHONE_MOVE_TTL_MS } from '../../shared/invites.js'
 import { HEAD_START_MS, legacyRescue, RESCUE_HOLD_MS, RESCUE_RESET_MS, rescueProgress } from '../../shared/penjara.js'
-import { ActionError, actions, MAX_PLAYERS_PER_GAME, STASH_MISS_LIMIT, tick, TICK_LOOKBACK_MS, WIPE_AFTER_MS, type ActionName } from './actions.js'
+import { ActionError, actions, MAX_PLAYERS_PER_GAME, STASH_MISS_LIMIT, tick, TICK_BATCH, TICK_LOOKBACK_MS, WIPE_AFTER_MS, type ActionName } from './actions.js'
 import { hashToken } from './secrets.js'
 import { secretSeed } from '../../shared/seed.js'
 import { computeResults } from '../../shared/results.js'
@@ -2931,6 +2931,16 @@ describe('SOS and reports', () => {
     expect(store.safetyRows).toHaveLength(2)
   })
 
+  it('switching between two reasons is logged at most 5 times per SOS (audit run 3, lead 9)', async () => {
+    const g = await safetyGame()
+    const { sosId } = await run<{ sosId: string }>('sos', { code: g.code, token: g.aina.token })
+    for (let i = 0; i < 12; i++) {
+      expect(await run('sosDetails', { code: g.code, token: g.aina.token, sosId, reason: i % 2 ? 'lost' : 'hurt' })).toEqual({ ok: true })
+    }
+    expect((await store.events(g.gameId)).filter((e) => e.type === 'sos-details')).toHaveLength(5)
+    expect(store.safetyRows).toHaveLength(6)
+  })
+
   it("SOS details refuse someone else's SOS and one older than 5 minutes", async () => {
     const g = await safetyGame()
     const { sosId } = await run<{ sosId: string }>('sos', { code: g.code, token: g.aina.token })
@@ -3574,9 +3584,23 @@ describe('Luar Garisan', () => {
     await report(g, g.aina.token, 210) // 10 m outside: counts as inside
     expect((await player(g.gameId, g.aina.playerId)).out_warned_at).toBeFalsy()
     await report(g, g.aina.token, 240)
-    expect(await evs(g.gameId, 'out-warned')).toHaveLength(2)
+    // Warned again and pushed again, but logged once per 2 minutes (audit run 3, lead 8).
+    expect((await player(g.gameId, g.aina.playerId)).out_warned_at).toBeTruthy()
+    expect(notices('Aina').map((p) => (p.payload as any).body)).toEqual([RUNNER_WARN, RUNNER_WARN])
+    expect(await evs(g.gameId, 'out-warned')).toHaveLength(1)
     expect(await evs(g.gameId, 'luar-garisan')).toHaveLength(0)
     expect((await player(g.gameId, g.aina.playerId)).disqualified_at).toBeFalsy()
+  })
+
+  it('stepping back and forth across the 20 m line adds one out-warned row per 2 minutes, not one per report (audit run 3, lead 8)', async () => {
+    const g = await safetyGame()
+    for (let i = 0; i < 20; i++) await report(g, g.aina.token, i % 2 ? 218 : 222, 500)
+    expect(await evs(g.gameId, 'out-warned')).toHaveLength(1)
+    expect((await player(g.gameId, g.aina.playerId)).disqualified_at).toBeFalsy()
+    now += 2 * 60_000
+    await report(g, g.aina.token, 218, 0)
+    await report(g, g.aina.token, 222, 500)
+    expect(await evs(g.gameId, 'out-warned')).toHaveLength(2)
   })
 
   it('two outside reports 1 s apart give a warning only', async () => {
@@ -3605,7 +3629,7 @@ describe('Luar Garisan', () => {
     await store.catchRunner(g.aina.playerId, g.ben.playerId)
     await store.updatePlayers([{ id: g.aina.playerId, patch: { jailed: false, freed_once: true } }])
     await report(g, g.aina.token, 240)
-    expect(await evs(g.gameId, 'out-warned')).toHaveLength(2)
+    expect((await player(g.gameId, g.aina.playerId)).out_warned_at).toBeTruthy() // warned afresh after Penjara
     expect(await evs(g.gameId, 'luar-garisan')).toHaveLength(0)
   })
 
@@ -8364,6 +8388,28 @@ describe('the server tick', () => {
     expect(await tickNow(Date.parse((await store.gameByCode(old.code))!.started_at!) + TICK_LOOKBACK_MS + 1)).toEqual({ games: 0, failed: 0 })
   })
 
+  // Audit run 3, lead 5: one organiser's paused games must not hold the tick's slots for 12 hours.
+  it('skips paused games, and picks them up again once resumed', async () => {
+    const paused = await started()
+    await run('pause', { code: paused.code, organiserToken: paused.organiserToken })
+    expect(await tickNow(T0 + 2 * MIN)).toEqual({ games: 0, failed: 0 })
+    await run('resume', { code: paused.code, organiserToken: paused.organiserToken })
+    expect(await tickNow(T0 + 3 * MIN)).toEqual({ games: 1, failed: 0 })
+  })
+
+  it('works through more live games than one batch holds, page by page', async () => {
+    const asked: number[] = []
+    const real = store.liveGameCodes.bind(store)
+    store.liveGameCodes = async (after: string, limit: number, offset = 0) => {
+      asked.push(offset)
+      return offset < 2 * limit ? Array.from({ length: limit }, (_, i) => `NONE${offset + i}`) : []
+    }
+    const r = await tickNow(T0 + 2 * MIN)
+    store.liveGameCodes = real
+    expect(asked).toEqual([0, TICK_BATCH, 2 * TICK_BATCH])
+    expect(r.games).toBe(2 * TICK_BATCH)
+  })
+
   it('one game failing does not stop the others', async () => {
     const a = await started()
     const b = await started()
@@ -8546,8 +8592,20 @@ describe('jom mamak', () => {
     osmReplies.push(new Error('overpass down'))
     expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: false })
     expect(await evs(g.gameId, 'mamak-options')).toHaveLength(0)
+    now += 60_000
     osmReplies.push(mamakReply())
     expect(await run('mamakOptions', { code: g.code, token: g.aina.token })).toEqual({ ok: true, found: 3 })
+  })
+
+  // Audit run 3, lead 7: phones on game over must not hammer an Overpass that is already failing.
+  it('after a failed search, nobody in the game searches again for a minute', async () => {
+    const g = await ended()
+    osmReplies.push(new Error('overpass down'))
+    await run('mamakOptions', { code: g.code, token: g.aina.token })
+    for (const who of [{ token: g.aina.token }, { token: g.hafiz.token }, { organiserToken: g.organiserToken }]) {
+      expect(await run('mamakOptions', { code: g.code, ...who })).toEqual({ ok: false })
+    }
+    expect(osmCalls).toHaveLength(1)
   })
 
   it('an empty search is stored, so it is not searched again', async () => {

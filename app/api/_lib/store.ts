@@ -321,7 +321,8 @@ export interface GameStore {
    * Codes of up to `limit` games in play, for the server tick: started after `startedAfterIso`, not ended (a cancel
    * sets ended_at too) and not wiped. Oldest start first.
    */
-  liveGameCodes(startedAfterIso: string, limit: number): Promise<string[]>
+  /** Codes of started, unended, unpaused, uncancelled, unwiped games, oldest first, `limit` from `offset`. */
+  liveGameCodes(startedAfterIso: string, limit: number, offset?: number): Promise<string[]>
   createOrganisation(o: Omit<Organisation, 'id'>): Promise<Organisation>
   createOrganiser(o: Omit<OrganiserRow, 'id'>): Promise<OrganiserRow>
   organiserBySessionTokenHash(hash: string): Promise<OrganiserRow | null>
@@ -493,12 +494,12 @@ export class MemoryStore implements GameStore {
       .slice(0, limit)
       .map((g) => g.id)
   }
-  async liveGameCodes(startedAfterIso: string, limit: number) {
+  async liveGameCodes(startedAfterIso: string, limit: number, offset = 0) {
     const cut = Date.parse(startedAfterIso)
     return this.games
-      .filter((g) => !!g.started_at && Date.parse(g.started_at) > cut && !g.ended_at && !g.wiped_at)
-      .sort((a, b) => Date.parse(a.started_at!) - Date.parse(b.started_at!))
-      .slice(0, limit)
+      .filter((g) => !!g.started_at && Date.parse(g.started_at) > cut && !g.ended_at && !g.wiped_at && !g.paused_at && !g.cancelled_at)
+      .sort((a, b) => Date.parse(a.started_at!) - Date.parse(b.started_at!) || (a.code < b.code ? -1 : 1))
+      .slice(offset, offset + limit)
       .map((g) => g.code)
   }
   async createGame(g: Omit<GameRow, 'id'>) {

@@ -502,7 +502,7 @@ export class SupabaseStore implements GameStore {
     ) as { id: string }[] | null
     return (rows ?? []).map((r) => r.id)
   }
-  async liveGameCodes(startedAfterIso: string, limit: number) {
+  async liveGameCodes(startedAfterIso: string, limit: number, offset = 0) {
     const rows = check(
       await this.db
         .from('games')
@@ -510,8 +510,11 @@ export class SupabaseStore implements GameStore {
         .gt('started_at', startedAfterIso)
         .is('ended_at', null)
         .is('wiped_at', null)
+        .is('paused_at', null)
+        .is('cancelled_at', null)
         .order('started_at')
-        .limit(limit),
+        .order('code')
+        .range(offset, offset + limit - 1),
     ) as { code: string }[] | null
     return (rows ?? []).map((r) => r.code)
   }

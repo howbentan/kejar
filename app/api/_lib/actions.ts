@@ -1527,13 +1527,17 @@ async function luarGaris(ctx: Ctx, game: Game, me: Player) {
   const copy = LUAR_GARISAN_COPY[me.role === 'chaser' ? 'chaser' : 'runner']
   const warned = verdict === 'warned'
   // Order matters: the event, then the end-of-game check, then the push, so a failing push can't stop either.
-  await ctx.store.addEvent({
-    game_id: game.id,
-    type: warned ? 'out-warned' : 'luar-garisan',
-    actor_id: me.id,
-    target_id: null,
-    data: { who: who(me) },
-  })
+  // A warning is pushed every time, but logged once per 2 minutes per player: stepping back and forth across the
+  // 20 m line must not grow the game's events without end (audit run 3, lead 8).
+  if (!warned || (await cooldownFree(ctx, `out-warned:${me.id}`, OUTSIDE_ALERT_GAP_MS))) {
+    await ctx.store.addEvent({
+      game_id: game.id,
+      type: warned ? 'out-warned' : 'luar-garisan',
+      actor_id: me.id,
+      target_id: null,
+      data: { who: who(me) },
+    })
+  }
   // Disqualifying the last free runner blows the final whistle, the same as catching them (spec §7a, fair-play §1.4).
   if (!warned && me.role === 'runner') await allOutCheck(ctx, game, 'luar-garisan')
   try {
@@ -2554,6 +2558,9 @@ const sos: Action = async (ctx, body) => {
 }
 
 /** "What's happening?" after an SOS: folds into the marshals' alert, no second push (motion design §6.0). */
+/** How many times one SOS's details may be logged. */
+const SOS_DETAILS_PER_SOS = 5
+
 const sosDetails: Action = async (ctx, body) => {
   const game = await loadGame(ctx, body)
   const me = await requirePlayer(ctx, game, body)
@@ -2572,6 +2579,8 @@ const sosDetails: Action = async (ctx, body) => {
   // A repeated tap of the same chip changes nothing: don't write it again.
   const latest = events.filter((e) => e.type === 'sos-details' && e.data.sosId === sosId).at(-1)
   if (latest && latest.data.reason === reason && (latest.target_id ?? null) === (withPlayer?.id ?? null)) return { ok: true }
+  // Changing your mind is fine; flipping chips forever must not grow the game's rows (audit run 3, lead 9).
+  if (events.filter((e) => e.type === 'sos-details' && e.data.sosId === sosId).length >= SOS_DETAILS_PER_SOS) return { ok: true }
   await ctx.store.addEvent({ game_id: game.id, type: 'sos-details', actor_id: me.id, target_id: withPlayer?.id ?? null, data: { sosId, reason, withName } })
   await ctx.store.addSafetyRecord({
     game_id: game.id,
@@ -2678,6 +2687,9 @@ const mamakOptions: Action = async (ctx, body) => {
   requireMamakOpen(game, ctx.now)
   const have = await mamakOptionsOf(ctx, game.id)
   if (have) return { ok: true, found: have.length }
+  // One search a minute per game, across every phone and server process: a failing Overpass isn't asked again by
+  // each phone's 20 s poll (audit run 3, lead 7). A search already running here is shared instead.
+  if (!mamakInFlight.has(game.id) && !(await cooldownFree(ctx, `mamak-search:${game.id}`, MAMAK_RETRY_MS))) return { ok: false }
   const found = await searchMamaks(ctx, game)
   return found ? { ok: true, found: found.length } : { ok: false }
 }
@@ -3235,8 +3247,10 @@ const cancelGame: Action = async (ctx, body) => {
 
 /** How far back the tick looks for games still in play: longer than any game runs, hide phase and pauses included. */
 export const TICK_LOOKBACK_MS = 12 * 60 * 60_000
-/** Games one tick advances at most, so a tick stays short however many games run at once. */
+/** Games read per page. */
 export const TICK_BATCH = 50
+/** Pages one tick works through at most, so a tick stays short however many games run at once. */
+const TICK_MAX_PAGES = 6
 
 /**
  * The server tick (owner, 2026-12-02): brings every game in play up to date, exactly as a phone's poll would, so
@@ -3244,7 +3258,14 @@ export const TICK_BATCH = 50
  * Called by /api/tick on a schedule, never by players (it isn't in `actions`). One game failing doesn't stop the rest.
  */
 export async function tick(ctx: Ctx): Promise<{ games: number; failed: number }> {
-  const codes = await ctx.store.liveGameCodes(iso(ctx.now - TICK_LOOKBACK_MS), TICK_BATCH)
+  // Paused games are left out (nothing is due while paused), and every page of live games is worked through, so no
+  // one organiser's games can hold the tick's slots and starve everyone else's (audit run 3, lead 5).
+  const codes: string[] = []
+  for (let page = 0; page < TICK_MAX_PAGES; page++) {
+    const got = await ctx.store.liveGameCodes(iso(ctx.now - TICK_LOOKBACK_MS), TICK_BATCH, page * TICK_BATCH)
+    codes.push(...got)
+    if (got.length < TICK_BATCH) break
+  }
   let failed = 0
   const live: Game[] = []
   for (const code of codes) {

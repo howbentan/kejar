@@ -1,4 +1,4 @@
-import { FAIL_LIMIT_PER_MIN, limitKey, LIMIT_WINDOW_MS } from './limits.js'
+import { FAIL_LIMIT_PER_MIN, limitKeys, LIMIT_WINDOW_MS } from './limits.js'
 import { ActionError, actions, type ActionName, type Ctx } from './actions.js'
 
 export interface HandleDeps {
@@ -37,9 +37,8 @@ export async function handle(raw: unknown, deps: HandleDeps): Promise<HandleResu
       held.delete(deps.ip) // its minute is up: forget it, so the list doesn't grow
     }
     try {
-      const { key, limit } = limitKey(name, fields, deps.ip)
-      if (!(await deps.ctx.store.hitRateLimit(key, LIMIT_WINDOW_MS, limit))) {
-        return TOO_MANY
+      for (const { key, limit } of limitKeys(name, fields, deps.ip)) {
+        if (!(await deps.ctx.store.hitRateLimit(key, LIMIT_WINDOW_MS, limit))) return TOO_MANY
       }
     } catch (e) {
       console.error('[api/game]', name, 'rate limit check failed, running the action anyway', e)

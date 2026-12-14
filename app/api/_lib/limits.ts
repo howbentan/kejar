@@ -24,3 +24,11 @@ export function limitKey(action: string, body: Record<string, unknown>, ip: stri
   if (token) return { key: `tok:${hashToken(token)}`, limit: TOKEN_LIMIT_PER_MIN }
   return { key: `ip:${ip ?? 'unknown'}`, limit: IP_LIMIT_PER_MIN }
 }
+
+/** Every bucket a request counts against. A request carrying both credentials is charged to each, so a made-up
+ *  `token` beside a real organiserToken (or the other way round) can't buy a fresh bucket. */
+export function limitKeys(action: string, body: Record<string, unknown>, ip: string | null): { key: string; limit: number }[] {
+  const first = limitKey(action, body, ip)
+  if (IP_KEYED_ACTIONS.includes(action) || !nonEmpty(body.token) || !nonEmpty(body.organiserToken)) return [first]
+  return [first, limitKey(action, { organiserToken: body.organiserToken }, ip)]
+}

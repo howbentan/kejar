@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { hashToken } from './secrets.js'
-import { FAIL_LIMIT_PER_MIN, IP_KEYED_ACTIONS, IP_KEYED_LIMIT_PER_MIN, IP_LIMIT_PER_MIN, NEARBY_LIMIT_PER_MIN, LIMIT_WINDOW_MS, limitKey, TOKEN_LIMIT_PER_MIN } from './limits.js'
+import { FAIL_LIMIT_PER_MIN, limitKeys, IP_KEYED_ACTIONS, IP_KEYED_LIMIT_PER_MIN, IP_LIMIT_PER_MIN, NEARBY_LIMIT_PER_MIN, LIMIT_WINDOW_MS, limitKey, TOKEN_LIMIT_PER_MIN } from './limits.js'
 
 describe('limitKey', () => {
   it('has the agreed limits', () => {
@@ -51,5 +51,19 @@ describe('limitKey', () => {
       expect(limitKey(a, { token: 'forged', organiserToken: 'x' }, '1.2.3.4')).toEqual({ key: 'join-ip:1.2.3.4', limit: 200 })
       expect(limitKey(a, {}, null)).toEqual({ key: 'join-ip:unknown', limit: 200 })
     }
+  })
+})
+
+describe('limitKeys', () => {
+  it('charges the organiser bucket too when a request also carries a made-up token (audit run 3, lead 6)', () => {
+    const a = limitKeys('nearbyParks', { organiserToken: 'org', token: 'r1' }, '1.2.3.4').map((k) => k.key)
+    const b = limitKeys('nearbyParks', { organiserToken: 'org', token: 'r2' }, '1.2.3.4').map((k) => k.key)
+    expect(a).toContain(`nearby:${hashToken('org')}`)
+    expect(b).toContain(`nearby:${hashToken('org')}`)
+  })
+
+  it('is just the one key when a request carries one credential', () => {
+    expect(limitKeys('state', { token: 'abc' }, null)).toEqual([limitKey('state', { token: 'abc' }, null)])
+    expect(limitKeys('state', {}, '1.2.3.4')).toEqual([limitKey('state', {}, '1.2.3.4')])
   })
 })
