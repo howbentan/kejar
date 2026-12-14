@@ -1267,3 +1267,33 @@ describe('security follow-ups, run 2', () => {
     ])
   })
 })
+
+describe('Woki Toki member writes (audit run 3, lead 3)', () => {
+  const rec = (sessionId: string) => ({ sessionId, trackName: 'p1', mid: '0', joinedAt: 1 })
+
+  it('setWokiMember returns the record it replaced, and null when there was none', async () => {
+    const g = await startedGame()
+    await store.updateGame(g.id, { woki: { endsAt: 9e15, members: {} } } as never)
+    expect(await store.setWokiMember(g.id, 'p1', rec('s1'))).toBeNull()
+    expect(await store.setWokiMember(g.id, 'p1', rec('s2'))).toMatchObject({ sessionId: 's1' })
+    expect(await store.setWokiMember(g.id, 'p1', null)).toMatchObject({ sessionId: 's2' })
+  })
+
+  it('addWokiPulled adds only while the record still names that session', async () => {
+    const g = await startedGame()
+    await store.updateGame(g.id, { woki: { endsAt: 9e15, members: {} } } as never)
+    await store.setWokiMember(g.id, 'p1', rec('s1'))
+    expect(await store.addWokiPulled(g.id, 'p1', 's1', ['1'])).toBe(true)
+    expect(await store.addWokiPulled(g.id, 'p1', 's9', ['2'])).toBe(false)
+    expect((await store.gameByCode(g.code))!.woki!.members.p1.pulled).toEqual(['1'])
+  })
+
+  it('the migration locks the row, returns the replaced record, and checks the session before adding', () => {
+    const sql = readFileSync(new URL('../../../supabase/migrations/0033_woki_swap.sql', import.meta.url), 'utf8')
+    expect(sql).toMatch(/function woki_swap\(p_game uuid, p_player text, p_member jsonb\) returns jsonb/)
+    expect(sql).toMatch(/function woki_add_pulled\(p_game uuid, p_player text, p_session text, p_mids jsonb\) returns boolean/)
+    expect(sql.match(/for update/g)).toHaveLength(2)
+    expect(sql).toMatch(/is distinct from p_session/)
+    expect(sql.match(/from public, anon, authenticated/g)).toHaveLength(2)
+  })
+})

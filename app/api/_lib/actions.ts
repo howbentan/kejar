@@ -1281,11 +1281,12 @@ const wokiJoin: Action = async (ctx, body) => {
   if (!mid || mid.length > 8) throw new ActionError(400, 'Bad session description')
   const sessionId = await voice.newSession()
   const answer = await voice.publish(sessionId, offer, mid, me.id)
-  await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid, joinedAt: ctx.now })
-  // A rejoin replaces the member record, so the earlier session is closed here: otherwise a later drop (jail,
-  // removal, pause) would close only this new one and the old session's mic and pulled tracks would stay open.
-  const earlier = game.woki?.members[me.id]
-  if (earlier && earlier.sessionId !== sessionId) await closeWokiSession(ctx, earlier)
+  // A rejoin replaces the member record, so the session it replaced is closed here: otherwise a later drop (jail,
+  // removal, pause) would close only this new one and the old session's mic and pulled tracks would stay open. It is
+  // the record this write actually replaced, not the one read earlier, so overlapping joins leave none behind
+  // (audit run 3, lead 3).
+  const replaced = await ctx.store.setWokiMember(game.id, me.id, { sessionId, trackName: me.id, mid, joinedAt: ctx.now })
+  if (replaced && replaced.sessionId !== sessionId) await closeWokiSession(ctx, replaced)
   return { answer }
 }
 
@@ -1302,7 +1303,13 @@ const wokiPull: Action = async (ctx, body) => {
     .map(([, m]) => ({ sessionId: m.sessionId, trackName: m.trackName }))
   if (!tracks.length) return { offer: null, mids: {} }
   const pulled = await voice.pull(mine.sessionId, tracks)
-  await ctx.store.setWokiMember(game.id, me.id, { ...mine, pulled: [...(mine.pulled ?? []), ...Object.values(pulled.mids)] })
+  const mids = Object.values(pulled.mids)
+  // Only onto the session the pull went to: if a rejoin replaced it meanwhile, that session is being closed, and these
+  // new tracks with it.
+  if (!(await ctx.store.addWokiPulled(game.id, me.id, mine.sessionId, mids))) {
+    await closeWokiSession(ctx, { ...mine, mid: undefined, pulled: mids })
+    return { offer: null, mids: {} }
+  }
   return pulled
 }
 
@@ -1325,9 +1332,9 @@ async function closeWokiSession(ctx: Ctx, member: WokiMember): Promise<void> {
 
 /** A Dikejar who is no longer free leaves the channel: out of the members, and their mic closed (best effort). */
 async function dropFromWoki(ctx: Ctx, game: Game, playerId: string): Promise<void> {
-  const member = game.woki?.members[playerId]
-  if (!member) return
-  await ctx.store.setWokiMember(game.id, playerId, null)
+  if (!game.woki?.members[playerId]) return
+  // Close whatever the record held when it was removed, which may be newer than the game read earlier.
+  const member = (await ctx.store.setWokiMember(game.id, playerId, null)) ?? game.woki.members[playerId]
   await closeWokiSession(ctx, member)
 }
 

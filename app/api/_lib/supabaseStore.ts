@@ -44,7 +44,23 @@ export class SupabaseStore implements GameStore {
     check(await this.db.from('games').update(patch).eq('id', id))
   }
   async setWokiMember(gameId: string, playerId: string, member: WokiMember | null) {
-    check(await this.db.rpc('woki_member', { p_game: gameId, p_player: playerId, p_member: member }))
+    const res = await this.db.rpc('woki_swap', { p_game: gameId, p_player: playerId, p_member: member })
+    // Before migration 0033 there is no woki_swap: write as before, and report nothing replaced.
+    if (isMissingFunction(res.error)) {
+      check(await this.db.rpc('woki_member', { p_game: gameId, p_player: playerId, p_member: member }))
+      return null
+    }
+    return (check(res) as WokiMember | null) ?? null
+  }
+  async addWokiPulled(gameId: string, playerId: string, sessionId: string, mids: string[]) {
+    const res = await this.db.rpc('woki_add_pulled', { p_game: gameId, p_player: playerId, p_session: sessionId, p_mids: mids })
+    if (!isMissingFunction(res.error)) return check(res) === true
+    // Before migration 0033: read, check the session, write (not atomic, but no worse than before).
+    const g = check(await this.db.from('games').select('woki').eq('id', gameId).maybeSingle()) as { woki: { members: Record<string, WokiMember> } | null } | null
+    const m = g?.woki?.members[playerId]
+    if (!m || m.sessionId !== sessionId) return false
+    check(await this.db.rpc('woki_member', { p_game: gameId, p_player: playerId, p_member: { ...m, pulled: [...(m.pulled ?? []), ...mids] } }))
+    return true
   }
   async setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null) {
     // One UPDATE in the database, so two phones ticking at once both land.

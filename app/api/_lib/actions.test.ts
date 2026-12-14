@@ -7936,6 +7936,48 @@ describe('Woki actions after review', () => {
     expect(calls).toContainEqual(['close', 's1', ['0', '1']])
   })
 
+  /** Holds the next call of `name` until the returned release() runs. */
+  const gate = (name: 'publish' | 'pull') => {
+    const real = voice[name] as (...a: unknown[]) => Promise<any>
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    ;(voice as any)[name] = async (...a: unknown[]) => {
+      ;(voice as any)[name] = real
+      await held
+      return real(...a)
+    }
+    return () => release()
+  }
+
+  // Audit run 3, lead 3: overlapping requests from one phone must not leave a session nobody will close.
+  it('two joins that overlap: the later write closes the session it actually replaced', async () => {
+    const g = await open()
+    await join(g, g.aina.token) // s1
+    const release = gate('publish')
+    const slow = join(g, g.aina.token) // s2, held before its write
+    await Promise.resolve()
+    await join(g, g.aina.token) // s3 lands first and closes s1
+    release()
+    await slow // s2 replaces s3's record, so s3 must be closed
+    expect(calls).toContainEqual(['close', 's1', ['0']])
+    expect(calls).toContainEqual(['close', 's3', ['0']])
+    expect((await store.gameByCode(g.code))!.woki!.members[g.aina.playerId].sessionId).toBe('s2')
+  })
+
+  it('a pull whose session was replaced meanwhile does not bring the old record back, and its new track is closed', async () => {
+    const g = await open()
+    await join(g, g.hafiz.token) // s1
+    await join(g, g.aina.token) // s2
+    const release = gate('pull')
+    const slow = vrun('wokiPull', { code: g.code, token: g.aina.token, ids: [g.hafiz.playerId] })
+    await Promise.resolve()
+    await join(g, g.aina.token) // s3, closes s2
+    release()
+    await slow
+    expect((await store.gameByCode(g.code))!.woki!.members[g.aina.playerId].sessionId).toBe('s3')
+    expect(calls).toContainEqual(['close', 's2', ['1']])
+  })
+
   it('a Dikejar no longer free by any route (Penjara from house arrest, disqualified, removed) is dropped on the next look', async () => {
     const g = await open()
     await join(g, g.aina.token)

@@ -77,8 +77,11 @@ export interface GameStore {
    * (null), leaving every other key as it is, so two phones ticking at once never drop each other's ticks.
    */
   setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null): Promise<void>
-  /** Woki Toki: one player joins (member) or leaves (null) the open channel, atomically. Nothing when it's closed. */
-  setWokiMember(gameId: string, playerId: string, member: WokiMember | null): Promise<void>
+  /** Woki Toki: one player joins (member) or leaves (null) the open channel in one atomic step, and gets back the
+   *  record it replaced. Nothing when it's closed. */
+  setWokiMember(gameId: string, playerId: string, member: WokiMember | null): Promise<WokiMember | null>
+  /** Adds pulled track mids to a member, only while their record still names `sessionId`. True if it did. */
+  addWokiPulled(gameId: string, playerId: string, sessionId: string, mids: string[]): Promise<boolean>
   /** Every Tupperware slip the organisation has printed. */
   slips(organisationId: string): Promise<Slip[]>
   /** The slip with this token, from any organisation (the caller checks `organisation_id`). */
@@ -518,12 +521,22 @@ export class MemoryStore implements GameStore {
     if (g) Object.assign(g, patch)
   }
   async setWokiMember(gameId: string, playerId: string, member: WokiMember | null) {
+    // No await between the read and the write, so it's atomic here.
     const g = this.games.find((x) => x.id === gameId)
-    if (!g?.woki) return
+    if (!g?.woki) return null
     const members = { ...g.woki.members }
+    const replaced = members[playerId] ?? null
     if (member) members[playerId] = member
     else delete members[playerId]
     g.woki = { ...g.woki, members }
+    return replaced ? structuredClone(replaced) : null
+  }
+  async addWokiPulled(gameId: string, playerId: string, sessionId: string, mids: string[]) {
+    const g = this.games.find((x) => x.id === gameId)
+    const m = g?.woki?.members[playerId]
+    if (!g?.woki || !m || m.sessionId !== sessionId) return false
+    g.woki = { ...g.woki, members: { ...g.woki.members, [playerId]: { ...m, pulled: [...(m.pulled ?? []), ...mids] } } }
+    return true
   }
   async setKitKey(gameId: string, group: 'ticks' | 'placed', key: string, value: string | true | null) {
     // No await between the read and the write, so it's atomic here.
