@@ -560,13 +560,13 @@ export class SupabaseStore implements GameStore {
       )
       // The old device's alerts subscription goes with its session.
       check(await this.db.from('games').update({ host_push: null }).eq('organiser_id', inv.organiser_id))
-      // So does every other re-link invite still pending for this organiser: one minted by the old session can't
-      // take the account back later.
+      // So does every other invite still pending in the organisation: re-links and new-organiser invites alike. The old
+      // session could have minted any of them, and nothing records which, so none may outlive the re-link.
       check(
         await this.db
           .from('organiser_invites')
           .update({ expires_at: nowIso })
-          .eq('organiser_id', inv.organiser_id)
+          .eq('organisation_id', inv.organisation_id)
           .is('redeemed_at', null)
           .gt('expires_at', nowIso),
       )
@@ -614,6 +614,10 @@ export class SupabaseStore implements GameStore {
     ) as { redeemed_at: string | null; expires_at: string } | null
     if (!exists) return { ok: false, reason: 'invalid' }
     return { ok: false, reason: exists.redeemed_at ? 'redeemed' : 'expired' }
+  }
+  async expirePhoneMoves(gameId: string, nowMs: number): Promise<void> {
+    const nowIso = new Date(nowMs).toISOString()
+    check(await this.db.from('phone_moves').update({ expires_at: nowIso }).eq('game_id', gameId).is('redeemed_at', null).gt('expires_at', nowIso))
   }
   async createPhoneMove(row: Omit<PhoneMoveRow, 'id'>): Promise<void> {
     check(await this.db.from('phone_moves').insert(row))

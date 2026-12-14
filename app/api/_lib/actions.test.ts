@@ -3191,6 +3191,20 @@ describe('organiser invites', () => {
     await run('createOrganiserInvite', { organiserToken: relinked.organiserToken, name: 'Someone else' })
   })
 
+  it('a re-link also cancels new-organiser invites and re-links for other peers, so a stolen session cannot sneak back in', async () => {
+    const ownerToken = await createOrganiser()
+    const join = async (name: string) => run('redeemOrganiserInvite', { inviteToken: (await run('createOrganiserInvite', { organiserToken: ownerToken, name })).inviteToken })
+    const partner = await join('Partner')
+    const peer = await join('Peer')
+    // With the partner's stolen session: a new-organiser invite, and a re-link for another peer.
+    const { inviteToken: newPeer } = await run('createOrganiserInvite', { organiserToken: partner.organiserToken, name: 'Sneaky' })
+    const { inviteToken: peerRelink } = await run('createOrganiserInvite', { organiserToken: partner.organiserToken, organiserId: peer.organiserId, name: 'Peer' })
+    const { inviteToken: relink } = await run('createOrganiserInvite', { organiserToken: ownerToken, organiserId: partner.organiserId, name: 'Partner' })
+    await run('redeemOrganiserInvite', { inviteToken: relink })
+    await rejects(run('redeemOrganiserInvite', { inviteToken: newPeer }), 410)
+    await rejects(run('redeemOrganiserInvite', { inviteToken: peerRelink }), 410)
+  })
+
   it('re-links an existing organiser to a new device instead of creating a second one', async () => {
     const ownerToken = await createOrganiser()
     const { inviteToken: firstInvite } = await run('createOrganiserInvite', { organiserToken: ownerToken, name: 'Partner' })
@@ -5137,6 +5151,22 @@ describe('New phone (fair-play §1.7)', () => {
     const moved = await run<{ token: string; playerId: string }>('redeemPhoneMove', { code: g.code, inviteToken })
     expect(moved.playerId).toBe(g.ben.playerId)
     await rejects(run('state', { code: g.code, token: g.ben.token }), 401)
+  })
+
+  it('removing a marshal kills the rejoin links still pending in that game, so they cannot take over a player afterwards', async () => {
+    const g = await safetyGame()
+    const { inviteToken } = await link(g, g.aina.playerId)
+    await run('removePlayer', { code: g.code, organiserToken: g.organiserToken, playerId: g.siti.playerId })
+    await rejects(run('redeemPhoneMove', { code: g.code, inviteToken }), 410)
+    await run('state', { code: g.code, token: g.aina.token })
+  })
+
+  it('removing a runner leaves the game\'s rejoin links alone', async () => {
+    const g = await safetyGame()
+    const { inviteToken } = await link(g, g.aina.playerId)
+    await run('removePlayer', { code: g.code, token: g.siti.token, playerId: g.ben.playerId })
+    const moved = await run<{ playerId: string }>('redeemPhoneMove', { code: g.code, inviteToken })
+    expect(moved.playerId).toBe(g.aina.playerId)
   })
 
   it('a link works once: a second redeem is 410 used', async () => {

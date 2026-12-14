@@ -2941,6 +2941,9 @@ const removePlayer: Action = async (ctx, body) => {
   const marshal = await requireMarshal(ctx, game, body)
   const target = (await ctx.store.players(game.id)).find((p) => p.id === str(body.playerId))
   if (!target || !(await ctx.store.removePlayer(target.id))) return { ok: false }
+  // A removed marshal keeps no power: the rejoin links still pending in this game die with them. Links don't record
+  // who made them, so all go; another marshal can make a fresh one.
+  if (target.role === 'marshal') await ctx.store.expirePhoneMoves(game.id, ctx.now)
   await ctx.store.addEvent({
     game_id: game.id,
     type: 'removed',

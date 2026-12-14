@@ -335,6 +335,8 @@ export interface GameStore {
   /** Which of these invite hashes, for this game, have been redeemed. */
   redeemedMarshalInvites(gameId: string, tokenHashes: string[]): Promise<string[]>
   createPhoneMove(row: Omit<PhoneMoveRow, 'id'>): Promise<void>
+  /** Expires every unredeemed, unexpired phone move in the game at `nowMs`. */
+  expirePhoneMoves(gameId: string, nowMs: number): Promise<void>
   /** Atomically claims the move (unredeemed, unexpired at `now`, this game), swaps that player's token to `newTokenHash` and clears their push. */
   redeemPhoneMove(tokenHash: string, nowMs: number, gameId: string, newTokenHash: string): Promise<RedeemPhoneMoveResult>
   /** created_at = updated_at = store clock. */
@@ -1174,9 +1176,9 @@ export class MemoryStore implements GameStore {
       existing.session_created_at = new Date(now).toISOString()
       // The old device's alerts subscription goes with its session.
       for (const g of this.games) if (g.organiser_id === existing.id) g.host_push = null
-      // So does every other re-link invite still pending for this organiser.
+      // So does every other invite still pending in the organisation: the old session could have minted any of them.
       for (const o of this.organiserInviteRows) {
-        if (o !== inv && o.organiser_id === existing.id && !o.redeemed_at && now < Date.parse(o.expires_at)) o.expires_at = new Date(now).toISOString()
+        if (o !== inv && o.organisation_id === inv.organisation_id && !o.redeemed_at && now < Date.parse(o.expires_at)) o.expires_at = new Date(now).toISOString()
       }
       return { ok: true, organiserId: existing.id }
     }
@@ -1204,6 +1206,11 @@ export class MemoryStore implements GameStore {
   }
   async redeemedMarshalInvites(gameId: string, tokenHashes: string[]) {
     return this.marshalInviteRows.filter((x) => x.game_id === gameId && x.redeemed_at && tokenHashes.includes(x.token_hash)).map((x) => x.token_hash)
+  }
+  async expirePhoneMoves(gameId: string, nowMs: number) {
+    for (const r of this.phoneMoveRows) {
+      if (r.game_id === gameId && !r.redeemed_at && nowMs < Date.parse(r.expires_at)) r.expires_at = new Date(nowMs).toISOString()
+    }
   }
   async createPhoneMove(row: Omit<PhoneMoveRow, 'id'>) {
     this.phoneMoveRows.push({ ...row, id: this.id('pm') })
