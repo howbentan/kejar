@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { MIN, T0 } from '../../shared/fixtures.js'
 import { BONUS_SEQ_BASE } from '../../shared/clock.js'
@@ -3205,6 +3206,35 @@ describe('removing an organiser', () => {
     await rejects(run('removeOrganiser', { organiserToken: stranger, organiserId: ben.organiserId }), 404)
     await run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId })
     await rejects(run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId }), 404)
+  })
+
+  // Ponytail audit 2026-12-14, finding 1: the remover's own standing is checked in the same step as the removal.
+  it('two organisers removing each other at once: only one removal lands, so someone is always left', async () => {
+    const { ownerToken, ben } = await pair()
+    const ownerId = (await run('listOrganisers', { organiserToken: ownerToken })).organisers[0].id
+    // Both checks have passed (each is still an organiser); then both removals reach the store.
+    expect(await store.removeOrganiser(ben.organiserId, ownerId, Date.now())).toBe(true)
+    expect(await store.removeOrganiser(ownerId, ben.organiserId, Date.now())).toBe(false)
+    const { organisers } = await run('listOrganisers', { organiserToken: ownerToken })
+    expect(organisers.map((o: any) => o.name)).toEqual(['Owner'])
+  })
+
+  it('a removal by someone already removed changes nothing: their games stay put', async () => {
+    const { ownerToken, ben } = await pair()
+    const ownerId = (await run('listOrganisers', { organiserToken: ownerToken })).organisers[0].id
+    const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken: ownerToken })
+    await run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId })
+    expect(await store.removeOrganiser(ownerId, ben.organiserId, Date.now())).toBe(false)
+    expect((await store.gameByCode(code))!.organiser_id).toBe(ownerId)
+  })
+
+  it('the migration does the removal as one locked step that checks the remover', () => {
+    const sql = readFileSync(new URL('../../../supabase/migrations/0035_remove_organiser_atomic.sql', import.meta.url), 'utf8')
+    expect(sql).toMatch(/function remove_organiser\(p_id uuid, p_by uuid, p_now timestamptz\) returns boolean/)
+    expect(sql).toMatch(/for update/)
+    expect(sql).toMatch(/update games set organiser_id = p_by/)
+    expect(sql).toMatch(/update organiser_invites/)
+    expect(sql).toMatch(/from public, anon, authenticated/)
   })
 
   it('a removed organiser cannot come back through a re-link, old or new', async () => {

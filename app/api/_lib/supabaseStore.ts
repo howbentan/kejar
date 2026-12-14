@@ -559,6 +559,10 @@ export class SupabaseStore implements GameStore {
   }
   async removeOrganiser(id: string, byId: string, now: number): Promise<boolean> {
     const nowIso = new Date(now).toISOString()
+    // One locked step that also checks the remover is still an organiser (migration 0035, ponytail audit 2026-12-14).
+    const res = await this.db.rpc('remove_organiser', { p_id: id, p_by: byId, p_now: nowIso })
+    if (!isMissingFunction(res.error)) return check(res) === true
+    // Before migration 0035: the three writes one after another, as before.
     // First, so their session stops working before anything else changes. Needs migration 0034.
     const marked = check(await this.db.from('organisers').update({ removed_at: nowIso }).eq('id', id).is('removed_at', null).select('id')) as { id: string }[]
     if (!marked.length) return false

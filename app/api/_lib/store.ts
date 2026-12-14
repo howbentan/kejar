@@ -1190,7 +1190,10 @@ export class MemoryStore implements GameStore {
   }
   async removeOrganiser(id: string, byId: string, now: number) {
     const o = this.organiserRows.find((x) => x.id === id)
-    if (!o || o.removed_at) return false
+    const by = this.organiserRows.find((x) => x.id === byId)
+    // The remover's own standing is checked in the same step (ponytail audit 2026-12-14): two organisers removing
+    // each other can't both land.
+    if (!o || o.removed_at || !by || by.removed_at || by.organisation_id !== o.organisation_id || id === byId) return false
     o.removed_at = new Date(now).toISOString()
     for (const g of this.games) if (g.organiser_id === id) Object.assign(g, { organiser_id: byId, host_push: null })
     for (const inv of this.organiserInviteRows) {
