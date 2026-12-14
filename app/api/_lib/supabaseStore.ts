@@ -14,6 +14,8 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 }
 
 /** PostgREST's "no such function" (PGRST202) or Postgres's undefined_function (42883). */
+/** Postgres's undefined_column (42703), or PostgREST's schema-cache miss for a column (PGRST204). */
+const isMissingColumn = (error: { code?: string } | null) => error?.code === '42703' || error?.code === 'PGRST204'
 const isMissingFunction = (error: { code?: string } | null) => error?.code === 'PGRST202' || error?.code === '42883'
 
 let warnedMissingAddPosition = false
@@ -548,6 +550,29 @@ export class SupabaseStore implements GameStore {
   async organiserById(id: string): Promise<OrganiserRow | null> {
     return check(await this.db.from('organisers').select('*').eq('id', id).maybeSingle()) as OrganiserRow | null
   }
+  async organisersOf(organisationId: string): Promise<OrganiserRow[]> {
+    const q = () => this.db.from('organisers').select('*').eq('organisation_id', organisationId).order('created_at')
+    let res = await q().is('removed_at', null)
+    // Before migration 0034 there is no removed_at column, so nobody has been removed yet.
+    if (isMissingColumn(res.error)) res = await q()
+    return (check(res) as OrganiserRow[] | null) ?? []
+  }
+  async removeOrganiser(id: string, byId: string, now: number): Promise<boolean> {
+    const nowIso = new Date(now).toISOString()
+    // First, so their session stops working before anything else changes. Needs migration 0034.
+    const marked = check(await this.db.from('organisers').update({ removed_at: nowIso }).eq('id', id).is('removed_at', null).select('id')) as { id: string }[]
+    if (!marked.length) return false
+    check(await this.db.from('games').update({ organiser_id: byId, host_push: null }).eq('organiser_id', id))
+    check(
+      await this.db
+        .from('organiser_invites')
+        .update({ expires_at: nowIso })
+        .eq('organiser_id', id)
+        .is('redeemed_at', null)
+        .gt('expires_at', nowIso),
+    )
+    return true
+  }
   async createOrganiserInvite(inv: Omit<OrganiserInviteRow, 'id'>): Promise<OrganiserInviteRow> {
     return check(await this.db.from('organiser_invites').insert(inv).select('*').single()) as OrganiserInviteRow
   }
@@ -571,12 +596,11 @@ export class SupabaseStore implements GameStore {
       return { ok: false, reason: exists.redeemed_at ? 'redeemed' : 'expired' }
     }
     if (inv.organiser_id) {
-      check(
-        await this.db
-          .from('organisers')
-          .update({ session_token_hash: sessionTokenHash, session_created_at: nowIso })
-          .eq('id', inv.organiser_id),
-      )
+      // A re-link for someone since removed brings no one back (before migration 0034 nobody can be removed).
+      const relink = () => this.db.from('organisers').update({ session_token_hash: sessionTokenHash, session_created_at: nowIso }).eq('id', inv.organiser_id!)
+      let res = await relink().is('removed_at', null).select('id')
+      if (isMissingColumn(res.error)) res = await relink().select('id')
+      if (!(check(res) as { id: string }[]).length) return { ok: false, reason: 'expired' }
       // The old device's alerts subscription goes with its session.
       check(await this.db.from('games').update({ host_push: null }).eq('organiser_id', inv.organiser_id))
       // So does every other invite still pending in the organisation: re-links and new-organiser invites alike. The old

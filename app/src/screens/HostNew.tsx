@@ -4,7 +4,8 @@ import type { ArenaDraft } from '../../shared/arenaDraft.js'
 import { MAX_STATIONS } from '../../shared/ids.js'
 import { DEFAULT_SETTINGS, type Arena, type LatLng, type PowerUpKind, type Settings } from '../../shared/types.js'
 import { call } from '../game/api'
-import { loadOrganiserSession } from '../game/organiserSession'
+import { clearOrganiserSession, loadOrganiserSession } from '../game/organiserSession'
+import Organisers from '../game/Organisers'
 import PlaceMap from '../game/PlaceMap'
 import SetupSteps from '../game/SetupSteps'
 import GameSettings from '../game/GameSettings'
@@ -74,9 +75,8 @@ export default function HostNew() {
   const [creatingGame, setCreatingGame] = useState(false)
   const [error, setError] = useState('')
   const [showInvite, setShowInvite] = useState(false)
-  const [peerName, setPeerName] = useState('')
-  const [peerInviteUrl, setPeerInviteUrl] = useState('')
-  const [peerBusy, setPeerBusy] = useState(false)
+  // Another organiser removed this one: the phone forgets the sign-in and says so.
+  const [removed, setRemoved] = useState(false)
   // Set the moment Create game is pressed, so a quick double tap can't make two games.
   const creating = useRef(false)
   const set = (patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch }))
@@ -92,7 +92,13 @@ export default function HostNew() {
   }
 
   useEffect(() => {
-    if (organiserToken) loadParks().catch((e) => setError(e instanceof Error ? e.message : String(e)))
+    if (organiserToken)
+      loadParks().catch((e) => {
+        if ((e as { status?: number }).status === 410) {
+          clearOrganiserSession(localStorage)
+          setRemoved(true)
+        } else setError(e instanceof Error ? e.message : String(e))
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organiserToken])
 
@@ -188,23 +194,29 @@ export default function HostNew() {
     }
   }
 
-  async function invitePeer() {
-    setPeerBusy(true)
-    setError('')
-    try {
-      const { inviteToken } = await call<{ inviteToken: string }>('createOrganiserInvite', {
-        organiserToken: organiser!.organiserToken,
-        name: peerName.trim(),
-      })
-      setPeerInviteUrl(`${window.location.origin}/organiser/${inviteToken}`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setPeerBusy(false)
-    }
-  }
 
   const parksGate = useLoaderGate(!(step === 1 && !setup && parks === null && organiserToken && !error), !!error)
+
+  if (removed) {
+    return (
+      <DeadEnd
+        eyebrow="kejar. · organiser"
+        picture={
+          <span className="x-out">
+            <InviteKey />
+          </span>
+        }
+        stamp="dibuang!"
+        stampColour="var(--danger)"
+        title="Not an organiser."
+        line="Ask an organiser for a new invite."
+      >
+        <a className="btn" href="/">
+          Join a game
+        </a>
+      </DeadEnd>
+    )
+  }
 
   if (!organiser) {
     return (
@@ -378,24 +390,9 @@ export default function HostNew() {
               aria-expanded={showInvite}
               onClick={() => setShowInvite(!showInvite)}
             >
-              Invite another organiser
+              Organisers
             </button>
-            {showInvite && (
-              <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, alignSelf: 'stretch' }}>
-                <label className="eyebrow" htmlFor="peerName">
-                  New organiser&apos;s name
-                </label>
-                <input id="peerName" className="input" maxLength={40} value={peerName} onChange={(e) => setPeerName(e.target.value)} />
-                <button className="btn btn-ghost" disabled={!peerName.trim() || peerBusy} onClick={invitePeer}>
-                  Send invite
-                </button>
-                {peerInviteUrl && (
-                  <p className="muted" style={{ wordBreak: 'break-all' }}>
-                    {peerInviteUrl}
-                  </p>
-                )}
-              </div>
-            )}
+            {showInvite && <Organisers organiserToken={organiser.organiserToken} />}
             <a className="muted" href="/host/kit" style={{ textDecoration: 'underline', fontSize: 12 }}>
               Your kit
             </a>

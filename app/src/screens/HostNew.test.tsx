@@ -57,6 +57,7 @@ beforeEach(() => {
   call.mockImplementation(async (action: string) => {
     if (action === 'listArenas') return { arenas }
     if (action === 'createOrganiserInvite') return { inviteToken: 'tok1' }
+    if (action === 'listOrganisers') return { organisers: [{ id: 'o1', name: 'Owner', you: true }, { id: 'o2', name: 'Ben', you: false }] }
     if (action === 'recheckWater') return { waterChecked: true, problems: ['Penjara must be inside the play area'] }
     return { code: 'ABC234', ok: true }
   })
@@ -162,18 +163,55 @@ describe('HostNew step 1, the park', () => {
     render(<HostNew />)
     await parksLoaded()
     expect(screen.getByRole('link', { name: 'Your kit' }).getAttribute('href')).toBe('/host/kit')
-    expect(screen.getByRole('button', { name: 'Invite another organiser' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Organisers' })).toBeInTheDocument()
   })
 
   it('invites a peer organiser and shows the link to share', async () => {
     render(<HostNew />)
     await parksLoaded()
     expect(screen.queryByLabelText("New organiser's name")).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Invite another organiser' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Organisers' }))
     fireEvent.change(screen.getByLabelText("New organiser's name"), { target: { value: 'Partner' } })
     fireEvent.click(screen.getByRole('button', { name: /send invite/i }))
     await waitFor(() => expect(call).toHaveBeenCalledWith('createOrganiserInvite', { organiserToken: 'ot1', name: 'Partner' }))
     expect(await screen.findByText(`${window.location.origin}/organiser/tok1`)).toBeInTheDocument()
+  })
+
+  it('lists the organisers, you without a remove button, others with new link and remove', async () => {
+    render(<HostNew />)
+    await parksLoaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Organisers' }))
+    expect(await screen.findByText('Ben')).toBeInTheDocument()
+    expect(screen.getByText('you')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'New link for Ben' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith('createOrganiserInvite', { organiserToken: 'ot1', organiserId: 'o2', name: 'Ben' }))
+    expect(await screen.findByText(`${window.location.origin}/organiser/tok1`)).toBeInTheDocument()
+  })
+
+  it('removing asks first; keep changes nothing, remove takes them off the list', async () => {
+    render(<HostNew />)
+    await parksLoaded()
+    fireEvent.click(screen.getByRole('button', { name: 'Organisers' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Ben' }))
+    expect(screen.getByRole('dialog', { name: 'Remove Ben?' })).toBeInTheDocument()
+    expect(screen.getByText("Ben's games pass to you.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(call).not.toHaveBeenCalledWith('removeOrganiser', expect.anything())
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Ben' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(call).toHaveBeenCalledWith('removeOrganiser', { organiserToken: 'ot1', organiserId: 'o2' }))
+    await waitFor(() => expect(screen.queryByText('Ben')).toBeNull())
+  })
+
+  it('a removed organiser is told so, and the phone forgets the sign-in', async () => {
+    call.mockImplementation(async () => {
+      throw Object.assign(new Error("You're no longer an organiser"), { status: 410 })
+    })
+    render(<HostNew />)
+    expect(await screen.findByText('Not an organiser.')).toBeInTheDocument()
+    expect(screen.getByText('dibuang!')).toBeInTheDocument()
+    expect(localStorage.getItem('kejar.organiser')).toBeNull()
   })
 
   it('suggests creating from a phone when on a laptop', async () => {

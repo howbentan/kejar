@@ -29,6 +29,8 @@ export interface OrganiserRow {
   created_at: string
   session_token_hash: string
   session_created_at: string
+  /** Set once another organiser removed them (migration 0034); they can no longer sign in. */
+  removed_at?: string | null
 }
 
 export interface OrganiserInviteRow {
@@ -330,6 +332,13 @@ export interface GameStore {
   createOrganiser(o: Omit<OrganiserRow, 'id'>): Promise<OrganiserRow>
   organiserBySessionTokenHash(hash: string): Promise<OrganiserRow | null>
   organiserById(id: string): Promise<OrganiserRow | null>
+  /** The organisation's organisers who haven't been removed, oldest first. */
+  organisersOf(organisationId: string): Promise<OrganiserRow[]>
+  /**
+   * Removes an organiser: marks them removed (so their session stops working), hands every game of theirs to `byId`
+   * with no alerts phone, and kills any re-link invite still pending for them. False if they were already removed.
+   */
+  removeOrganiser(id: string, byId: string, now: number): Promise<boolean>
   createOrganiserInvite(inv: Omit<OrganiserInviteRow, 'id'>): Promise<OrganiserInviteRow>
   /** Atomically claims the invite (unredeemed, unexpired at `now`), then creates or re-links the organiser. */
   redeemOrganiserInvite(tokenHash: string, now: number, sessionTokenHash: string): Promise<RedeemInviteResult>
@@ -1173,6 +1182,22 @@ export class MemoryStore implements GameStore {
     const r = this.organiserRows.find((x) => x.id === id)
     return r ? { ...r } : null
   }
+  async organisersOf(organisationId: string) {
+    return this.organiserRows
+      .filter((o) => o.organisation_id === organisationId && !o.removed_at)
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+      .map((o) => ({ ...o }))
+  }
+  async removeOrganiser(id: string, byId: string, now: number) {
+    const o = this.organiserRows.find((x) => x.id === id)
+    if (!o || o.removed_at) return false
+    o.removed_at = new Date(now).toISOString()
+    for (const g of this.games) if (g.organiser_id === id) Object.assign(g, { organiser_id: byId, host_push: null })
+    for (const inv of this.organiserInviteRows) {
+      if (inv.organiser_id === id && !inv.redeemed_at && now < Date.parse(inv.expires_at)) inv.expires_at = new Date(now).toISOString()
+    }
+    return true
+  }
   async createOrganiserInvite(inv: Omit<OrganiserInviteRow, 'id'>) {
     const row = { ...inv, id: this.id('oi') }
     this.organiserInviteRows.push(row)
@@ -1183,6 +1208,8 @@ export class MemoryStore implements GameStore {
     if (!inv) return { ok: false, reason: 'invalid' }
     if (inv.redeemed_at) return { ok: false, reason: 'redeemed' }
     if (now >= Date.parse(inv.expires_at)) return { ok: false, reason: 'expired' }
+    // A re-link for someone since removed brings no one back.
+    if (inv.organiser_id && this.organiserRows.find((x) => x.id === inv.organiser_id)?.removed_at) return { ok: false, reason: 'expired' }
     inv.redeemed_at = new Date(now).toISOString()
     if (inv.organiser_id) {
       const existing = this.organiserRows.find((x) => x.id === inv.organiser_id)!

@@ -3158,6 +3158,59 @@ describe('SOS and reports', () => {
   })
 })
 
+describe('removing an organiser', () => {
+  /** An owner plus one invited peer in the same organisation. */
+  async function pair() {
+    const ownerToken = await createOrganiser()
+    const { inviteToken } = await run('createOrganiserInvite', { organiserToken: ownerToken, name: 'Ben' })
+    const ben = await run('redeemOrganiserInvite', { inviteToken })
+    return { ownerToken, ben }
+  }
+
+  it("lists the organisation's organisers, marking which one is you", async () => {
+    const { ownerToken, ben } = await pair()
+    await createOrganiser() // another organisation: not listed
+    const { organisers } = await run('listOrganisers', { organiserToken: ownerToken })
+    expect(organisers.map((o: any) => [o.name, o.you])).toEqual([
+      ['Owner', true],
+      ['Ben', false],
+    ])
+    expect(organisers[1].id).toBe(ben.organiserId)
+  })
+
+  it('a removed organiser is signed out at once, leaves the list, and their games pass to the remover', async () => {
+    const { ownerToken, ben } = await pair()
+    const { code } = await run('create', { arenaId: 'around-me', center: CENTER, organiserToken: ben.organiserToken })
+    await run('subscribe', { code, organiserToken: ben.organiserToken, subscription: { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } } })
+    expect(await run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId })).toEqual({ ok: true })
+    await rejects(run('listOrganisers', { organiserToken: ben.organiserToken }), 410, 'no longer an organiser')
+    await rejects(run('create', { arenaId: 'around-me', center: CENTER, organiserToken: ben.organiserToken }), 410)
+    const { organisers } = await run('listOrganisers', { organiserToken: ownerToken })
+    expect(organisers.map((o: any) => o.name)).toEqual(['Owner'])
+    const game = (await store.gameByCode(code))!
+    expect(game.host_push ?? null).toBeNull()
+    expect(await run('state', { code, organiserToken: ownerToken })).toMatchObject({ phase: 'lobby' })
+  })
+
+  it('cannot remove yourself, someone in another organisation, or someone already removed', async () => {
+    const { ownerToken, ben } = await pair()
+    const me = (await run('listOrganisers', { organiserToken: ownerToken })).organisers[0].id
+    await rejects(run('removeOrganiser', { organiserToken: ownerToken, organiserId: me }), 400, 'yourself')
+    const stranger = await createOrganiser()
+    await rejects(run('removeOrganiser', { organiserToken: stranger, organiserId: ben.organiserId }), 404)
+    await run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId })
+    await rejects(run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId }), 404)
+  })
+
+  it('a removed organiser cannot come back through a re-link, old or new', async () => {
+    const { ownerToken, ben } = await pair()
+    const { inviteToken: old } = await run('createOrganiserInvite', { organiserToken: ownerToken, organiserId: ben.organiserId, name: 'Ben' })
+    await run('removeOrganiser', { organiserToken: ownerToken, organiserId: ben.organiserId })
+    await rejects(run('redeemOrganiserInvite', { inviteToken: old }), 410)
+    await rejects(run('createOrganiserInvite', { organiserToken: ownerToken, organiserId: ben.organiserId, name: 'Ben' }), 404)
+  })
+})
+
 describe('organiser invites', () => {
   it('an organiser invites a peer, who redeems it and can then create a game', async () => {
     const ownerToken = await createOrganiser()

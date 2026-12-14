@@ -102,6 +102,7 @@ function eventIdOf(body: Body): string {
 async function requireAnyOrganiser(ctx: Ctx, body: Body): Promise<OrganiserRow> {
   const o = body.organiserToken ? await ctx.store.organiserBySessionTokenHash(hashToken(str(body.organiserToken))) : null
   if (!o) throw new ActionError(403, 'Sign in as an organiser first')
+  if (o.removed_at) throw new ActionError(410, "You're no longer an organiser")
   return o
 }
 
@@ -1882,7 +1883,7 @@ const createOrganiserInvite: Action = async (ctx, body) => {
     // A re-link invite: any organiser can send a peer a fresh sign-in link for their own account
     // (true peers, per the design — not restricted to whoever happens to be "the owner").
     const target = await ctx.store.organiserById(str(body.organiserId))
-    if (!target || target.organisation_id !== organiser.organisation_id) throw new ActionError(404, 'Unknown organiser')
+    if (!target || target.removed_at || target.organisation_id !== organiser.organisation_id) throw new ActionError(404, 'Unknown organiser')
     targetOrganiserId = target.id
     name = target.name
   } else {
@@ -1900,6 +1901,23 @@ const createOrganiserInvite: Action = async (ctx, body) => {
     redeemed_at: null,
   })
   return { inviteToken }
+}
+
+const listOrganisers: Action = async (ctx, body) => {
+  const me = await requireAnyOrganiser(ctx, body)
+  const organisers = (await ctx.store.organisersOf(me.organisation_id)).map((o) => ({ id: o.id, name: o.name, you: o.id === me.id }))
+  return { organisers }
+}
+
+/** Takes an organiser out of the organisation. Their games pass to whoever removed them. */
+const removeOrganiser: Action = async (ctx, body) => {
+  const me = await requireAnyOrganiser(ctx, body)
+  const id = str(body.organiserId)
+  if (id === me.id) throw new ActionError(400, "You can't remove yourself")
+  const target = await ctx.store.organiserById(id)
+  if (!target || target.removed_at || target.organisation_id !== me.organisation_id) throw new ActionError(404, 'Unknown organiser')
+  if (!(await ctx.store.removeOrganiser(id, me.id, ctx.now))) throw new ActionError(404, 'Unknown organiser')
+  return { ok: true }
 }
 
 const redeemOrganiserInvite: Action = async (ctx, body) => {
@@ -3352,6 +3370,8 @@ export const actions = {
   recheckWater,
   createOrganiserInvite,
   redeemOrganiserInvite,
+  listOrganisers,
+  removeOrganiser,
   createMarshalInvite,
   crewStatus,
   redeemMarshalInvite,
