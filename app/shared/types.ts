@@ -259,6 +259,8 @@ export interface Arrest {
   catchEventId: string | null
   /** The `arrested` event's id, on every route (`firedAt` moves on resume, so it can't find the event). */
   eventId?: string | null
+  /** The GPS error of the fix that set `center`: the circle forgives it too, capped (GPS sim 2026-12-14). */
+  centerAcc?: number
 }
 
 /** Which side a Tupperware slip is printed for. */

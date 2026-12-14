@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { iso, T0 } from './fixtures.js'
-import { ARREST_FIX_FRESH_MS, ARREST_MS, ARREST_OPEN_MS, ARREST_RADIUS_M, arrestEndsAt, insideArrest, releaseVerdict, usableFix } from './arrest.js'
+import { ARREST_FIX_FRESH_MS, ARREST_MS, ARREST_OPEN_MS, ARREST_RADIUS_M, arrestEndsAt, insideArrest, releaseVerdict, usableFix, arrestBroken } from './arrest.js'
 import type { Arrest, Position } from './types.js'
 
 const center = { lat: 3.0, lng: 101.0 }
@@ -14,7 +14,7 @@ describe('Super Ring house arrest (new power-ups §6.2)', () => {
     expect(ARREST_MS).toBe(156_000)
     expect(ARREST_RADIUS_M).toBe(26)
     expect(ARREST_OPEN_MS).toBe(60_000)
-    expect(ARREST_FIX_FRESH_MS).toBe(20_000)
+    expect(ARREST_FIX_FRESH_MS).toBe(40_000)
   })
 
   it('ends 2:36 after it started, and has no end while waiting', () => {
@@ -42,9 +42,25 @@ describe('Super Ring house arrest (new power-ups §6.2)', () => {
     expect(releaseVerdict(arrest, fix(60, ARREST_MS - 5_000))).toBe('revoked')
   })
 
-  it('revoked with a 21 s old fix (Review Focus 1)', () => {
-    expect(releaseVerdict(arrest, fix(10, ARREST_MS - 21_000))).toBe('revoked')
-    expect(releaseVerdict(arrest, fix(10, ARREST_MS - 20_000))).toBe('free')
+  it('revoked with a 41 s old fix; a 40 s old one still counts, so one lost send at the end is forgiven (GPS sim 2026-12-14)', () => {
+    expect(releaseVerdict(arrest, fix(10, ARREST_MS - 41_000))).toBe('revoked')
+    expect(releaseVerdict(arrest, fix(10, ARREST_MS - 40_000))).toBe('free')
+  })
+
+  it("inside also forgives the centre's own GPS error, capped at 20 m (GPS sim 2026-12-14)", () => {
+    expect(insideArrest({ ...arrest, centerAcc: 15 }, fix(45, 0, 5))).toBe(true)
+    expect(insideArrest({ ...arrest, centerAcc: 15 }, fix(47, 0, 5))).toBe(false)
+    expect(insideArrest({ ...arrest, centerAcc: 40 }, fix(51, 0, 5))).toBe(true)
+    expect(insideArrest({ ...arrest, centerAcc: 40 }, fix(52, 0, 5))).toBe(false)
+  })
+
+  it('one reading outside is not enough: the one before it must be outside too (GPS sim 2026-12-14)', () => {
+    expect(arrestBroken(arrest, fix(10, 0), fix(60, 15_000))).toBe(false)
+    expect(arrestBroken(arrest, null, fix(60, 15_000))).toBe(false)
+    expect(arrestBroken(arrest, fix(60, 0), fix(60, 15_000))).toBe(true)
+    expect(arrestBroken(arrest, fix(60, 0), fix(10, 15_000))).toBe(false)
+    // A rough reading before it proves nothing either way.
+    expect(arrestBroken(arrest, fix(60, 0, 60), fix(60, 15_000))).toBe(false)
   })
 
   it('revoked with a 60 m accuracy fix', () => {

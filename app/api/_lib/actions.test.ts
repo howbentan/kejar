@@ -966,6 +966,9 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     await holdFor(g, 3_000)
     now += 1_000
     await run('rescueHold', { code: g.code, token: g.wei.token, down: true, ...at(45), accuracy_m: 5 })
+    expect(await live(g)).not.toBeNull() // one stray reading is GPS noise (GPS sim 2026-12-14)
+    now += 1_000
+    await run('rescueHold', { code: g.code, token: g.wei.token, down: true, ...at(45), accuracy_m: 5 })
     expect(await live(g)).toBeNull()
     expect(await events(g, 'rescue-failed')).toMatchObject([{ data: { reason: 'left' } }])
     expect(await jailedIds(g)).toEqual(BOTH(g))
@@ -998,6 +1001,8 @@ describe('the held-key rescue at Penjara (rules §9a)', () => {
     await scan(g, g.wei.token)
     await holdFor(g, 3_000)
     await press(g, false)
+    now += 1_000
+    await run('location', { code: g.code, token: g.wei.token, ...at(45), accuracy_m: 5 })
     now += 1_000
     await run('location', { code: g.code, token: g.wei.token, ...at(45), accuracy_m: 5 })
     expect(await live(g)).toBeNull()
@@ -3676,6 +3681,17 @@ describe('Luar Garisan', () => {
     expect((await player(g.gameId, g.aina.playerId)).disqualified_at).toBe(new Date(now).toISOString())
   })
 
+  it('a second report outside more than 2 minutes after the warning warns again instead (GPS sim 2026-12-14)', async () => {
+    const g = await safetyGame()
+    await report(g, g.aina.token, 240) // warned, then the phone goes back in the pocket
+    await report(g, g.aina.token, 250, 2 * 60_000 + 1)
+    expect(await evs(g.gameId, 'luar-garisan')).toHaveLength(0)
+    expect((await player(g.gameId, g.aina.playerId)).disqualified_at).toBeFalsy()
+    expect((await player(g.gameId, g.aina.playerId)).out_warned_at).toBe(new Date(now).toISOString())
+    await report(g, g.aina.token, 250, 30_000) // and still outside 30 s after that: out
+    expect(await evs(g.gameId, 'luar-garisan')).toHaveLength(1)
+  })
+
   it('a warning does not survive Penjara', async () => {
     const g = await safetyGame()
     await report(g, g.aina.token, 240) // warned
@@ -3979,12 +3995,32 @@ describe('automatic alerts', () => {
     expect(await kinds(g.code, g.organiserToken)).toEqual([])
     now += 10_000
     await run('location', { code: g.code, token: g.ben.token, ...at(100) })
+    now += 5_000
     await run('location', { code: g.code, token: g.ben.token, ...at(120) })
+    now += 5_000
+    await run('location', { code: g.code, token: g.ben.token, ...at(130) })
     const v = await run<View>('state', { code: g.code, organiserToken: g.organiserToken })
     expect(v.alerts.map((a) => a.text)).toEqual(['Ben left the start early'])
     now = T0 + 7 * MIN
     await run('location', { code: g.code, token: g.hafiz.token, ...at(0) })
     await run('location', { code: g.code, token: g.ben.token, ...at(150) })
+    expect(await kinds(g.code, g.organiserToken)).toEqual(['left-start'])
+  })
+
+  it('one stray far reading while waiting at the start is GPS noise: no alert until two in a row (GPS sim 2026-12-14)', async () => {
+    const g = await readyGame()
+    await run('start', { code: g.code, organiserToken: g.organiserToken })
+    now = T0 + 1 * MIN
+    await run('location', { code: g.code, token: g.ben.token, ...at(10) })
+    now += 5_000
+    await run('location', { code: g.code, token: g.ben.token, ...at(110) })
+    now += 5_000
+    await run('location', { code: g.code, token: g.ben.token, ...at(10) })
+    now += 5_000
+    await run('location', { code: g.code, token: g.ben.token, ...at(110) })
+    expect(await kinds(g.code, g.organiserToken)).toEqual([])
+    now += 5_000
+    await run('location', { code: g.code, token: g.ben.token, ...at(110) })
     expect(await kinds(g.code, g.organiserToken)).toEqual(['left-start'])
   })
 
@@ -5995,7 +6031,7 @@ describe('Super Ring: house arrest instead of Penjara (Plan E2 task 4)', () => {
     expect(await catchAt(g, 'chong', 'aina', t0 + ARREST + 40 * S)).toMatchObject({ ok: true })
   })
 
-  it('steps outside early: Penjara at once', async () => {
+  it('steps outside early: Penjara on the second reading in a row outside, not the first (GPS sim 2026-12-14)', async () => {
     const g = await holding()
     const t0 = T0 + 8 * MIN
     await catchAt(g, 'ben', 'aina', t0)
@@ -6005,6 +6041,9 @@ describe('Super Ring: house arrest instead of Penjara (Plan E2 task 4)', () => {
     await run('location', { code: g.code, token: g.aina.token, ...at(80), accuracy_m: 60 })
     expect((await row(g, g.aina.playerId)).jailed).toBe(false)
     now = t0 + 50 * S
+    await run('location', { code: g.code, token: g.aina.token, ...at(60) })
+    expect((await row(g, g.aina.playerId)).jailed).toBe(false)
+    now = t0 + 55 * S
     await run('location', { code: g.code, token: g.aina.token, ...at(60) })
     const aina = await row(g, g.aina.playerId)
     expect(aina).toMatchObject({ jailed: true, caught_by: null, arrest: null, freed_once: false })

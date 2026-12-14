@@ -85,9 +85,15 @@ describe('the held-key rescue (rules §9a)', () => {
     expect(verdict(live, T0 + 5_000, { rescuer: { ...hafiz, disqualified_at: iso(T0) } })).toEqual({ kind: 'failed', reason: 'removed' })
     expect(verdict(live, T0 + 5_000, { rescuer: undefined })).toEqual({ kind: 'failed', reason: 'removed' })
   })
-  it('fails with a fix 45 m away at accuracy 8, but ignores one at accuracy 25', () => {
-    expect(verdict(live, T0 + 5_000, { fixes: [fix(10, 0), fix(45, 3_000, 8)] })).toEqual({ kind: 'failed', reason: 'left' })
-    expect(verdict(live, T0 + 5_000, { fixes: [fix(10, 0), fix(45, 3_000, 25)] }).kind).toBe('holding')
+  it('fails on two fixes in a row 45 m away at accuracy 8, but ignores ones at accuracy 25', () => {
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(10, 0), fix(45, 2_000, 8), fix(45, 3_000, 8)] })).toEqual({ kind: 'failed', reason: 'left' })
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(10, 0), fix(45, 2_000, 25), fix(45, 3_000, 25)] }).kind).toBe('holding')
+  })
+  it('one stray fix away is GPS noise, not leaving (GPS sim 2026-12-14)', () => {
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(10, 0), fix(45, 3_000, 8)] }).kind).toBe('holding')
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(45, 1_000, 8), fix(10, 2_000), fix(45, 3_000, 8)] }).kind).toBe('holding')
+    // A rough fix in between neither breaks nor makes the run; order comes from the times, not the list.
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(45, 3_000, 8), fix(10, 2_000, 25), fix(45, 1_000, 8)] })).toEqual({ kind: 'failed', reason: 'left' })
   })
   it('forgives GPS error up to 20 m: 45 m away at accuracy 20 still holds', () => {
     expect(verdict(live, T0 + 5_000, { fixes: [fix(45, 3_000, 20)] }).kind).toBe('holding')
@@ -97,12 +103,12 @@ describe('the held-key rescue (rules §9a)', () => {
   })
   it('ignores a fix sent during a pause', () => {
     const pauses = [{ from: iso(T0 + 2_000), to: iso(T0 + 4_000) }]
-    expect(verdict(live, T0 + 5_000, { fixes: [fix(200, 3_000)], pauses }).kind).toBe('holding')
-    expect(verdict(live, T0 + 5_000, { fixes: [fix(200, 4_500)], pauses })).toEqual({ kind: 'failed', reason: 'left' })
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(200, 3_000), fix(200, 4_500)], pauses }).kind).toBe('holding')
+    expect(verdict(live, T0 + 5_000, { fixes: [fix(200, 3_000), fix(200, 4_500), fix(200, 4_800)], pauses })).toEqual({ kind: 'failed', reason: 'left' })
   })
   it('a fix away while the key is waiting still fails it', () => {
     const r = rec({ heldMs: 7_000, holdSince: null, lastBeat: null, releasedAt: iso(T0 + 7_000) })
-    expect(verdict(r, T0 + 9_000, { fixes: [fix(60, 8_000)] })).toEqual({ kind: 'failed', reason: 'left' })
+    expect(verdict(r, T0 + 9_000, { fixes: [fix(60, 7_500), fix(60, 8_000)] })).toEqual({ kind: 'failed', reason: 'left' })
   })
 })
 

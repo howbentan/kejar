@@ -15,7 +15,7 @@ import type { MapProjector } from '../game/Map'
 import DatoSlot from '../game/DatoSlot'
 
 /**
- * How often a phone under house arrest sends a fresh fix. The release check wants one from the last 20 s, and a still
+ * How often a phone under house arrest sends a fresh fix. The release check wants one from the last 40 s, and a still
  * phone's position watch may say nothing, so this asks every few seconds (and once straight away, which starts a
  * waiting house arrest).
  */

@@ -2,6 +2,7 @@ import {
   alertsFrom,
   NOTE_MAX,
   LUAR_GARISAN_MAX_ACCURACY_M,
+  LUAR_GARISAN_WINDOW_MS,
   LUAR_GARISAN_WARN,
   OUTSIDE_MARGIN_M,
   REASON_LABEL,
@@ -21,8 +22,8 @@ import { arenaAroundPoint } from '../../shared/arenas.js'
 import { hebatLive, maskEndgame, pickWanted, pkpClosed, revealDue, rollEndgame, wantedOut } from '../../shared/endgame.js'
 import { FLOOD_GRACE_MS, floodNow, inWater, wetElapsed, wetSince } from '../../shared/flood.js'
 import { isOut, undoableArrestId, undoableCatchId } from '../../shared/players.js'
-import { ARREST_FIX_FRESH_MS, ARREST_OPEN_MS, arrestEndsAt, insideArrest, releaseVerdict, usableFix } from '../../shared/arrest.js'
-import { atJail, judgeCatch, judgeJailbreak, judgeSettle } from '../../shared/catch.js'
+import { ARREST_FIX_FRESH_MS, ARREST_OPEN_MS, arrestBroken, arrestEndsAt, insideArrest, releaseVerdict, usableFix } from '../../shared/arrest.js'
+import { atJail, judgeCatch, RUNNER_TRUSTED_MS, judgeJailbreak, judgeSettle } from '../../shared/catch.js'
 import { ALERT_LEAD_MS, BONUS_SEQ_BASE, chaseStartOf, dueWork, FINAL_WHISTLE_MS, phaseAt, pingTimes } from '../../shared/clock.js'
 import { HIJAU_FIX_FRESH_MS, HIJAU_MS, hijauCounts, hijauLockEnd, hijauStartsAt, hijauTargets, penjaraLockLeft } from '../../shared/hijau.js'
 import { isSlipQr, slipTokenFromQr, JAIL_QR, MAX_PLAYERS_PER_GAME, newGameCode, stationFromQr, tagIdFromQr } from '../../shared/ids.js'
@@ -648,8 +649,9 @@ async function settleRescue(ctx: Ctx, game: Game, phase = phaseAt(game, ctx.now)
     (!p.jailed || (!!p.caught_at && Date.parse(p.caught_at) > judgedTo)) && (!p.disqualified_at || Date.parse(p.disqualified_at) > judgedTo)
   const rescuer = found && isOut(found) && outOnlyAfter(found) ? { ...found, jailed: false, disqualified_at: null } : found
   // `fix` is the sender's; a newer rescue by someone else (this one ended meanwhile) is judged on its own fixes.
-  let fixes: Position[] = fix && r.by === game.rescue.by ? [fix] : []
-  if (!fixes.length && rescuer) fixes = (await store.latestPositions(game.id, [iso(judgedTo)]))[r.by] ?? []
+  // Every fix since the rescue started: leaving takes two in a row away (GPS sim 2026-12-14).
+  let fixes: Position[] = rescuer ? await store.playerPositions(game.id, r.by, r.startedAt, iso(judgedTo)) : []
+  if (fix && r.by === game.rescue.by && !fixes.some((f) => f.at === fix.at)) fixes = [...fixes, fix]
   fixes = fixes.filter((f) => Date.parse(f.at) <= judgedTo)
   const verdict = rescueVerdict({ rescue: r, rescuer, fixes, jail: current.arena.jail, now, pauses: current.pauses, pausedAt: current.paused_at })
   if (verdict.kind === 'holding' || verdict.kind === 'paused') return
@@ -823,6 +825,7 @@ async function jailOrArrest(
   if (!(await store.markUsed(ring.id))) return null
   const firedAt = iso(now)
   let center: LatLng | null = null
+  let centerAcc: number | undefined
   if (route === 'catch') {
     const positions = await store.latestPositions(game.id, [firedAt])
     const theirs = latest(positions[runner.id])
@@ -831,10 +834,11 @@ async function jailOrArrest(
     // whatever its accuracy (the catch scan just stored it, so the tag was ripped right there), then the runner's.
     const usable = (f: Position | null) => !!f && usableFix(f)
     const pick =
-      theirs && usable(theirs) && now - Date.parse(theirs.at) <= ARREST_FIX_FRESH_MS ? theirs : usable(chaser) ? chaser : (chaser ?? theirs)
+      theirs && usable(theirs) && now - Date.parse(theirs.at) <= RUNNER_TRUSTED_MS ? theirs : usable(chaser) ? chaser : (chaser ?? theirs)
     center = pick ? { lat: pick.lat, lng: pick.lng } : null
+    centerAcc = pick ? pick.accuracy_m : undefined
   }
-  const arrest: Arrest = { firedAt, route, by: by?.id ?? null, center, startedAt: center ? firedAt : null, ringId: ring.id, catchEventId: null }
+  const arrest: Arrest = { firedAt, route, by: by?.id ?? null, center, startedAt: center ? firedAt : null, ringId: ring.id, catchEventId: null, ...(centerAcc !== undefined ? { centerAcc } : {}) }
   if (!(await store.startArrest(runner.id, arrest))) {
     // Jailed by a racing call first: the card was never spent.
     await store.updatePowerUp(ring.id, { used_at: null })
@@ -982,12 +986,16 @@ async function arrestFix(ctx: Ctx, game: Game, me: Player, fix: Position) {
   if (!usableFix(fix)) return
   if (!a.startedAt) {
     if (ctx.now >= Date.parse(a.firedAt) + ARREST_OPEN_MS) return
-    await ctx.store.updateArrest(me.id, { center: { lat: fix.lat, lng: fix.lng }, startedAt: iso(ctx.now) })
+    await ctx.store.updateArrest(me.id, { center: { lat: fix.lat, lng: fix.lng }, startedAt: iso(ctx.now), centerAcc: fix.accuracy_m })
     await notify(ctx, game, me, 'House arrest', ARREST_STARTED)
     return
   }
   // After the end, only the fix at or before it counts, which a poll judges.
   if (ctx.now >= arrestEndsAt(a)! || insideArrest(a, fix)) return
+  // Out only on two usable readings in a row: the one before this, since the arrest started, must be outside too.
+  const before = await ctx.store.playerPositions(game.id, me.id, a.startedAt, iso(Date.parse(fix.at) - 1))
+  const prev = [...before].reverse().find((f) => usableFix(f) && !sentDuringPause(Date.parse(f.at), game.pauses, game.paused_at)) ?? null
+  if (!arrestBroken(a, prev, fix)) return
   await arrestToPenjara(ctx, game, me, a, 'revoked')
 }
 
@@ -1530,6 +1538,8 @@ const LUAR_GARISAN_COPY = {
 
 /** One report clearly outside: the first warns, the second consecutive one disqualifies (spec §5-§6). */
 async function luarGaris(ctx: Ctx, game: Game, me: Player) {
+  // A warning older than 2 minutes has lapsed: this report warns afresh rather than disqualifying.
+  if (me.out_warned_at && ctx.now - Date.parse(me.out_warned_at) > LUAR_GARISAN_WINDOW_MS) await ctx.store.clearOutWarning(me.id)
   const verdict = await ctx.store.markOutside(me.id, iso(ctx.now))
   if (verdict === 'unchanged') return
   const copy = LUAR_GARISAN_COPY[me.role === 'chaser' ? 'chaser' : 'runner']
@@ -1578,9 +1588,11 @@ async function checkWhere(ctx: Ctx, game: Game, me: Player, here: LatLng, accura
     if (outsideBy === 0 && me.outside) await ctx.store.setFlag(me.id, 'outside', false)
     if (ruleLive && me.out_warned_at) await ctx.store.clearOutWarning(me.id)
   }
-  const slack = Math.min(Math.max(accuracy, 0), 20)
-  if (phase === 'hiding' && me.role === 'chaser' && !me.left_start && distanceM(here, game.arena.start) > START_RADIUS_M + slack) {
-    if (await ctx.store.setFlag(me.id, 'left_start', true)) {
+  const farFromStart = (p: LatLng, acc: number) => distanceM(p, game.arena.start) > START_RADIUS_M + Math.min(Math.max(acc, 0), 20)
+  if (phase === 'hiding' && me.role === 'chaser' && !me.left_start && farFromStart(here, accuracy)) {
+    // Two readings in a row: one stray reading while waiting at the start is GPS noise (GPS sim 2026-12-14).
+    const before = (await ctx.store.playerPositions(game.id, me.id, iso(ctx.now - 60_000), iso(ctx.now - 1))).at(-1)
+    if (before && farFromStart(before, before.accuracy_m) && (await ctx.store.setFlag(me.id, 'left_start', true))) {
       await ctx.store.addEvent({ game_id: game.id, type: 'left-start', actor_id: me.id, target_id: null, data: { name: me.name } })
     }
   }

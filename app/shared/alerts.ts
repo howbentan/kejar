@@ -5,6 +5,11 @@ export const SOS_REPEAT_MS = 30_000
 export const OUTSIDE_MARGIN_M = 20
 /** Luar Garisan: a second outside report disqualifies only this long after the warning, so one re-sent fix cannot do both. */
 export const LUAR_GARISAN_GRACE_MS = 30_000
+/**
+ * A second outside report disqualifies only within this long of the warning; later, it is a fresh warning. Two stray
+ * GPS readings minutes apart on a pocketed phone must not add up to a disqualification (GPS sim 2026-12-14).
+ */
+export const LUAR_GARISAN_WINDOW_MS = 2 * 60_000
 /** Luar Garisan ignores a fix whose accuracy is worse than this: it neither warns, disqualifies nor clears a warning. */
 export const LUAR_GARISAN_MAX_ACCURACY_M = 50
 /** The warning shown to a runner or chaser, in the push and the in-app banner. */

@@ -101,12 +101,15 @@ export function rescueVerdict(i: {
 }): RescueVerdict {
   if (!i.rescuer || isOut(i.rescuer)) return { kind: 'failed', reason: 'removed' }
   const startedAt = Date.parse(i.rescue.startedAt)
-  const away = i.fixes.some((f) => {
-    const at = Date.parse(f.at)
-    if (at < startedAt || !(f.accuracy_m <= RESCUE_MAX_ACCURACY_M)) return false
-    if (sentDuringPause(at, i.pauses, i.pausedAt)) return false
-    return distanceM(f, i.jail) > RESCUE_RADIUS_M + Math.max(f.accuracy_m, 0)
-  })
+  // Left only on two counted fixes in a row away from Penjara: one stray fix is GPS noise (GPS sim 2026-12-14).
+  const counted = i.fixes
+    .filter((f) => {
+      const at = Date.parse(f.at)
+      return at >= startedAt && f.accuracy_m <= RESCUE_MAX_ACCURACY_M && !sentDuringPause(at, i.pauses, i.pausedAt)
+    })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+  const isAway = (f: Position) => distanceM(f, i.jail) > RESCUE_RADIUS_M + Math.max(f.accuracy_m, 0)
+  const away = counted.some((f, k) => k > 0 && isAway(f) && isAway(counted[k - 1]))
   if (away) return { kind: 'failed', reason: 'left' }
   const { holding, offSince } = rescueProgress(i.rescue, i.now)
   if (confirmedHeldMs(i.rescue, i.now) >= RESCUE_HOLD_MS) return { kind: 'success' }
