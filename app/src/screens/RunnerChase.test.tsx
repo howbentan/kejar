@@ -122,6 +122,11 @@ describe('RunnerChase', () => {
     expect(screen.queryByRole('button', { name: /break them out/i })).toBeNull()
   })
 
+  it('has the my tag chip: the phone tag, a backup for a Dikejar with no printed tag (owner, 2026-12-14)', () => {
+    render(<RunnerChase code="ABC234" view={testView()} />)
+    expect(screen.getByRole('button', { name: 'my tag' })).toBeInTheDocument()
+  })
+
   it('shows the Luar Garisan warning banner while warned, and not otherwise', () => {
     render(<RunnerChase code="ABC234" view={testView({ outWarned: true })} />)
     expect(screen.getByRole('alert', { name: 'Outside the play area' })).toHaveTextContent('Balik!30 s to get back in')

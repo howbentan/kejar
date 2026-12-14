@@ -575,7 +575,7 @@ select.input option { background: #141614; color: var(--white); }
 body:has(.notif-bell) .sos-icon { right: 56px; }
 /* Over a full-screen guide (How to Play, the alerts guide) SOS still takes a tap, but moves up into the guide's top bar,
    which makes room for it, instead of sitting on the part of the doodle that's tapped for the next card. */
-body:has(.htp, .alerts-guide) .sos-icon { top: 10px; right: 12px; }
+body:has(.htp, .alerts-guide, .my-tag) .sos-icon { top: 10px; right: 12px; }
 body:has(.sos-icon) .htp-segments, body:has(.sos-icon) .htp-top,
 body:has(.sos-icon) .alerts-guide-segments, body:has(.sos-icon) .alerts-guide-top { margin-right: 58px !important; }
 .sos-shade { position: fixed; inset: 0; z-index: 71; background: rgba(10, 10, 11, 0.6); }
@@ -1895,3 +1895,21 @@ html body .feed-list p { font-size: 16px; line-height: 1.2; }
 /* The removed organiser's key, crossed out in red. */
 .x-out { position: relative; display: inline-block; }
 .x-out::after { content: ''; position: absolute; left: -8px; right: -8px; top: 50%; height: 6px; background: var(--danger); border: 2px solid var(--black); border-radius: 3px; rotate: -18deg; }
+
+/* The phone tag (owner, 2026-12-14): a backup tag for a Dikejar with no printed one. The chip sits beside "centre on me", clear of the compass and 3D buttons. */
+.my-tag-chip { position: fixed; left: 88px; bottom: calc(95px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px 8px 10px; background: var(--paper, #F5F5F3); color: #0A0A0B; border: 3px solid #0A0A0B; border-radius: 5px; box-shadow: 4px 4px 0 #000;
+  font: 20px "Kejar Hand", cursive; rotate: 2deg; cursor: pointer; }
+.my-tag-chip:active { translate: 3px 3px; box-shadow: 1px 1px 0 #000; }
+.my-tag-icon { width: 18px; height: 18px; border: 2px solid #0A0A0B; background:
+  linear-gradient(#0A0A0B, #0A0A0B) 0 0 / 6px 6px no-repeat, linear-gradient(#0A0A0B, #0A0A0B) 100% 0 / 6px 6px no-repeat,
+  linear-gradient(#0A0A0B, #0A0A0B) 0 100% / 6px 6px no-repeat, linear-gradient(#0A0A0B, #0A0A0B) 65% 65% / 4px 4px no-repeat; }
+.my-tag { position: fixed; inset: 0; z-index: 60; background: var(--black); display: flex; flex-direction: column; align-items: center;
+  padding: calc(28px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); gap: 14px; overflow-y: auto; }
+.my-tag-card { background: #FFFFFF; border: 4px solid #0A0A0B; outline: 3px solid #F5F5F3; border-radius: 8px; box-shadow: 8px 9px 0 #000;
+  padding: 14px 14px 10px; rotate: -1.5deg; display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+.my-tag-card img { width: min(64vw, 260px); height: min(64vw, 260px); image-rendering: pixelated; display: block; }
+.my-tag-number { font: 800 44px/1 var(--mono, ui-monospace), monospace; color: #0A0A0B; margin-top: 6px; }
+.my-tag-title { font: 34px/1 "Kejar Hand", cursive; color: #F5F5F3; margin-top: 10px; }
+.my-tag-sub { font: 18px "Kejar Hand", cursive; color: #9A9A96; }
+.my-tag .btn { margin-top: auto; min-width: 200px; }

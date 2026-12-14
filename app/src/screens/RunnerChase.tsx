@@ -14,6 +14,7 @@ import { currentCoords } from '../game/here'
 import CheckinBanner from '../game/CheckinBanner'
 import { EndgameStatus } from '../game/EndgameChip'
 import HijauTakeover, { type TapResult } from '../game/HijauTakeover'
+import MyTag from '../game/MyTag'
 import { dipFor } from '../game/LuckyDip'
 import RescueHold from '../game/rescue/RescueHold'
 import PowerUpHand, { claimMessage, slipMessage, type SlipClaimResult, type ClaimResult } from '../game/PowerUpHand'
@@ -190,6 +191,8 @@ export default function RunnerChase({ code, view, locationOff = false }: { code:
       {/* My rescue covers the chase: the rescuer's job is the key, and the screen has to stay open for it (it sends the
           rescue's fixes and heartbeat itself). */}
       {myRescue && <RescueHold code={code} rescue={myRescue} viewNow={view.now} paused={view.paused} />}
+      {/* The phone tag: a backup for a Dikejar with no printed tag. Hidden while a rescue covers the chase. */}
+      {!myRescue && <MyTag tagId={view.me.tag_id} />}
       {/* Woki Toki: the crew's push-to-talk, over the map while the channel is open. */}
       {view.woki && !myRescue && <WokiPanel code={code} meId={view.me.id} woki={view.woki} paused={view.paused} />}
     </>
