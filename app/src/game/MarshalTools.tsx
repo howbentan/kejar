@@ -246,14 +246,16 @@ export default function MarshalTools({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <AlertsOnPhone code={code} view={view} refresh={refresh} />
-      <button
-        type="button"
-        className={view.paused ? 'btn' : 'btn btn-ghost'}
-        disabled={busy}
-        onClick={() => act(view.paused ? 'resume' : 'pause')}
-      >
-        {view.paused ? 'Resume game' : 'Pause game'}
-      </button>
+      {view.phase !== 'ended' && (
+        <button
+          type="button"
+          className={view.paused ? 'btn' : 'btn btn-ghost'}
+          disabled={busy}
+          onClick={() => act(view.paused ? 'resume' : 'pause')}
+        >
+          {view.paused ? 'Resume game' : 'Pause game'}
+        </button>
+      )}
       <ErrorText>{error}</ErrorText>
 
       <p className="eyebrow cap cap-red">Alerts</p>

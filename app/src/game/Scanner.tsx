@@ -62,6 +62,10 @@ export default function Scanner({
             placeholder={numberFallback.label}
             value={typed}
             onChange={(e) => setTyped(e.target.value.replace(/\D/g, '').slice(0, 2))}
+            // The keyboard's Go key: only when the number has one meaning (a Kejar's could be a tag or a station).
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && typed && !numberFallback.buttons) numberFallback.onNumber(Number(typed))
+            }}
           />
           <div className="btn-pair" style={{ width: 'auto' }}>
             {(numberFallback.buttons ?? [{ label: 'Use', onNumber: numberFallback.onNumber }]).map((b) => (

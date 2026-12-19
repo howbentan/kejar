@@ -111,7 +111,14 @@ export default function Lobby({ code, view, refresh }: { code: string; view: Vie
             {tagText(view.me.tag_id)}
           </p>
           {!scanning && (
-            <button className="btn" style={{ marginTop: 10 }} onClick={() => setScanning(true)}>
+            <button
+              className="btn"
+              style={{ marginTop: 10 }}
+              onClick={() => {
+                setError('')
+                setScanning(true)
+              }}
+            >
               {view.me.tag_id === null ? 'Scan tag' : 'Rescan'}
             </button>
           )}

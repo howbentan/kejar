@@ -45,6 +45,8 @@ export function useGameState(
   // The server said this phone is out of the game for good (a dead token, a game gone): no more polls, since each one
   // would count against the network's wrong-guess limit.
   const stopped = useRef(false)
+  // The same, for the screen: with no view yet, there is nothing left to wait for.
+  const [gone, setGone] = useState(false)
   const session = loadSession(localStorage, code)
   const auth = credentials(code)
 
@@ -98,7 +100,10 @@ export function useGameState(
       // Limited for a moment: say nothing and let the next poll try again.
       const status = (e as { status?: number }).status
       if (status === 429) return
-      if (status === 401 || status === 403 || status === 404 || status === 410) stopped.current = true
+      if (status === 401 || status === 403 || status === 404 || status === 410) {
+        stopped.current = true
+        setGone(true)
+      }
       setError(e instanceof Error ? e.message : String(e))
       // Status 0 (api.call's "No connection"): the request never got an answer, offline or timed out.
       if ((status === 0 || status === undefined) && Date.now() - lastOk.current > NO_SIGNAL_AFTER_MS) setNoSignal(true)
@@ -174,5 +179,5 @@ export function useGameState(
     }
   }, [code, mode, session.token])
 
-  return { view, error, refresh, locationOff, noSignal }
+  return { view, error, refresh, locationOff, noSignal, gone }
 }

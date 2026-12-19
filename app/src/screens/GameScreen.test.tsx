@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { View } from '../../shared/views.js'
 import { testView } from './testView'
 
-const state = vi.hoisted(() => ({ view: null as View | null, noSignal: false }))
-vi.mock('../game/useGameState', () => ({ useGameState: () => ({ view: state.view, error: '', refresh: vi.fn(), noSignal: state.noSignal }) }))
+const state = vi.hoisted(() => ({ view: null as View | null, noSignal: false, gone: false, error: '' }))
+vi.mock('../game/useGameState', () => ({
+  useGameState: () => ({ view: state.view, error: state.error, refresh: vi.fn(), noSignal: state.noSignal, gone: state.gone }),
+}))
 vi.mock('../game/api', () => ({ call: vi.fn(async () => ({ ok: true })), ApiError: class extends Error {} }))
 vi.mock('../game/Map', () => ({ default: () => null }))
 // jsdom has no matchMedia, which the marshal alerts card checks.
@@ -26,6 +28,8 @@ afterEach(() => {
   localStorage.clear()
   vi.useRealTimers()
   state.noSignal = false
+  state.gone = false
+  state.error = ''
 })
 
 describe('GameScreen loading', () => {
@@ -35,6 +39,16 @@ describe('GameScreen loading', () => {
     expect(screen.getByRole('img', { name: 'kejar.' })).toBeInTheDocument()
     expect(document.querySelector('.hl-caption')?.textContent).toContain('JOM, LOADING GAME ABC234')
     expect(screen.getByRole('status', { name: 'JOM, LOADING GAME ABC234' })).toBeInTheDocument()
+  })
+
+  it('a code the server does not know stops loading: the lost page says so and has a way home', () => {
+    state.view = null
+    state.gone = true
+    state.error = 'Game not found'
+    render(<GameScreen code="ZZZZZZ" />)
+    expect(screen.queryByRole('status', { name: 'JOM, LOADING GAME ZZZZZZ' })).toBeNull()
+    expect(screen.getByText('Game not found')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
   })
 
   it('once the game arrives the j runs off and the game shows', () => {

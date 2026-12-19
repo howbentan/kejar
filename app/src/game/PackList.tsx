@@ -85,7 +85,9 @@ export default function PackList({ code, view, refresh, compact = false }: { cod
   const boxSides = (['dikejar', 'kejar'] as const).filter((side) => Object.values(view.tupperware ?? {}).some((box) => box.side === side))
   const slipNo = useNextSlips(boxSides.length ? (loadOrganiserSession(localStorage)?.organiserToken ?? null) : null)
   const boxesOf = (side: 'dikejar' | 'kejar') => Object.values(view.tupperware ?? {}).filter((box) => box?.side === side).length
-  const slipNote = slipNo && boxSides.length ? boxSides.map((side) => slipsLine(side, slipNo[side].slice(0, boxesOf(side)), boxesOf(side))).join(' · ') : null
+  // Only when a side is short: with enough slips the line above already says how many.
+  const short = slipNo !== null && boxSides.some((side) => slipNo[side].length < boxesOf(side))
+  const slipNote = slipNo && short ? boxSides.map((side) => slipsLine(side, slipNo[side].slice(0, boxesOf(side)), boxesOf(side))).join(' · ') : null
   const items = (view.kit?.items ?? []).map((i) => (i.id === 'tupperware' && slipNote ? { ...i, note: slipNote } : i))
   // A tap shows at once; the override goes once the refreshed view agrees, so later server changes (the walk's
   // own tick) show through.

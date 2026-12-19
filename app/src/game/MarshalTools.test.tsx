@@ -63,6 +63,11 @@ describe('MarshalTools', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled())
   })
 
+  it('a game that has ended has no Pause button: the server would only refuse it', () => {
+    render(<MarshalTools code="ABC234" view={testView({ phase: 'ended' })} refresh={refresh} />)
+    expect(screen.queryByRole('button', { name: 'Pause game' })).toBeNull()
+  })
+
   it('shows Resume when paused', async () => {
     render(<MarshalTools code="ABC234" view={testView({ paused: true })} refresh={refresh} />)
     fireEvent.click(screen.getByRole('button', { name: 'Resume game' }))

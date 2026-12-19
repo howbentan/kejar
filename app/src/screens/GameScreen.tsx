@@ -7,6 +7,7 @@ import { loadSession } from '../game/session'
 import SosIcon from '../game/SosIcon'
 import { useGameState, type LocationMode } from '../game/useGameState'
 import ChaserChase from './ChaserChase'
+import { DeadEnd, LostPhoto } from '../game/brand'
 import GameLoading from './GameLoading'
 import { useLoaderGate } from '../game/useLoaderGate'
 import Hide from './Hide'
@@ -50,7 +51,7 @@ export default function GameScreen({ code }: { code: string }) {
     if (!signedIn) window.location.assign(`/join/${code}`)
   }, [signedIn, code])
 
-  const { view: current, error, refresh, locationOff, noSignal } = useGameState(code, { sendLocation: locationMode })
+  const { view: current, error, refresh, locationOff, noSignal, gone } = useGameState(code, { sendLocation: locationMode })
   // Opened with no game yet: show the loading screen, and when the game arrives let the j clear it first.
   const gate = useLoaderGate(!!current)
   const hostInLobby = current?.phase === 'lobby' && current.me.id === 'host'
@@ -103,6 +104,16 @@ export default function GameScreen({ code }: { code: string }) {
   const settlePop = useSettlePop(current)
   const ringIntro = useRingIntro(current)
 
+  // The server turned this phone away for good (no such game, a dead link) before any view came: stop loading.
+  if (!current && gone) {
+    return (
+      <DeadEnd eyebrow="kejar." picture={<LostPhoto />} stamp="sesat!" title={error ?? 'No game here.'} line="Check the code, or start again from home.">
+        <a className="btn" href="/">
+          Home
+        </a>
+      </DeadEnd>
+    )
+  }
   if (!current || gate.show) return <GameLoading code={code} error={error} {...gate.loader} />
   if (current.cancelled) return <Cancelled code={code} organiser={current.me.id === 'host'} />
   if (current.me.removed_at) return <Removed />

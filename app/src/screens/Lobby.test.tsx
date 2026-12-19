@@ -4,7 +4,14 @@ import { testView } from './testView'
 
 vi.mock('../game/api', () => ({ call: vi.fn(), ApiError: class extends Error {} }))
 vi.mock('../game/Map', () => ({ default: () => null }))
-vi.mock('../game/Scanner', () => ({ default: () => null }))
+// The camera never opens in jsdom: the stand-in types tag 1 into the number box.
+vi.mock('../game/Scanner', () => ({
+  default: ({ numberFallback }: { numberFallback?: { onNumber: (n: number) => void } }) => (
+    <button type="button" onClick={() => numberFallback?.onNumber(1)}>
+      type 1
+    </button>
+  ),
+}))
 // jsdom has no matchMedia, which the alerts card checks.
 vi.mock('../game/push', () => ({
   subscribe: vi.fn(),
@@ -158,5 +165,23 @@ describe('Lobby: the role reveal', () => {
   it('a marshal gets no reveal', () => {
     render(<Lobby code="ABC234" view={testView({ me: { ...testView().me, role: 'marshal' } })} refresh={() => {}} />)
     expect(screen.queryByRole('status', { name: /You are/ })).toBeNull()
+  })
+})
+
+describe('Lobby tag link', () => {
+  it('a refused tag number goes away once the player opens the scanner to try again', async () => {
+    localStorage.setItem('kejar.game.ABC234', JSON.stringify({ token: 'r1' }))
+    const { call } = await import('../game/api')
+    vi.mocked(call).mockReset()
+    vi.mocked(call).mockRejectedValue(new Error('Tag 01 is already taken'))
+    render(<Lobby code="ABC234" view={testView({ phase: 'lobby' })} refresh={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'type 1' }))
+    })
+    expect(screen.getByText('Tag 01 is already taken')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Rescan' }))
+    expect(screen.queryByText('Tag 01 is already taken')).toBeNull()
+    localStorage.clear()
   })
 })

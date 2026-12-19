@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { View } from '../../shared/views.js'
 
@@ -150,6 +150,22 @@ describe('PackList', () => {
     } as unknown as View
     render(<PackList code="ABC234" view={v} refresh={refresh} />)
     expect(await screen.findByText('2 Dikejar slips · 1 Kejar slip, 1 more to print')).toBeInTheDocument()
+  })
+
+  it('enough slips for every box adds no second line: the Tupperware line already says how many', async () => {
+    call.mockImplementation(async (action: string) =>
+      action === 'listSlips'
+        ? [
+            { side: 'dikejar', number: 2, state: 'unused' },
+            { side: 'kejar', number: 4, state: 'unused' },
+          ]
+        : { ok: true },
+    )
+    const v = { kit: { items: items(), places: [], placed: {} }, tupperware: { dato: { side: 'dikejar' }, bomoh: { side: 'kejar' } } } as unknown as View
+    render(<PackList code="ABC234" view={v} refresh={refresh} />)
+    await waitFor(() => expect(call).toHaveBeenCalledWith('listSlips', expect.anything()))
+    await act(async () => {})
+    expect(screen.queryByText('1 Dikejar slip · 1 Kejar slip')).toBeNull()
   })
 
   it('draws a lime tick on the Tupperware line', () => {
