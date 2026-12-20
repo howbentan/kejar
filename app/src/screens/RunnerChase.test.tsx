@@ -16,8 +16,13 @@ vi.mock('../game/Map', () => ({
 const here = vi.hoisted(() => ({ coords: {} as Record<string, number>, pending: null as null | Promise<Record<string, number>>, last: null as null | Record<string, number> }))
 vi.mock('../game/here', () => ({ currentCoords: () => here.pending ?? Promise.resolve(here.coords), lastCoords: () => here.last }))
 vi.mock('../game/Scanner', () => ({
-  default: ({ onResult, hint, numberFallback, cancelLabel, viewfinder }: { onResult: (t: string) => void; hint?: string; numberFallback?: { label: string }; cancelLabel?: string; viewfinder?: boolean }) => (
+  default: ({ onResult, hint, numberFallback, cancelLabel, viewfinder, place }: { onResult: (t: string) => void; hint?: string; numberFallback?: { label: string }; cancelLabel?: string; viewfinder?: boolean; place?: { label: string; onPick: () => void } }) => (
     <>
+      {place && (
+        <button type="button" onClick={place.onPick}>
+          {place.label}
+        </button>
+      )}
       <p>{hint}</p>
       {viewfinder && <p>viewfinder</p>}
       <p>{cancelLabel ?? 'Cancel'}</p>
@@ -140,6 +145,17 @@ describe('RunnerChase', () => {
     expect(screen.getByText('Check in now!')).toBeInTheDocument()
     expect(screen.getByText('ping in 0:20')).toBeInTheDocument()
     expect(screen.queryByText(/^Check in in/)).toBeNull()
+  })
+
+  it("with no camera, I'm at the Penjara starts the rescue: the card has no number to type", async () => {
+    call.mockResolvedValue({ ok: true, rescue: 'started' })
+    render(<RunnerChase code="ABC234" view={testView({ counts: { runnersFree: 3, runnersJailed: 2, runnersLuarGarisan: 0, chasers: 1 } })} />)
+    fireEvent.click(screen.getByRole('button', { name: /scan/i }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: "I'm at the Penjara" }))
+    })
+    expect(call).toHaveBeenCalledWith('jailbreak', expect.objectContaining({ code: 'ABC234', token: 't1', qr: 'KEJAR:JAIL' }))
+    expect(screen.getByRole('button', { name: 'HOLD' })).toBeInTheDocument()
   })
 
   it('scanning the Penjara code claims the rescue and opens the HOLD screen straight away, before the next poll', async () => {

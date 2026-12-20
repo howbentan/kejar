@@ -9,6 +9,7 @@ export default function Scanner({
   hint,
   viewfinder,
   cancelLabel = 'Cancel',
+  place,
 }: {
   onResult: (text: string) => void
   onCancel: () => void
@@ -19,6 +20,8 @@ export default function Scanner({
   cancelLabel?: string
   /** `buttons`: one button per meaning of the number (a Kejar's number may be a tag or a station); otherwise "Use". */
   numberFallback?: { label: string; onNumber: (n: number) => void; buttons?: { label: string; onNumber: (n: number) => void }[] }
+  /** A card with no number to type (the Penjara): one button stands in for scanning it. */
+  place?: { label: string; onPick: () => void }
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const done = useRef(false)
@@ -75,6 +78,11 @@ export default function Scanner({
             ))}
           </div>
         </div>
+      )}
+      {place && (
+        <button type="button" className="btn btn-ghost" onClick={place.onPick}>
+          {place.label}
+        </button>
       )}
       <button className="btn btn-ghost" onClick={onCancel}>
         {cancelLabel}

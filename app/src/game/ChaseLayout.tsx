@@ -10,7 +10,7 @@ import GameMap from './Map'
 import { PanelStack } from './ComicPanel'
 import { floodPanel, powerPanels } from './statePanels'
 import HowToPlayLink from './HowToPlayLink'
-import { stationQr, tagQr } from '../../shared/ids.js'
+import { JAIL_QR, stationQr, tagQr } from '../../shared/ids.js'
 import { rippleOrigin } from './ripple'
 import Scanner from './Scanner'
 import ScanOops, { pickOops, type Oops } from './ScanOops'
@@ -256,6 +256,8 @@ export default function ChaseLayout(props: {
             cancelLabel={scanning.slip ? 'Not now' : undefined}
             // No camera (blocked or broken): type the number printed on the card. The server still checks reach.
             // The side quest's slip has no number to type, so it gets no fallback.
+            // No camera at the Penjara: its card has no number, so a button stands in. The server still checks reach.
+            place={!scanning.hint && !scanning.slip && side === 'runner' ? { label: "I'm at the Penjara", onPick: () => onScan(JAIL_QR) } : undefined}
             numberFallback={
               scanning.hint || scanning.slip
                 ? undefined

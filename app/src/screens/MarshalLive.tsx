@@ -47,7 +47,7 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
       {ended && (
         <>
           <ResultsSummary view={view} />
-          {view.me.id === 'host' && <CollectBoxes tupperware={view.tupperware} />}
+          {view.me.id === 'host' && <CollectBoxes view={view} />}
           {jom.button}
           {view.me.id === 'host' && <PlayAgain />}
           <HomeButton ghost={view.me.id === 'host'} />

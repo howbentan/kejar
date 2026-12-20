@@ -4,8 +4,6 @@ import { call } from '../game/api'
 import { credentials } from '../game/auth'
 import { ShareCardButton, ShareCardInline } from '../game/shareCard/ShareCard'
 import { ENDGAME_COPY } from '../game/EndgameLogo'
-import GameMap from '../game/Map'
-import { LEGENDARY_NAME } from '../../shared/legendaries.js'
 import { clock } from '../game/time'
 import { Screen, Wordmark } from '../game/ui'
 import JomMamak from './JomMamak'
@@ -18,26 +16,6 @@ function EndgameLine({ view }: { view: View }) {
   const copy = ENDGAME_COPY[e.kind]
   const text = e.kind === 'hebat' ? `Hang Hebat ${e.bountyCaught ? 'was caught' : 'got away'}.` : `Endgame: ${copy.name}.`
   return <p style={{ color: copy.colour, fontWeight: 700 }}>{text}</p>
-}
-
-/**
- * Organiser only (the view carries `tupperware` for nobody else): a box that was dropped and never opened is still out
- * in the park, so say so and show its pin on a small map, framed with the start so it's easy to walk back to.
- */
-function BringHome({ view }: { view: View }) {
-  const left = Object.values(view.tupperware ?? {}).flatMap((box) => (box.dropped && !box.claimed ? [{ kind: box.legendary, side: box.side, at: box.dropped }] : []))
-  return (
-    <>
-      {left.map(({ kind, side, at }) => (
-        <div key={kind} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <p style={{ color: 'var(--tupper-2)', fontWeight: 700, margin: 0 }}>{LEGENDARY_NAME[kind]}'s Tupperware wasn't opened. Bawa balik!</p>
-          <div style={{ borderRadius: 14, overflow: 'hidden' }}>
-            <GameMap arena={view.arena} dots={[]} stash={at} stashSide={side} fit={[at, view.arena.start]} height={180} />
-          </div>
-        </div>
-      ))}
-    </>
-  )
 }
 
 /** "Game over", who won, and the awards card. Shared with MarshalLive, where marshals and the organiser see it post-game. */
@@ -64,7 +42,6 @@ export function ResultsSummary({ view }: { view: View }) {
         </p>
       )}
       <EndgameLine view={view} />
-      <BringHome view={view} />
       {awards.length > 0 && (
         <div className="card">
           {awards.map((a) => (
