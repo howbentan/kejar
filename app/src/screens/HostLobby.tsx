@@ -16,6 +16,7 @@ import { useGameState } from '../game/useGameState'
 import { Busy, FullLoader } from '../game/Runner'
 import { useLoaderGate } from '../game/useLoaderGate'
 import CancelGame from '../game/CancelGame'
+import RollingNumber from '../game/RollingNumber'
 import Cancelled from './Cancelled'
 
 type Side = Extract<Role, 'runner' | 'chaser'>
@@ -281,7 +282,7 @@ export default function HostLobby({ code }: { code: string }) {
         )}
       </div>
 
-      <p className="eyebrow">Players ({players.length})</p>
+      <p className="eyebrow">Players (<RollingNumber value={players.length} />)</p>
       {players.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
@@ -317,7 +318,7 @@ export default function HostLobby({ code }: { code: string }) {
       <table>
         <tbody>
           {players.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} className="lobby-row">
               <td>{p.name}</td>
               <td className="mono">{p.role === 'runner' ? tagText(p.tag_id) : ''}</td>
               <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>

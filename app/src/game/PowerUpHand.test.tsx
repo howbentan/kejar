@@ -103,6 +103,15 @@ describe('PowerUpHand', () => {
     expect(within(pop).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Close'])
   })
 
+  it('the big card grows out of the slot that was tapped, and folds back into it', () => {
+    render(<PowerUpHand code="ABC234" view={testView({ hand: [decoy] })} />)
+    const slot = screen.getByRole('button', { name: /gostan/i })
+    slot.getBoundingClientRect = () => ({ left: 20, top: 700, width: 80, height: 60, right: 100, bottom: 760, x: 20, y: 700, toJSON: () => ({}) })
+    fireEvent.click(slot)
+    const body = screen.getByRole('dialog', { name: 'Gostan' }).querySelector('.card-pop-body') as HTMLElement
+    expect(body.dataset.from).toBe('60,730')
+  })
+
   it('the pop-up has a ? that shows the questions and answers for that card', () => {
     render(<PowerUpHand code="ABC234" view={testView({ hand: [decoy] })} />)
     fireEvent.click(screen.getByRole('button', { name: /gostan/i }))

@@ -208,6 +208,15 @@ describe('Home', () => {
     expect(screen.getByRole('button', { name: 'join' })).toBeInTheDocument()
   })
 
+  it('the code step slides in, and back slides home back in from the other side; the first home draw stays still', () => {
+    const { container } = render(<Home />)
+    expect(container.querySelector('.step-in, .step-back')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'join' }))
+    expect(screen.getByLabelText(/game code/i).closest('.step-in')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'back' }))
+    expect(screen.getByRole('button', { name: 'join' }).closest('.step-back')).not.toBeNull()
+  })
+
   const openJoin = () => {
     render(<Home />)
     fireEvent.click(screen.getByRole('button', { name: 'join' }))

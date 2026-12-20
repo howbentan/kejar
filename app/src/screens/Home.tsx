@@ -35,6 +35,8 @@ const codeOf = (href: string) => href.split('/').pop() ?? ''
  */
 export default function Home() {
   const [joining, setJoining] = useState(false)
+  // Back from the code step: home's buttons slide back in from the left (smooth motion, 2026-12-20).
+  const [leftJoin, setLeftJoin] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState('')
   // run-in: lime, j running in; flip: colours changing over; home: settled.
@@ -158,9 +160,11 @@ export default function Home() {
         )}
       </div>
       {joining ? (
-        <HomeJoin onBack={() => setJoining(false)} />
+        <div className="step-in">
+          <HomeJoin onBack={() => { setLeftJoin(true); setJoining(false) }} />
+        </div>
       ) : (
-        <div className="home-actions">
+        <div className={leftJoin ? 'home-actions step-back' : 'home-actions'}>
           <ErrorText>{scanError}</ErrorText>
           {reconnect && <ReconnectCard href={reconnect} code={codeOf(reconnect)} onStatus={(s) => {
                 setStatus(s)

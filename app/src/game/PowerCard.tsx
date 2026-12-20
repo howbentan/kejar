@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import sikePhoto from '../assets/sike.webp'
 import { RARITY, type Rarity } from '../../shared/deck.js'
 import type { PowerUpKind } from '../../shared/types.js'
 import { INFO } from './powerInfo'
@@ -34,13 +35,13 @@ export default function PowerCard({ kind, faceDown = false, wiggle = false, big 
       </div>
     )
   }
-  // Sike, the empty card: grey and dashed, nothing on it but the joke.
+  // Sike, the empty card: the meme picture is the joke (owner, 2026-12-20).
   if (kind === 'sike') {
     return (
       <div className={`power-card front sike${big ? ' big' : ''}`}>
         <span className="pc-eyebrow">EMPTY</span>
-        <b className="sike-word">sike!</b>
-        <span className="pc-effect">you got an empty power up</span>
+        <img className="sike-photo" src={sikePhoto} alt="Sike!" />
+        <span className="pc-effect">nothing for your slot</span>
       </div>
     )
   }

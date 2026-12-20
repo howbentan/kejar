@@ -555,8 +555,7 @@ select.input option { background: #141614; color: var(--white); }
 .power-card.front.r-epic .pc-art { background: rgba(180, 124, 255, 0.12); }
 .power-card.front.sike { background: #1A1A1C; border: 2px dashed var(--sike); align-items: center; justify-content: center; gap: 6px; }
 .power-card.front.sike .pc-eyebrow { color: var(--sike); position: absolute; top: 12px; }
-.power-card.front.sike .sike-word { font: 400 30px var(--font); color: #C9C9CC; transform: rotate(-6deg); }
-.power-card.big.front.sike .sike-word { font-size: 46px; }
+.power-card.front.sike .sike-photo { width: 82%; aspect-ratio: 1; object-fit: cover; border: 3px solid #0A0A0B; outline: 2px solid var(--sike); border-radius: 4px; transform: rotate(-4deg); box-shadow: 3px 3px 0 #000; }
 .power-card.front.sike .pc-effect { color: #9A9A9E; }
 .pc-seal {
   width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--volt); display: grid; place-items: center;
@@ -933,7 +932,12 @@ body:has(.sos-icon) .alerts-guide-segments, body:has(.sos-icon) .alerts-guide-to
 /* The full-size loader over a screen (park setup, while a picked park's outline and lakes load). */
 .loader-overlay { position: fixed; inset: 0; z-index: 40; background: var(--black); overflow: hidden; }
 /* The map's tiles loading: a small j in the middle; taps go straight through to the map. */
-.map-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 1; }
+.map-loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; pointer-events: none; z-index: 1; border-radius: 20px; background: #121214 radial-gradient(rgba(255, 255, 255, 0.05) 1.1px, transparent 1.3px) 0 0 / 9px 9px; }
+.map-loading p { margin: 0; font: 400 17px var(--font); color: var(--muted, #9A9A96); }
+/* The map stays hidden under the cover until its first tiles draw, then fades in already framed (polish, 2026-12-20). */
+.map-canvas { opacity: 0; transition: opacity 0.35s ease-out; }
+.map-canvas.drawn { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .map-canvas { transition: none; } }
 
 /* No blue tap box on Android Chrome; every button gives its own press feedback instead. */
 html { -webkit-tap-highlight-color: transparent; }
@@ -1911,3 +1915,46 @@ html body .feed-list p { font-size: 16px; line-height: 1.2; }
 .my-tag-card img { width: min(64vw, 260px); height: min(64vw, 260px); image-rendering: pixelated; display: block; }
 .my-tag-number { font: 800 44px/1 var(--mono, ui-monospace), monospace; color: #0A0A0B; margin-top: 6px; }
 .my-tag .btn { margin-top: 28px; min-width: 200px; }
+
+/* Penjara's free-once rule: a small dot under the walk, filled once it's been used (polish, 2026-12-20). */
+.free-once { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 4px 0 0; font: 400 18px var(--font); color: var(--muted, #9A9A96); }
+.free-dot { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2.5px solid var(--volt); }
+.free-dot.used { background: var(--volt); }
+
+/* Counts roll their new value in (smooth motion, 2026-12-20). */
+.roll { display: inline-block; overflow: hidden; vertical-align: bottom; line-height: inherit; }
+.roll > span { display: inline-block; }
+.roll-in { animation: roll-up 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.roll-in.down { animation-name: roll-down; }
+@keyframes roll-up { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes roll-down { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+/* A new line in the feed slides in from the top. */
+/* Lobby rows and feed lines slide in as they arrive. */
+.lobby-row { animation: row-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes row-in { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.feed-line, .feed-list li { animation: feed-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes feed-in { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .roll-in, .feed-list li, .feed-line, .lobby-row { animation: none; } }
+
+/* Centre on me: as the map settles on you, a ring lands on your dot in the middle (smooth motion, 2026-12-20). */
+.me-land { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 3px solid var(--volt); pointer-events: none; z-index: 2; opacity: 0; animation: me-land 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.55s; }
+@keyframes me-land { from { transform: scale(1.8); opacity: 0.9; } to { transform: scale(0.4); opacity: 0; } }
+
+/* Steps slide like pages: forward in from the right, back in from the left (smooth motion, 2026-12-20). */
+.step-in { animation: step-in 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.step-back { animation: step-back 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes step-in { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes step-back { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Page to page (home to join, join to the game): the browser slides the new page in where it can. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 0.3s cubic-bezier(0.4, 0, 1, 1) both page-out; }
+::view-transition-new(root) { animation: 0.38s cubic-bezier(0.22, 1, 0.36, 1) both page-in; }
+@keyframes page-out { to { transform: translateX(-30%) scale(0.94); opacity: 0; } }
+@keyframes page-in { from { transform: translateX(100%); } }
+/* A new kind of game screen (caught, freed, the chase starting) rises in over a short flash instead of cutting. */
+.screen-enter > * { animation: screen-in 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes screen-in { from { transform: translateY(24px); opacity: 0; filter: brightness(1.8); } to { transform: none; opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .step-in, .step-back, .me-land, .screen-enter > * { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

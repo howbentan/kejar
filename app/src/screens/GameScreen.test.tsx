@@ -74,6 +74,17 @@ describe('GameScreen with no signal', () => {
     expect(screen.getByRole('status', { name: 'No signal' })).toHaveTextContent('No signal. What you see may be old. Still trying.')
   })
 
+  it('a change of screen (caught: chase to Penjara) eases the new one in; the first screen and a poll of the same one stay still', () => {
+    state.view = testView()
+    const { container, rerender } = render(<GameScreen code="ABC234" />)
+    expect(container.querySelector('.screen-enter')).toBeNull()
+    rerender(<GameScreen code="ABC234" />)
+    expect(container.querySelector('.screen-enter')).toBeNull()
+    state.view = testView({ caughtBy: 'Ben', jailReason: 'caught', me: { ...testView().me, jailed: true, caught_by: 'c1', caught_at: new Date().toISOString() } })
+    rerender(<GameScreen code="ABC234" />)
+    expect(container.querySelector('.screen-enter[data-screen="jail"]')).not.toBeNull()
+  })
+
   it('says nothing while polls get through', () => {
     state.view = testView()
     render(<GameScreen code="ABC234" />)

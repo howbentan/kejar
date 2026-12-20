@@ -157,9 +157,6 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
   )
 }
 
-// Owner's choice of lines for being caught (motion design §5).
-const CAUGHT_LINES = ['Masuk penjara, bossku!', 'Lepak kat Penjara dulu, bro.', 'Habis la, boss.', 'Hailat bro.', 'Skill issue.']
-const pick = (lines: string[], id: string) => lines[[...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 0) % lines.length]
 
 /** The walk to Penjara, then today's spectator view once there (or straight away with no GPS). */
 function WalkThenWatch({
@@ -243,17 +240,18 @@ function Caught({ code, view }: { code: string; view: View }) {
           </>
         )}
       </h1>
-      <p className="muted">{pick(CAUGHT_LINES, view.me.id)}</p>
-      {/* The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14). */}
-      {view.caughtBy && <p className="muted">{`Get your tag back from ${view.caughtBy}.`}</p>}
-      <p className="muted">
-        {view.me.freed_once && view.me.jailed
-          ? 'You’ve been freed once already. You stay this time.'
-          : pkpClosed(view) && view.me.jailed
-            ? 'Nobody gets out now.'
-            : 'A friend can free you once.'}
-      </p>
+      {/* The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14). One line for both
+          things to do (polish, 2026-12-20). */}
+      <p className="muted">{view.caughtBy ? `Get your tag back from ${view.caughtBy}, then walk to the Penjara.` : 'Walk to the Penjara.'}</p>
       {(view.me.jailed || holding) && <WalkThenWatch code={code} view={view} />}
+      <p className="free-once">
+        <span className={`free-dot${view.me.freed_once ? ' used' : ''}`} aria-hidden="true" />
+        {view.me.freed_once && view.me.jailed
+          ? 'freed once already: you stay this time'
+          : pkpClosed(view) && view.me.jailed
+            ? 'nobody gets out now'
+            : 'a friend can free you once'}
+      </p>
       {view.me.jailed && <PenjaraClosed view={view} />}
       {view.me.jailed && <PenjaraLock view={view} />}
       {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}

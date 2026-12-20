@@ -1,9 +1,12 @@
 import { POWER_NAME } from '../../shared/powerNames.js'
 import type { PowerUpKind } from '../../shared/types.js'
 
+/** What a Sike is, said the same way on the reveal, the card and its pop-up. */
+export const SIKE_LINE = 'Empty card, nothing for your slot. This station rests for 60 s.'
+
 /** Each power-up's Malaysian name and plain-English copy (power-ups design §5). */
 export const INFO: Record<PowerUpKind, { name: string; effect: string; used: string }> = {
-  sike: { name: 'Sike', effect: 'You got an empty power up', used: 'Sike!' },
+  sike: { name: 'Sike', effect: 'Empty card, nothing for your slot', used: 'Sike!' },
   decoy: { name: 'Gostan', effect: 'Next ping shows you elsewhere', used: 'Gostan set for your next ping' },
   shield: { name: 'Durian', effect: 'Blocks the next catch, up to 10 min', used: 'Durian on for up to 10 min' },
   cloak: { name: 'Ponteng', effect: 'You skip the next ping', used: "Ponteng: you'll skip the next ping" },
@@ -27,7 +30,7 @@ export const INFO: Record<PowerUpKind, { name: string; effect: string; used: str
 
 /** The short line under a power-up's pop-up card: only what the card face doesn't say (when, how long, how far). */
 export const HOW: Record<PowerUpKind, string> = {
-  sike: 'An empty card. Nothing goes in your slot.',
+  sike: 'This station rests for 60 s.',
   decoy: 'Works on your next ping.',
   shield: 'Lasts up to 10 min.',
   cloak: 'Works on your next ping.',

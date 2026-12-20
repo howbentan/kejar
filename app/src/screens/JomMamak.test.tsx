@@ -64,6 +64,21 @@ describe('JomMamak', () => {
     expect(screen.getByRole('button', { name: 'Vote for Penang Kayu' }).getAttribute('aria-pressed')).toBe('false')
   })
 
+  it("your first tap counts at once, before the server's next answer; a changed vote doesn't count twice", async () => {
+    show({})
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for Syed Bistro' }))
+    expect(screen.getByText('dah undi. 9 of 11 voted')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for Penang Kayu' }))
+    expect(screen.getByText('dah undi. 9 of 11 voted')).toBeTruthy()
+    await waitFor(() => expect(api.call).toHaveBeenCalled())
+  })
+
+  it('once the server has your vote, its count is the count', () => {
+    show({ myVote: 0, voted: 9 })
+    fireEvent.click(screen.getByRole('button', { name: 'Vote for Syed Bistro' }))
+    expect(screen.getByText('dah undi. 9 of 11 voted')).toBeTruthy()
+  })
+
   it('after voting it reads "dah undi. 8 of 11 voted"', () => {
     show({ myVote: 0 })
     expect(screen.getByText('dah undi. 8 of 11 voted')).toBeTruthy()

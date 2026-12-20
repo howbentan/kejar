@@ -108,9 +108,20 @@ describe('Jail', () => {
     act(() => vi.advanceTimersByTime(ARRIVAL_MS))
     expect(screen.queryByText('dikejar!')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Ben got you.' })).toBeInTheDocument()
-    // The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14).
-    expect(screen.getByText('Get your tag back from Ben.')).toBeInTheDocument()
-    expect(CAUGHT_LINES.some((l) => screen.queryByText(l))).toBe(true)
+    // The tag is reused: a freed Dikejar can only be caught again with it (owner, 2026-12-14). One line says both
+    // things to do; the random caught line is gone (polish, 2026-12-20).
+    expect(screen.getByText('Get your tag back from Ben, then walk to the Penjara.')).toBeInTheDocument()
+    expect(CAUGHT_LINES.some((l) => screen.queryByText(l))).toBe(false)
+  })
+
+  it('the free-once rule is a small dot, filled once used, not a paragraph', () => {
+    const { container, unmount } = render(<Jail code="ABC234" view={caught(60_000)} />)
+    expect(screen.getByText('a friend can free you once')).toBeInTheDocument()
+    expect(container.querySelector('.free-dot')).not.toHaveClass('used')
+    expect(screen.queryByText('A friend can free you once.')).toBeNull()
+    unmount()
+    const again = render(<Jail code="ABC234" view={caught(60_000, { freed_once: true })} />)
+    expect(again.container.querySelector('.free-dot')).toHaveClass('used')
   })
 
   it('the moment plays once: reopening the page goes straight to Penjara', () => {
@@ -255,7 +266,7 @@ describe('Jail', () => {
 
   it('already broken out once: says they stay this time', () => {
     render(<Jail code="ABC234" view={caught(60_000, { freed_once: true })} />)
-    expect(screen.getByText('You’ve been freed once already. You stay this time.')).toBeInTheDocument()
+    expect(screen.getByText('freed once already: you stay this time')).toBeInTheDocument()
   })
 })
 

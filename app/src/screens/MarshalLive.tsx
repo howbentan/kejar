@@ -17,6 +17,7 @@ import { Screen } from '../game/ui'
 import { GameClock } from '../game/ChaseLayout'
 import { Feed } from './RunnerChase'
 import { HomeButton, PlayAgain, ResultsSummary, useJomMamak } from './Results'
+import RollingNumber from '../game/RollingNumber'
 import CollectBoxes from '../game/CollectBoxes'
 
 /**
@@ -62,13 +63,13 @@ export default function MarshalLive({ code, view, refresh }: { code: string; vie
         </div>
         <div className="count-tiles">
           <div>
-            <b>{view.counts.runnersFree}</b>free
+            <b><RollingNumber value={view.counts.runnersFree} /></b>free
           </div>
           <div className="t-jail">
-            <b>{view.counts.runnersJailed}</b>penjara
+            <b><RollingNumber value={view.counts.runnersJailed} /></b>penjara
           </div>
           <div className="t-kejar">
-            <b>{view.counts.chasers}</b>kejar
+            <b><RollingNumber value={view.counts.chasers} /></b>kejar
           </div>
         </div>
       </div>

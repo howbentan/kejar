@@ -198,17 +198,20 @@ function routeFeatures(route: { from: LatLng; to: LatLng } | null) {
 /** Frames the camera on every point at once (at most street level), e.g. a marshal and the SOS they're walking to. */
 // Wide enough that neither end hides under the map's corner buttons (compass, 3D) or the legend.
 const FIT_PADDING = { top: 56, bottom: 64, left: 56, right: 72 }
-function fitTo(m: maplibregl.Map, points: LatLng[] | null, maxZoom = 17, padding: number | typeof FIT_PADDING = FIT_PADDING) {
-  if (!points || points.length < 2) return
+/** The box around every point, as MapLibre takes it; null for fewer than two. */
+function boundsOf(points: LatLng[] | null): [[number, number], [number, number]] | null {
+  if (!points || points.length < 2) return null
   const lngs = points.map((p) => p.lng)
   const lats = points.map((p) => p.lat)
-  m.fitBounds(
-    [
-      [Math.min(...lngs), Math.min(...lats)],
-      [Math.max(...lngs), Math.max(...lats)],
-    ],
-    { padding, maxZoom, animate: false },
-  )
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ]
+}
+
+function fitTo(m: maplibregl.Map, points: LatLng[] | null, maxZoom = 17, padding: number | typeof FIT_PADDING = FIT_PADDING) {
+  const bounds = boundsOf(points)
+  if (bounds) m.fitBounds(bounds, { padding, maxZoom, animate: false })
 }
 
 /**
@@ -318,6 +321,7 @@ export default function GameMap({
   // True while the float motion runs, so a drop or rise can be shown from its first frame.
   const floatMoving = useRef(false)
   const [loaded, setLoaded] = useState(false)
+  const [drawn, setDrawn] = useState(false)
   // The tiles' small j gives up on a map error or after MAP_LOADER_MS, so a map that never loads isn't covered for good.
   const [gaveUp, setGaveUp] = useState(false)
   const [tiles] = useState(mapTiles)
@@ -365,6 +369,8 @@ export default function GameMap({
       style: styleFor(tiles),
       center: [arena.start.lng, arena.start.lat],
       zoom: 16,
+      // Framed from the first tile fetch, so it never draws at the start and then jumps (polish, 2026-12-20).
+      ...(boundsOf(latestFit.current) ? { bounds: boundsOf(latestFit.current)!, fitBoundsOptions: { padding: FIT_PADDING, maxZoom: 17 } } : {}),
       // The required credit is our own slim <MapCredit />, not MapLibre's pop-out box.
       attributionControl: false,
       // A bare map (house arrest) is a fixed view: no dragging or zooming, so its ring never redraws per frame.
@@ -879,6 +885,8 @@ export default function GameMap({
       fitTo(m, latestFit.current)
       ready.current = true
       setLoaded(true)
+      // The style is in; the cover stays until the first tiles are drawn too, then the map fades in.
+      m.once('idle', () => setDrawn(true))
       // Only once the map is set up (a half-loaded one stands nowhere useful). A new function each time, so whoever
       // draws over the map redraws.
       const camera = () =>
@@ -1154,9 +1162,16 @@ export default function GameMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rippleAt])
 
-  /** Jump to my dot, or to this phone's own location when I don't have one (e.g. the organiser). */
+  /**
+   * Glide to my dot, or to this phone's own location when I don't have one (e.g. the organiser): straight there, no
+   * zoom out and back in, and a ring lands on the dot as the map settles (smooth motion, 2026-12-20).
+   */
+  const [landing, setLanding] = useState(0)
   function centreOnMe() {
-    const fly = (lng: number, lat: number) => map.current?.flyTo({ center: [lng, lat], zoom: 17, duration: 800 })
+    const fly = (lng: number, lat: number) => {
+      map.current?.easeTo({ center: [lng, lat], zoom: 17, duration: reduce ? 0 : 700, easing: (t) => 1 - (1 - t) ** 3 })
+      if (!reduce) setLanding(Date.now())
+    }
     const me = latest.current.find((d) => d.kind === 'me')
     if (me) return fly(me.lng, me.lat)
     navigator.geolocation?.getCurrentPosition(
@@ -1168,14 +1183,15 @@ export default function GameMap({
 
   return (
     <div style={{ position: 'relative', height: typeof height === 'string' ? height : undefined }}>
-      <div ref={el} style={{ height, borderRadius: 20, overflow: 'hidden', border: '1px solid var(--hair)' }} />
+      <div ref={el} className={`map-canvas${drawn || gaveUp ? ' drawn' : ''}`} style={{ height, borderRadius: 20, overflow: 'hidden', border: '1px solid var(--hair)' }} />
       <MapCredit tiles={tiles} />
       {!bare && <MapViewButton threeD={threeD} onToggle={toggleThreeD} />}
       {!bare && <MapCompass map={map.current} ready={loaded} />}
-      {/* Until the map's first load, a small j runs in the middle (loaders design). Taps go straight through. */}
-      {!loaded && !gaveUp && (
+      {/* Until the map's first tiles are drawn, a small j runs in the middle (loaders design). Taps go straight through. */}
+      {!drawn && !gaveUp && (
         <div className="map-loading" data-testid="map-loading" aria-hidden="true">
           <MiniRunner height={42} />
+          <p>finding the park…</p>
         </div>
       )}
       {rings && (
@@ -1191,6 +1207,7 @@ export default function GameMap({
           ))}
         </div>
       )}
+      {landing > 0 && <span key={landing} className="me-land" aria-hidden="true" onAnimationEnd={() => setLanding(0)} />}
       <button type="button" className="map-me" onClick={centreOnMe} aria-label="Centre on me">
         <span aria-hidden="true">◎</span> Me
       </button>

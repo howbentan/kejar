@@ -1,4 +1,5 @@
 import * as m from 'motion/react-m'
+import { AnimatePresence, useReducedMotion } from 'motion/react'
 import { slotCapacity } from '../../shared/powerups.js'
 import { FAQ, type FaqKind } from './faq'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -146,9 +147,13 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
 
   // Tapping a card pops it up in the middle of the screen with what it does. Cheese Ais's button opens the picker,
   // which is its confirm (Cancel keeps the card).
-  function open(u: PowerUp) {
+  // Where the tapped slot sits, so its big card grows out of it and folds back into it (smooth motion, 2026-12-20).
+  const [from, setFrom] = useState<{ x: number; y: number } | null>(null)
+  function open(u: PowerUp, slot?: HTMLElement) {
     setMessage('')
     setError('')
+    const r = slot?.getBoundingClientRect()
+    setFrom(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null)
     setConfirm(u)
   }
   function pickFreeze(u: PowerUp) {
@@ -220,7 +225,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 18 }}
                 style={{ '--leg': LEGEND_FX.dato.colour } as CSSProperties}
-                onClick={() => open(u)}
+                onClick={(e) => open(u, e.currentTarget)}
               >
                 <SlotFx kind="dato" />
                 <Sticker kind="dato" size={40} tilt={-4} />
@@ -243,7 +248,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 18 }}
                 style={{ '--leg': LEGEND_FX.ring.colour } as CSSProperties}
-                onClick={() => open(u)}
+                onClick={(e) => open(u, e.currentTarget)}
               >
                 <SlotFx kind="ring" />
                 <Sticker kind="ring" size={40} tilt={-4} />
@@ -264,7 +269,7 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
               initial={{ y: -16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 18 }}
-              onClick={() => open(u)}
+              onClick={(e) => open(u, e.currentTarget)}
             >
               <Sticker kind={u.kind} size={40} tilt={-4} />
               <span>
@@ -333,14 +338,18 @@ export default function PowerUpHand({ code, view }: { code: string; view: View }
         const all = [...heldEls, ...liveEls, ...emptyEls]
         return capacity === 2 ? <div className="slot-row two">{all}</div> : all
       })()}
+      <AnimatePresence>
       {confirm && (
         <CardPop
+          key={confirm.id}
+          from={from}
           u={confirm}
           onUse={() => (confirm.kind === 'cheese' ? pickFreeze(confirm) : use(confirm))}
           onClose={() => setConfirm(null)}
           settle={view.settle ? { code, meId: view.me.id, inside: view.settle.inside, blocked: view.settle.blocked } : undefined}
         />
       )}
+      </AnimatePresence>
       {freeze && <FreezePicker targets={view.freezeTargets ?? []} onPick={(id) => use(freeze, id)} onCancel={() => setFreeze(null)} />}
       {grab && <GrabChooser code={code} powerupId={grab.powerupId} offer={grab.offer} onClose={() => setGrab(null)} />}
     </div>
@@ -362,12 +371,15 @@ function Frost() {
 }
 
 /** A tapped power-up, popped up in the middle of the screen: the big card and how it works. */
-function CardPop({ u, onUse, onClose, settle }: { u: PowerUp; onUse: () => void; onClose: () => void; settle?: LegendSettle }) {
+function CardPop({ u, onUse, onClose, settle, from }: { u: PowerUp; onUse: () => void; onClose: () => void; settle?: LegendSettle; from: { x: number; y: number } | null }) {
   if (u.kind === 'dato' || u.kind === 'ring') return <LegendPop kind={u.kind} onClose={onClose} settle={u.kind === 'dato' ? settle : undefined} />
-  return <PlainPop u={u} onUse={onUse} onClose={onClose} />
+  return <PlainPop u={u} onUse={onUse} onClose={onClose} from={from} />
 }
 
-function PlainPop({ u, onUse, onClose }: { u: PowerUp; onUse: () => void; onClose: () => void }) {
+function PlainPop({ u, onUse, onClose, from }: { u: PowerUp; onUse: () => void; onClose: () => void; from: { x: number; y: number } | null }) {
+  const reduce = useReducedMotion()
+  // The card sits in the middle of the screen; it starts small where its slot is (no slot known: just below).
+  const start = from && !reduce ? { x: from.x - window.innerWidth / 2, y: from.y - window.innerHeight / 2, scale: 0.16 } : { x: 0, y: 40, scale: 0.6 }
   const info = INFO[u.kind]
   const usable = u.kind !== 'dato' && u.kind !== 'ring'
   const faq = u.kind in FAQ ? FAQ[u.kind as FaqKind] : null
@@ -381,9 +393,11 @@ function PlainPop({ u, onUse, onClose }: { u: PowerUp; onUse: () => void; onClos
     <div className="card-pop" role="dialog" aria-modal="true" aria-label={info.name} onClick={onClose}>
       <m.div
         className="card-pop-body"
-        initial={{ scale: 0.6, y: 40, opacity: 0, rotate: -6 }}
-        animate={{ scale: 1, y: 0, opacity: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+        data-from={from ? `${from.x},${from.y}` : undefined}
+        initial={{ ...start, opacity: 0, rotate: -6 }}
+        animate={{ x: 0, y: 0, scale: 1, opacity: 1, rotate: 0 }}
+        exit={{ ...start, opacity: 0, rotate: -6, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
+        transition={{ type: 'spring', stiffness: 420, damping: 26 }}
         onClick={(e) => e.stopPropagation()}
       >
         <PowerCard kind={u.kind} big />

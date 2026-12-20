@@ -7,6 +7,7 @@ const created = vi.hoisted(() => ({
   fits: [] as unknown[],
   fitOpts: [] as unknown[],
   load: null as null | (() => void),
+  idle: null as null | (() => void),
   moveend: null as null | (() => void),
   center: { lat: 3.002, lng: 101.002 },
   error: null as null | (() => void),
@@ -43,6 +44,9 @@ vi.mock('maplibre-gl', () => ({
       constructor(o: Record<string, unknown>) {
         created.options.push(o)
         created.count++
+      }
+      once(event: string, cb: () => void) {
+        if (event === 'idle') created.idle = cb
       }
       on(event: string, cb: () => void) {
         if (event === 'load') created.load = cb
@@ -188,13 +192,24 @@ describe('GameMap', () => {
     created.center = { lat: 3.002, lng: 101.002 }
   })
 
-  it('runs a small j over the map until its first load, then takes it away', () => {
-    render(<GameMap arena={arena} dots={[]} />)
+  it('covers the map with the small j until its first tiles are drawn, not just its style, then fades the map in', () => {
+    const { container } = render(<GameMap arena={arena} dots={[]} />)
     const loading = screen.getByTestId('map-loading')
     expect(loading).toHaveAttribute('aria-hidden', 'true')
     expect(loading.querySelector('[data-testid="mini-runner"]')).not.toBeNull()
+    const canvas = container.querySelector('.map-canvas')!
+    expect(canvas).not.toHaveClass('drawn')
     act(() => created.load!())
+    expect(screen.getByTestId('map-loading')).toBeInTheDocument()
+    expect(canvas).not.toHaveClass('drawn')
+    act(() => created.idle!())
     expect(screen.queryByTestId('map-loading')).toBeNull()
+    expect(canvas).toHaveClass('drawn')
+  })
+
+  it('a map with points to frame starts on them, so it never lands at the start and jumps', () => {
+    render(<GameMap arena={arena} dots={[]} fit={[{ lat: 3.1, lng: 101.6 }, { lat: 3.2, lng: 101.5 }]} />)
+    expect(created.options.at(-1)).toMatchObject({ bounds: [[101.5, 3.1], [101.6, 3.2]], fitBoundsOptions: { maxZoom: 17 } })
   })
 
   it("takes the small j away after 8 s if the map never loads", () => {
@@ -232,22 +247,35 @@ describe('GameMap', () => {
     expect(created.count).toBe(1)
   })
 
-  it('Centre on me flies to my dot', () => {
+  it('Centre on me glides straight to my dot: no zoom out and back in, and the dot lands with a ring', () => {
     created.flights = []
+    created.eases = []
     render(<GameMap arena={arena} dots={[{ id: 'me', kind: 'me', lat: 3.2, lng: 101.5, at: '', revealedBy: null }]} />)
     fireEvent.click(screen.getByRole('button', { name: /centre on me/i }))
-    expect(created.flights).toEqual([expect.objectContaining({ center: [101.5, 3.2] })])
+    expect(created.flights).toEqual([])
+    expect(created.eases).toEqual([expect.objectContaining({ center: [101.5, 3.2], zoom: 17, duration: 700 })])
+    expect(document.querySelector('.me-land')).not.toBeNull()
+  })
+
+  it('Centre on me with reduced motion goes there at once, with no ring', () => {
+    reduce.on = true
+    created.eases = []
+    render(<GameMap arena={arena} dots={[{ id: 'me', kind: 'me', lat: 3.2, lng: 101.5, at: '', revealedBy: null }]} />)
+    fireEvent.click(screen.getByRole('button', { name: /centre on me/i }))
+    expect(created.eases).toEqual([expect.objectContaining({ center: [101.5, 3.2], duration: 0 })])
+    expect(document.querySelector('.me-land')).toBeNull()
+    reduce.on = false
   })
 
   it("Centre on me uses this phone's location when I have no dot (e.g. the organiser)", async () => {
-    created.flights = []
+    created.eases = []
     Object.defineProperty(navigator, 'geolocation', {
       configurable: true,
       value: { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 3.3, longitude: 101.4, accuracy: 5 } }) },
     })
     render(<GameMap arena={arena} dots={[]} />)
     fireEvent.click(screen.getByRole('button', { name: /centre on me/i }))
-    await vi.waitFor(() => expect(created.flights).toEqual([expect.objectContaining({ center: [101.4, 3.3] })]))
+    await vi.waitFor(() => expect(created.eases).toEqual([expect.objectContaining({ center: [101.4, 3.3] })]))
   })
 
   it('alert pins are drawn on their own layer, above the players', () => {
@@ -796,8 +824,10 @@ describe('GameMap', () => {
 
     it('bobs in 3D, and stops when the view goes flat', () => {
       render(<GameMap arena={arena} dots={[]} stations={open} />)
+      // The small j over the still-drawing map runs on frames of its own: count only what loading adds.
+      const runner = frames.length
       act(() => created.load!())
-      expect(frames.length).toBe(1)
+      expect(frames.length - runner).toBe(1)
       runFrame(performance.now())
       expect(translates('float-j').length).toBe(1)
       fireEvent.click(screen.getByRole('button', { name: 'Show buildings flat' }))

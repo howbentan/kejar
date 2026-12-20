@@ -9,7 +9,7 @@ import { Shockwave, Sparkles, type Spot } from './Celebrate'
 import Marker from './Marker'
 import PowerCard from './PowerCard'
 import type { ClaimResult, SlipClaimResult } from './PowerUpHand'
-import { INFO } from './powerInfo'
+import { INFO, SIKE_LINE } from './powerInfo'
 import Stamp from './Stamp'
 import TupperwareTakeover from './TupperwareTakeover'
 
@@ -163,7 +163,7 @@ export default function LuckyDip({
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.4, ease: [0.34, 1.56, 0.64, 1] }}
           >{sike ? 'Sike!' : `Got ${name}!`}</m.h2>
-          <p className="dip-sub">{sike ? 'your scan is used, station locks 60s' : auto ? 'too slow, the deck picked for you' : 'into your slot'}</p>
+          <p className="dip-sub">{sike ? SIKE_LINE : auto ? 'too slow, the deck picked for you' : 'into your slot'}</p>
         </div>
       )}
       {error && <p className="dip-sub">{error}</p>}

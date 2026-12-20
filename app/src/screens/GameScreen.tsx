@@ -45,6 +45,8 @@ export function locationMode(view: View | null): LocationMode {
 const FREED_MOMENT_MS = 2_500
 
 export default function GameScreen({ code }: { code: string }) {
+  const firstKind = useRef<string | null>(null)
+  const moved = useRef(false)
   const session = loadSession(localStorage, code)
   const signedIn = !!(session.token || loadOrganiserSession(localStorage))
   useEffect(() => {
@@ -139,15 +141,22 @@ export default function GameScreen({ code }: { code: string }) {
 
   // Runners and chasers: their screen, with the Help and SOS icon in the same corner on every one.
   let screen: ReactNode
-  if (current.me.role === 'runner' && current.me.disqualified_at) screen = <LuarGarisan view={current} />
-  else if (current.phase === 'hiding') screen = <Hide code={code} view={current} locationOff={locationOff} />
-  else if (current.me.role === 'runner' && (current.me.jailed || showingFreed || reelHold)) screen = <Jail code={code} view={current} />
-  else if (current.me.role === 'chaser') screen = <ChaserChase code={code} view={current} refresh={refresh} locationOff={locationOff} />
-  else if (current.arrest || released) screen = <HouseArrest code={code} view={current} released={!current.arrest} locationOff={locationOff} />
-  else screen = <RunnerChase code={code} view={current} locationOff={locationOff} />
+  let kind: string
+  if (current.me.role === 'runner' && current.me.disqualified_at) [kind, screen] = ['luar', <LuarGarisan view={current} />]
+  else if (current.phase === 'hiding') [kind, screen] = ['hide', <Hide code={code} view={current} locationOff={locationOff} />]
+  else if (current.me.role === 'runner' && (current.me.jailed || showingFreed || reelHold)) [kind, screen] = ['jail', <Jail code={code} view={current} />]
+  else if (current.me.role === 'chaser') [kind, screen] = ['kejar', <ChaserChase code={code} view={current} refresh={refresh} locationOff={locationOff} />]
+  else if (current.arrest || released) [kind, screen] = ['arrest', <HouseArrest code={code} view={current} released={!current.arrest} locationOff={locationOff} />]
+  else [kind, screen] = ['chase', <RunnerChase code={code} view={current} locationOff={locationOff} />]
+  // A new kind of screen (caught: chase to Penjara, freed: back to the chase) eases in instead of cutting; the
+  // first one stays still. Only a change of kind remounts, so a poll of the same screen never replays it.
+  firstKind.current ??= kind
+  if (kind !== firstKind.current) moved.current = true
   return (
     <>
-      {screen}
+      <div key={kind} data-screen={kind} className={moved.current ? 'screen-enter' : undefined} style={{ display: 'contents' }}>
+        {screen}
+      </div>
       {noSignal && <NoSignal />}
       {/* Paused: today's pause screen over the game, shaded instead of plain black (design 2026-11-24 §4). */}
       {current.paused && (

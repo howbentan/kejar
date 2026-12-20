@@ -121,6 +121,8 @@ const send = (action: string, code: string, extra: object = {}) => call(action, 
 function Ballot({ code, m, centre }: { code: string; m: MamakState; centre: LatLng }) {
   const [picked, setPicked] = useState<number | null>(null)
   const mine = picked ?? m.myVote
+  // Your own first tap counts at once; the server's count takes over once it has your vote (polish, 2026-12-20).
+  const voted = m.voted + (m.myVote === null && picked !== null ? 1 : 0)
   const vote = (k: number) => {
     setPicked(k)
     send('mamakVote', code, { option: k }).catch(() => setPicked(null))
@@ -145,7 +147,7 @@ function Ballot({ code, m, centre }: { code: string; m: MamakState; centre: LatL
       {mine !== null && (
         <div className="mamak-ink">
           <InkedFinger />
-          <span>{`dah undi. ${m.voted} of ${m.voters} voted`}</span>
+          <span>{`dah undi. ${voted} of ${m.voters} voted`}</span>
         </div>
       )}
     </>

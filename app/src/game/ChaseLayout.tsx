@@ -19,6 +19,7 @@ import { scanTarget, type ScanTarget } from './scan'
 import { loadSession } from './session'
 import Ticker from './Ticker'
 import { clock, useServerNow } from './time'
+import RollingNumber from './RollingNumber'
 import { Busy } from './Runner'
 
 export function GameClock({ view }: { view: View }) {
@@ -176,7 +177,9 @@ export default function ChaseLayout(props: {
         <span className="chase-clock">
           <GameClock view={view} />
         </span>
-        <span className="chase-count">{`${view.counts.runnersFree} free`}</span>
+        <span className="chase-count">
+          <RollingNumber value={view.counts.runnersFree} /> free
+        </span>
       </header>
       <div className="chase-map">
         <GameMap

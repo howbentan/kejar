@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const reduce = vi.hoisted(() => ({ on: false }))
 vi.mock('motion/react', async (orig) => ({ ...(await orig<typeof import('motion/react')>()), useReducedMotion: () => reduce.on }))
 
+import { SIKE_LINE } from './powerInfo'
 import LuckyDip, { CLAIM_STAMP_MS, dipFor, FLIP_MS, PICK_MS, REVEAL_HOLD_MS, SPARKLES } from './LuckyDip'
 import { stashMessage } from './PowerUpHand'
 
@@ -62,14 +63,16 @@ describe('LuckyDip', () => {
     expect(container.querySelector('.dip-spotlight')).toBeNull()
   })
 
-  it('a Sike shows the empty card, and says the scan is used', async () => {
+  it('a Sike shows the meme card, with the one Sike line the card list uses too', async () => {
     dip('sike')
     wait(CLAIM_STAMP_MS)
     fireEvent.click(screen.getByRole('button', { name: 'Pick card 3' }))
     await settle()
     expect(screen.getByText('Sike!')).toBeInTheDocument()
-    expect(screen.getByText('your scan is used, station locks 60s')).toBeInTheDocument()
-    expect(document.querySelector('.power-card.sike')).not.toBeNull()
+    expect(screen.getByText(SIKE_LINE)).toBeInTheDocument()
+    expect(SIKE_LINE).toBe('Empty card, nothing for your slot. This station rests for 60 s.')
+    expect(document.querySelector('.power-card.sike img.sike-photo')).not.toBeNull()
+    expect(screen.queryByText('your scan is used, station locks 60s')).toBeNull()
   })
 
   it('a flick upwards picks the card', async () => {
