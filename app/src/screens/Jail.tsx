@@ -141,7 +141,7 @@ function AutoJailed({ code, view, reason = 'missed-checkins' }: { code: string; 
         <WalkThenWatch code={code} view={view} spectate />
       ) : view.me.jailed || holding ? (
         <>
-          {!pkpClosed(view) && <p className="muted">A friend can free you once.</p>}
+          <FreeOnce view={view} />
           <WalkThenWatch code={code} view={view} />
         </>
       ) : null}
@@ -213,6 +213,20 @@ function WalkThenWatch({
 }
 
 /** Caught by a chaser (motion design §5): the bars and the plated stamp, then who got you and the walk. */
+/** Whether a friend can still free you: one dot, filled once it is used. The same line however you got here. */
+function FreeOnce({ view }: { view: View }) {
+  return (
+    <p className="free-once">
+      <span className={`free-dot${view.me.freed_once ? ' used' : ''}`} aria-hidden="true" />
+      {view.me.freed_once && view.me.jailed
+        ? 'freed once already: you stay this time'
+        : pkpClosed(view) && view.me.jailed
+          ? 'nobody gets out now'
+          : 'a friend can free you once'}
+    </p>
+  )
+}
+
 function Caught({ code, view }: { code: string; view: View }) {
   const [playing, setPlaying] = useState(() => shouldPlay('caught', view.me.caught_at, view.now, sessionStorage))
   const [localSettled, setLocalSettled] = useState(false)
@@ -244,14 +258,7 @@ function Caught({ code, view }: { code: string; view: View }) {
           things to do (polish, 2026-12-20). */}
       <p className="muted">{view.caughtBy ? `Get your tag back from ${view.caughtBy}, then walk to the Penjara.` : 'Walk to the Penjara.'}</p>
       {(view.me.jailed || holding) && <WalkThenWatch code={code} view={view} />}
-      <p className="free-once">
-        <span className={`free-dot${view.me.freed_once ? ' used' : ''}`} aria-hidden="true" />
-        {view.me.freed_once && view.me.jailed
-          ? 'freed once already: you stay this time'
-          : pkpClosed(view) && view.me.jailed
-            ? 'nobody gets out now'
-            : 'a friend can free you once'}
-      </p>
+      <FreeOnce view={view} />
       {view.me.jailed && <PenjaraClosed view={view} />}
       {view.me.jailed && <PenjaraLock view={view} />}
       {view.me.jailed && !view.me.freed_once && <RescueWatch view={view} />}

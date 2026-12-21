@@ -157,6 +157,14 @@ describe('Jail', () => {
     expect(screen.queryByRole('button', { name: /Tell a marshal/ })).toBeNull()
   })
 
+  it('auto-jailed: the free-once line is the same dot line as when caught', () => {
+    const view = testView({ caughtBy: null, jailReason: 'missed-checkins' })
+    const { container } = render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
+    expect(container.querySelector('.free-once .free-dot')).not.toBeNull()
+    expect(screen.getByText('a friend can free you once')).toBeInTheDocument()
+    expect(screen.queryByText('A friend can free you once.')).toBeNull()
+  })
+
   it('Mak Kau Hijau: says it got you, with no check-ins list', () => {
     const view = testView({ caughtBy: null, jailReason: 'hijau', jailCheckins: null })
     const { container } = render(<Jail code="ABC234" view={{ ...view, me: { ...view.me, jailed: true } }} />)
